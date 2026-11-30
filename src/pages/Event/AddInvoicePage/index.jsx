@@ -6,14 +6,14 @@ import { DatePicker, Input, Switch, Button, Spin } from "antd";
 import ItemTable from "@/components/InvoiceTable/ItemTable";
 import InvoiceFooter from "@/components/InvoiceTable/InvoiceFooter";
 import {
-  invoicecodeforadmin ,
+  invoicecodeforadmin,
   UpdateInvoice,
   GetInvoiceByEventId,
   GetQuotation,
   CashAccountGetAll,
-    AddLogs,
-      deleteinvoicebyid, 
-       deleteinvoiceitemid,  
+  AddLogs,
+  deleteinvoicebyid,
+  deleteinvoiceitemid,
 } from "@/services/apiServices";
 import dayjs from "dayjs";
 import customParseFormat from "dayjs/plugin/customParseFormat";
@@ -21,100 +21,115 @@ import Swal from "sweetalert2";
 
 import { Tooltip, message } from "antd";
 import { EditOutlined, CheckOutlined, CloseOutlined } from "@ant-design/icons";
-import { useLocation  , useNavigate   } from "react-router";
-import { Link } from "react-router-dom";  
+import { useLocation, useNavigate } from "react-router";
+import { Link } from "react-router-dom";
 import { FormattedMessage, useIntl } from "react-intl";
 import InvoiceTheme from "./InvoiceTheme";
 import { GetbankdetailsbyuserId } from "../../../services/apiServices";
 import { usePermission } from "../../../hooks/usePermission";
-    import { useModuleAccess } from "../../../hooks/useModuleAccess";
+import { useModuleAccess } from "../../../hooks/useModuleAccess";
 
 dayjs.extend(customParseFormat);
 
 const { TextArea } = Input;
 
+const INVOICE_TYPE_LABELS = {
+  CATERING: "Catering Invoice",
+  DECOR: "Decor Invoice",
+  HALL_RENT: "Hall Rent Invoice",
+};
+
 const AddInvoicePage = ({
   isAdditional = false,
-    invoiceId = null,  
+  invoiceId = null,
+  quotationInfo = null, // 👈 NEW: one entry of the quotation list (Catering / Decor / Hall Rent)
+  eventInfo = null, // 👈 NEW: fallback event info (party / venue / dates)
   instanceNo = 1,
   showGenerateButton = true,
   onGenerateMultiple,
-  onRemove, 
-  groupId,           
+  onRemove,
+  groupId,
   onGroupIdChange,
-   isDecor = false,          // new
-  onDecorChange,  
+  isDecor = false,
+  onDecorChange,
 }) => {
   const getUserHsn = () => {
-  try {
-    const authStorage = localStorage.getItem("auth-storage");
-    if (!authStorage) return "";
-    const parsed = JSON.parse(authStorage);
-    return String(parsed?.state?.user?.hsnNumber ?? "");
-  } catch {
-    return "";
-  }
-};
+    try {
+      const authStorage = localStorage.getItem("auth-storage");
+      if (!authStorage) return "";
+      const parsed = JSON.parse(authStorage);
+      return String(parsed?.state?.user?.hsnNumber ?? "");
+    } catch {
+      return "";
+    }
+  };
   const [invoiceCode, setInvoiceCode] = useState("");
   const location = useLocation();
   const navigate = useNavigate();
   const intl = useIntl();
-const initializedRef = useRef(false);
- const { hasModuleAccess } = useModuleAccess();
-       const canAccessDecor = hasModuleAccess("Decor");
+  const initializedRef = useRef(false);
+  const { hasModuleAccess } = useModuleAccess();
+  const canAccessDecor = hasModuleAccess("Decor");
 
-        const canAccessgeneratemultipleinvoice = hasModuleAccess("Generate multiple invoices");
-   const OFFER_RATE_USER_IDS = ["501"]; 
- const [selectedBankId, setSelectedBankId] = useState("");
-const [hsnSac, setHsnSac] = useState(() => getUserHsn());
-const [foodTax, setFoodTax] = useState("0");
-const [foodTaxAmount, setFoodTaxAmount] = useState("0");
-const [foodTaxTotalAmount, setFoodTaxTotalAmount] = useState("0");
-const [serviceTax, setServiceTax] = useState("0");
-const [serviceTaxAmount, setServiceTaxAmount] = useState("0");
-const [serviceTaxTotalAmount, setServiceTaxTotalAmount] = useState("0");
-const [vatTax, setVatTax] = useState("0");
-const [vatTaxAmount, setVatTaxAmount] = useState("0");
-const [vatTaxTotalAmount, setVatTaxTotalAmount] = useState("0");
+  const canAccessgeneratemultipleinvoice = hasModuleAccess(
+    "Generate multiple invoices",
+  );
+  const canAccessservicewisechequegstbreakdown = hasModuleAccess(
+    "Service-wise Cheque and GST Breakdown Quot/inv",
+  );
+  const canSeeBankAndHsn =
+    canAccessgeneratemultipleinvoice || canAccessservicewisechequegstbreakdown;
+  const OFFER_RATE_USER_IDS = ["501"];
+  const [selectedBankId, setSelectedBankId] = useState("");
+  const [hsnSac, setHsnSac] = useState(() => getUserHsn());
+  const [foodTax, setFoodTax] = useState("0");
+  const [foodTaxAmount, setFoodTaxAmount] = useState("0");
+  const [foodTaxTotalAmount, setFoodTaxTotalAmount] = useState("0");
+  const [serviceTax, setServiceTax] = useState("0");
+  const [serviceTaxAmount, setServiceTaxAmount] = useState("0");
+  const [serviceTaxTotalAmount, setServiceTaxTotalAmount] = useState("0");
+  const [vatTax, setVatTax] = useState("0");
+  const [vatTaxAmount, setVatTaxAmount] = useState("0");
+  const [vatTaxTotalAmount, setVatTaxTotalAmount] = useState("0");
   const invoiceUserId = localStorage.getItem("userId");
-  const isOfferRateUser = OFFER_RATE_USER_IDS.includes(String(invoiceUserId))
+  const isOfferRateUser = OFFER_RATE_USER_IDS.includes(String(invoiceUserId));
   const [originalRows, setOriginalRows] = useState([]);
-    const TAX_USER = ["501"];
-    const VAT_USER = ["501", "334"];
-    
-const HIDE_TAX_COLUMNS_USER_IDS = ["356"]; //for tgb client not show tax ans amount 
-const hideTaxColumns = HIDE_TAX_COLUMNS_USER_IDS.includes(String(invoiceUserId));
+  const TAX_USER = ["501"];
+  const VAT_USER = ["501", "334"];
 
-    const isVatUser = VAT_USER.includes(String(invoiceUserId));
-  
-const isTaxUser = TAX_USER.includes(String(invoiceUserId));
+  const HIDE_TAX_COLUMNS_USER_IDS = ["356"]; //for tgb client not show tax ans amount
+  const hideTaxColumns = HIDE_TAX_COLUMNS_USER_IDS.includes(
+    String(invoiceUserId),
+  );
+
+  const isVatUser = VAT_USER.includes(String(invoiceUserId));
+
+  const isTaxUser = TAX_USER.includes(String(invoiceUserId));
   const REMAINING_USER_IDS = ["757"];
-const showRemaining = REMAINING_USER_IDS.includes(String(invoiceUserId));
-const [savedRemaining, setSavedRemaining] = useState(null);
+  const showRemaining = REMAINING_USER_IDS.includes(String(invoiceUserId));
+  const [savedRemaining, setSavedRemaining] = useState(null);
   const getUserRoleId = () => {
-  try {
-    const authStorage = localStorage.getItem("auth-storage");
-    if (!authStorage) return null;
-    const parsed = JSON.parse(authStorage);
-    const roleId =
-      parsed?.state?.user?.userBasicDetails?.role?.id ??
-      parsed?.state?.userDetails?.role?.id ??
-      null;
+    try {
+      const authStorage = localStorage.getItem("auth-storage");
+      if (!authStorage) return null;
+      const parsed = JSON.parse(authStorage);
+      const roleId =
+        parsed?.state?.user?.userBasicDetails?.role?.id ??
+        parsed?.state?.userDetails?.role?.id ??
+        null;
 
-      
-      
-    return roleId != null ? Number(roleId) : null;
-  } catch {
-    return null;
-  }
-};
+      return roleId != null ? Number(roleId) : null;
+    } catch {
+      return null;
+    }
+  };
 
   const formatAmount = (value) => {
-        const num = Number(value) || 0;
-        return num % 1 === 0 ? num.toString() : num.toFixed(2);
-      };
+    const num = Number(value) || 0;
+    return num % 1 === 0 ? num.toString() : num.toFixed(2);
+  };
 
-const buildInvoiceChangeSummary = (prevSnapshot, current) => {
+  const buildInvoiceChangeSummary = (prevSnapshot, current) => {
     if (!prevSnapshot) return "No baseline to compare.";
 
     const parts = [];
@@ -137,7 +152,9 @@ const buildInvoiceChangeSummary = (prevSnapshot, current) => {
       const label = row.name || "Function";
 
       if (!prevRow) {
-        added.push(`${label} (Pax: ${row.person || 0}, Rate: ${row.rate || 0}, Amount: ${row.amount || 0})`);
+        added.push(
+          `${label} (Pax: ${row.person || 0}, Rate: ${row.rate || 0}, Amount: ${row.amount || 0})`,
+        );
         return;
       }
 
@@ -200,7 +217,7 @@ const buildInvoiceChangeSummary = (prevSnapshot, current) => {
       ["igst", "IGST %", current.igst],
       ["igstAmnt", "IGST Amount", current.igstAmnt],
       ["discount", "Discount", current.discount],
-        ["discountPct", "Discount %", current.discountPct],           
+      ["discountPct", "Discount %", current.discountPct],
       ["isDiscountPercent", "Discount Mode", current.isDiscountPercent],
       ["roundOff", "Round Off", current.roundOff],
       ["subTotal", "Subtotal", current.subTotal],
@@ -223,7 +240,8 @@ const buildInvoiceChangeSummary = (prevSnapshot, current) => {
     });
 
     // ── Advance payments (per-field diff) ──
-    const keyOfPayment = (p, idx) => (p.id && p.id !== 0 ? `id-${p.id}` : `idx-${idx}`);
+    const keyOfPayment = (p, idx) =>
+      p.id && p.id !== 0 ? `id-${p.id}` : `idx-${idx}`;
     const prevPayMap = new Map(
       (prevSnapshot.payments || []).map((p, idx) => [keyOfPayment(p, idx), p]),
     );
@@ -237,7 +255,9 @@ const buildInvoiceChangeSummary = (prevSnapshot, current) => {
       const label = `Advance Payment #${idx + 1}`;
 
       if (!prevP) {
-        lines.push(`${label} Added (Amount: ₹${p.advancePayment || 0}, Mode: ${p.paymentMode || "-"})`);
+        lines.push(
+          `${label} Added (Amount: ₹${p.advancePayment || 0}, Mode: ${p.paymentMode || "-"})`,
+        );
         return;
       }
 
@@ -278,7 +298,7 @@ const buildInvoiceChangeSummary = (prevSnapshot, current) => {
     eventTypeId,
     fromQuotation,
     quotationData: passedQuotationData,
-    isDecor: isDecorFromState,  
+    isDecor: isDecorFromState,
   } = location.state || {};
 
   const [loading, setLoading] = useState(false);
@@ -306,22 +326,22 @@ const buildInvoiceChangeSummary = (prevSnapshot, current) => {
     sgstAmnt: 0,
     igstAmnt: 0,
     grandTotal: 0,
-    cashPayment: 0,    
-  chequePayment: 0, 
+    cashPayment: 0,
+    chequePayment: 0,
   });
   const [cashAccountList, setCashAccountList] = useState([]);
-  
-  const permissionInvoice = usePermission("Invoice")
+
+  const permissionInvoice = usePermission("Invoice");
   const [cashPayment, setCashPayment] = useState(0);
-const [chequePayment, setChequePayment] = useState(0);
-const initialInvoiceSnapshotRef = useRef(null);
+  const [chequePayment, setChequePayment] = useState(0);
+  const initialInvoiceSnapshotRef = useRef(null);
 
   useEffect(() => {
     fetchBankDetails();
     fetchCashAccounts();
   }, []);
 
-   const getUserEmail = () => {
+  const getUserEmail = () => {
     try {
       const authStorage = localStorage.getItem("auth-storage");
       if (!authStorage) return "";
@@ -362,14 +382,12 @@ const initialInvoiceSnapshotRef = useRef(null);
     },
   ]);
 
-
   const [editStates, setEditStates] = useState({
     billingAddress: false,
     shippingAddress: false,
     billingName: false,
     gstNumber: false,
   });
-
 
   const [tempValues, setTempValues] = useState({
     billingaddress: "",
@@ -386,42 +404,40 @@ const initialInvoiceSnapshotRef = useRef(null);
   const remainingAmount = footerData.grandTotal - totalAdvancePaid;
 
   const extraTaxTotal =
-  (parseFloat(foodTaxTotalAmount) || 0) +
-  (parseFloat(serviceTaxTotalAmount) || 0) +
-  (parseFloat(vatTaxTotalAmount) || 0);
+    (parseFloat(foodTaxTotalAmount) || 0) +
+    (parseFloat(serviceTaxTotalAmount) || 0) +
+    (parseFloat(vatTaxTotalAmount) || 0);
 
-const finalGrandTotal = (footerData.grandTotal || 0) + extraTaxTotal;
-const finalRemainingAmount = finalGrandTotal - totalAdvancePaid;
+  const finalGrandTotal = (footerData.grandTotal || 0) + extraTaxTotal;
+  const finalRemainingAmount = finalGrandTotal - totalAdvancePaid;
 
   useEffect(() => {
-  fetchInvoiceCode();
-}, []);
+    fetchInvoiceCode();
+  }, []);
 
-
-const fetchCashAccounts = async () => {
-  try {
-    const userId = localStorage.getItem("userId");
-    const res = await CashAccountGetAll(userId);
-    const accounts = res?.data?.data || res?.data || [];
-    setCashAccountList(Array.isArray(accounts) ? accounts : []);
-  } catch (err) {
-    console.error("Error fetching cash accounts:", err);
-  }
-};
-
-
-const fetchInvoiceCode = async () => {
-  try {
-    const userId = Number(localStorage.getItem("userId") || 0);
-    const res = await invoicecodeforadmin(userId);
-
-    if (res?.data?.success) {
-      setInvoiceCode(res.data.data || "");
+  const fetchCashAccounts = async () => {
+    try {
+      const userId = localStorage.getItem("userId");
+      const res = await CashAccountGetAll(userId);
+      const accounts = res?.data?.data || res?.data || [];
+      setCashAccountList(Array.isArray(accounts) ? accounts : []);
+    } catch (err) {
+      console.error("Error fetching cash accounts:", err);
     }
-  } catch (error) {
-    console.error("Invoice code fetch error:", error);
-  }
-};
+  };
+
+  const fetchInvoiceCode = async () => {
+    try {
+      const userId = Number(localStorage.getItem("userId") || 0);
+      const res = await invoicecodeforadmin(userId);
+
+      if (res?.data?.success) {
+        setInvoiceCode(res.data.data || "");
+      }
+    } catch (error) {
+      console.error("Invoice code fetch error:", error);
+    }
+  };
   const fetchBankDetails = async () => {
     try {
       const userId = localStorage.getItem("userId");
@@ -439,15 +455,15 @@ const fetchInvoiceCode = async () => {
   };
 
   const primaryBank = bankDetails.find((b) => b.isPrimary) || bankDetails[0];
-const selectedBank =
-  bankDetails.find((b) => String(b.id) === String(selectedBankId)) ||
-  primaryBank;
+  const selectedBank =
+    bankDetails.find((b) => String(b.id) === String(selectedBankId)) ||
+    primaryBank;
 
-useEffect(() => {
-  if (!selectedBankId && primaryBank) {
-    setSelectedBankId(String(primaryBank.id));
-  }
-}, [bankDetails, selectedBankId]);
+  useEffect(() => {
+    if (!selectedBankId && primaryBank) {
+      setSelectedBankId(String(primaryBank.id));
+    }
+  }, [bankDetails, selectedBankId]);
   useEffect(() => {
     if (invoiceData?.createdAt) {
       setInvoiceDate(invoiceData.createdAt.split("T")[0]);
@@ -466,152 +482,153 @@ useEffect(() => {
     }
   }, [invoiceData]);
 
-useEffect(() => {
-  if (!eventId) return;
+  // 👇 CHANGED: quotation data now arrives as a prop (the parent fetched the list)
+  useEffect(() => {
+    if (!eventId) return;
 
-  if (invoiceId) {
-    fetchInvoiceData(invoiceId);
-  } else if (isAdditional) {
-    fetchBlankInvoice();
-  } else if (fromQuotation) {
-    fetchFromQuotation();
-  } else {
-    fetchInvoiceData();
-  }
-}, [eventId, fromQuotation ? isDecor : null]);
+    if (invoiceId) {
+      fetchInvoiceData(invoiceId);
+    } else if (quotationInfo) {
+      applyQuotation(quotationInfo);
+    } else if (isAdditional) {
+      fetchBlankInvoice();
+    } else {
+      fetchInvoiceData();
+    }
+  }, [eventId, quotationInfo]);
 
   // FOOD TAX
-const handleFoodTaxChange = (value) => {
-  setIsEdited(true);
-  setFoodTax(value);
-  const base = parseFloat(foodTaxAmount) || 0;
-  const pct = parseFloat(value) || 0;
-  const total = (base * pct) / 100;
-  setFoodTaxTotalAmount(total % 1 === 0 ? total.toString() : total.toFixed(2));
-};
+  const handleFoodTaxChange = (value) => {
+    setIsEdited(true);
+    setFoodTax(value);
+    const base = parseFloat(foodTaxAmount) || 0;
+    const pct = parseFloat(value) || 0;
+    const total = (base * pct) / 100;
+    setFoodTaxTotalAmount(
+      total % 1 === 0 ? total.toString() : total.toFixed(2),
+    );
+  };
 
-const handleFoodTaxAmountChange = (value) => {
-  setIsEdited(true);
-  setFoodTaxAmount(value);
-  const base = parseFloat(value) || 0;
-  const pct = parseFloat(foodTax) || 0;
-  const total = (base * pct) / 100;
-  setFoodTaxTotalAmount(total % 1 === 0 ? total.toString() : total.toFixed(2));
-};
+  const handleFoodTaxAmountChange = (value) => {
+    setIsEdited(true);
+    setFoodTaxAmount(value);
+    const base = parseFloat(value) || 0;
+    const pct = parseFloat(foodTax) || 0;
+    const total = (base * pct) / 100;
+    setFoodTaxTotalAmount(
+      total % 1 === 0 ? total.toString() : total.toFixed(2),
+    );
+  };
 
-// SERVICE TAX
-const handleServiceTaxChange = (value) => {
-  setIsEdited(true);
-  setServiceTax(value);
-  const base = parseFloat(serviceTaxAmount) || 0;
-  const pct = parseFloat(value) || 0;
-  const total = (base * pct) / 100;
-  setServiceTaxTotalAmount(total % 1 === 0 ? total.toString() : total.toFixed(2));
-};
+  // SERVICE TAX
+  const handleServiceTaxChange = (value) => {
+    setIsEdited(true);
+    setServiceTax(value);
+    const base = parseFloat(serviceTaxAmount) || 0;
+    const pct = parseFloat(value) || 0;
+    const total = (base * pct) / 100;
+    setServiceTaxTotalAmount(
+      total % 1 === 0 ? total.toString() : total.toFixed(2),
+    );
+  };
 
-const handleServiceTaxAmountChange = (value) => {
-  setIsEdited(true);
-  setServiceTaxAmount(value);
-  const base = parseFloat(value) || 0;
-  const pct = parseFloat(serviceTax) || 0;
-  const total = (base * pct) / 100;
-  setServiceTaxTotalAmount(total % 1 === 0 ? total.toString() : total.toFixed(2));
-};
+  const handleServiceTaxAmountChange = (value) => {
+    setIsEdited(true);
+    setServiceTaxAmount(value);
+    const base = parseFloat(value) || 0;
+    const pct = parseFloat(serviceTax) || 0;
+    const total = (base * pct) / 100;
+    setServiceTaxTotalAmount(
+      total % 1 === 0 ? total.toString() : total.toFixed(2),
+    );
+  };
 
-// VAT
-const handleVatTaxChange = (value) => {
-  setIsEdited(true);
-  setVatTax(value);
-  const base = parseFloat(vatTaxAmount) || 0;
-  const pct = parseFloat(value) || 0;
-  const total = (base * pct) / 100;
-  setVatTaxTotalAmount(total % 1 === 0 ? total.toString() : total.toFixed(2));
-};
+  // VAT
+  const handleVatTaxChange = (value) => {
+    setIsEdited(true);
+    setVatTax(value);
+    const base = parseFloat(vatTaxAmount) || 0;
+    const pct = parseFloat(value) || 0;
+    const total = (base * pct) / 100;
+    setVatTaxTotalAmount(total % 1 === 0 ? total.toString() : total.toFixed(2));
+  };
 
-const handleVatTaxAmountChange = (value) => {
-  setIsEdited(true);
-  setVatTaxAmount(value);
-  const base = parseFloat(value) || 0;
-  const pct = parseFloat(vatTax) || 0;
-  const total = (base * pct) / 100;
-  setVatTaxTotalAmount(total % 1 === 0 ? total.toString() : total.toFixed(2));
-};
-const fetchBlankInvoice = async () => {
-  try {
-    setLoading(true);
-
-    // only read the event info (party, venue, event name, dates)
-    let eventInfo = null;
+  const handleVatTaxAmountChange = (value) => {
+    setIsEdited(true);
+    setVatTaxAmount(value);
+    const base = parseFloat(value) || 0;
+    const pct = parseFloat(vatTax) || 0;
+    const total = (base * pct) / 100;
+    setVatTaxTotalAmount(total % 1 === 0 ? total.toString() : total.toFixed(2));
+  };
+  const fetchBlankInvoice = async () => {
     try {
-      const res = await GetInvoiceByEventId(eventId , isDecor);
-      eventInfo = res?.data?.data?.["Event Invoice Details"]?.[0]?.event || null;
-    } catch (e) {}
+      setLoading(true);
 
-    if (!eventInfo) {
-      try {
-        const q = await GetQuotation(eventId, 1, isDecor);
-        eventInfo =
-          q?.data?.data?.["Event Functions Quotation Details"]?.[0]?.event || null;
-      } catch (e) {}
-    }
-
-    setInvoiceData({
-      id: null, // always a new invoice
-      billingname: "",
-      billingaddress: "",
-      shipname: "",
-      shipaddress: "",
-      gstnumber: "",
-      notes: "",
-      duedate: "",
-      createdAt: new Date().toISOString(),
-      event: eventInfo || {},
-    });
-
-    setRows([
-      {
-        key: `1-${Math.random()}`,
-        name: "",
-        date: "",
-        person: "",
-        extra: 0,
-        rate: 0,
-        offeredRate: 0,
-        amount: 0,
-        isCustom: true,
-        isEventFunction: false,
-        id: 0,
-        isNewRow: true,
-      },
-    ]);
-    setPayments([]);
-    setDueDate(null);
-    setInvoiceDate(dayjs().format("YYYY-MM-DD"));
-    initialInvoiceSnapshotRef.current = null;
-  } finally {
-    setLoading(false);
-  }
-};
-
- const fetchFromQuotation = async () => {
-  try {
-    setLoading(true);
-const res = await GetQuotation(eventId, 1, isDecor);
-      // copyToInvoice = 1
-      const apiData = res?.data?.data?.["Event Functions Quotation Details"];
-
-      if (!apiData || apiData.length === 0) {
-        message.warning("No quotation data found");
-        return;
+      // only read the event info (party, venue, event name, dates)
+      let eventInfoLocal = eventInfo || null;
+      if (!eventInfoLocal) {
+        try {
+          const res = await GetInvoiceByEventId(eventId, isDecor);
+          eventInfoLocal =
+            res?.data?.data?.["Event Invoice Details"]?.[0]?.event || null;
+        } catch (e) {}
       }
 
-      const qInfo = apiData[0];
-// use the quotation's bank if it has one; otherwise "" so the primary bank is applied
-setSelectedBankId(qInfo.bankId ? String(qInfo.bankId) : "");
-      // const formatAmount = (value) => {
-      //   const num = Number(value) || 0;
-      //   return num % 1 === 0 ? num.toString() : num.toFixed(2);
-      // };
+      if (!eventInfoLocal) {
+        try {
+          const q = await GetQuotation(eventId, 1, isDecor);
+          eventInfoLocal =
+            q?.data?.data?.["Event Functions Quotation Details"]?.find(
+              (x) => x.event,
+            )?.event || null;
+        } catch (e) {}
+      }
+
+      setInvoiceData({
+        id: null, // always a new invoice
+        billingname: "",
+        billingaddress: "",
+        shipname: "",
+        shipaddress: "",
+        gstnumber: "",
+        notes: "",
+        duedate: "",
+        createdAt: new Date().toISOString(),
+        event: eventInfoLocal || {},
+      });
+
+      setRows([
+        {
+          key: `1-${Math.random()}`,
+          name: "",
+          date: "",
+          person: "",
+          extra: 0,
+          rate: 0,
+          offeredRate: 0,
+          amount: 0,
+          isCustom: true,
+          isEventFunction: false,
+          id: 0,
+          isNewRow: true,
+        },
+      ]);
+      setPayments([]);
+      setDueDate(null);
+      setInvoiceDate(dayjs().format("YYYY-MM-DD"));
+      initialInvoiceSnapshotRef.current = null;
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // 👇 CHANGED: was `fetchFromQuotation` (async, fetched + read apiData[0]).
+  // Now it receives ONE entry (qInfo) of the quotation list from the parent.
+  const applyQuotation = (qInfo) => {
+    try {
+      // use the quotation's bank if it has one; otherwise "" so the primary bank is applied
+      setSelectedBankId(qInfo.bankId ? String(qInfo.bankId) : "");
 
       // Map functionQuotationItems → invoice rows
       const hasFunctionItems =
@@ -634,18 +651,18 @@ setSelectedBankId(qInfo.bankId ? String(qInfo.bankId) : "");
               person: item.pax ?? 0,
               extra: item.extraPax ?? 0,
               rate: item.ratePerPlate ?? 0,
-               offeredRate: item.offeredRate ?? 0,
+              offeredRate: item.offeredRate ?? 0,
               amount: item.amount ?? 0,
-               extraTaxPct: item.extraTax ?? 0,  
-               extraChargesId: item.extraChargesId ?? null,
-isExtraCharges: item.isExtraCharges === true,
-        taxRate: item.taxRate ?? 0, 
+              extraTaxPct: item.extraTax ?? 0,
+              extraChargesId: item.extraChargesId ?? null,
+              isExtraCharges: item.isExtraCharges === true,
+              taxRate: item.taxRate ?? 0,
               isCustom: false,
               isEventFunction: item.isEventFunction === true,
               id: 0, // new invoice rows — no existing invoice item id
               isNewRow: false,
-               isRoom: item.isRoom === true,
-  eventRoomId: item.eventRoomId ?? null,
+              isRoom: item.isRoom === true,
+              eventRoomId: item.eventRoomId ?? null,
             };
           })
         : qInfo.event?.eventFunctions?.length > 0
@@ -683,60 +700,62 @@ isExtraCharges: item.isExtraCharges === true,
             ];
 
       setRows(mappedRows);
-      setOriginalRows(mappedRows); 
-if (showRemaining) {
-   const qRemaining =
-    (parseFloat(qInfo.chequePayment) || 0) +
-    (parseFloat(qInfo.cgstAmnt) || 0) +
-    (parseFloat(qInfo.cgstAmntDecor) || 0) +
-    (parseFloat(qInfo.cgstAmntHallRent) || 0) +
-    (parseFloat(qInfo.sgstAmnt) || 0) +
-    (parseFloat(qInfo.sgstAmntDecor) || 0) +
-    (parseFloat(qInfo.sgstAmntHallRent) || 0);
-  setSavedRemaining(qRemaining);
-}
-     const prevExtraTax =
-  (parseFloat(qInfo.foodTaxTotalAmount) || 0) +
-  (parseFloat(qInfo.serviceTaxTotalAmount) || 0) +
-  (parseFloat(qInfo.vatTaxTotalAmount) || 0);
-const baseGrandTotal = (parseFloat(qInfo.grandTotal) || 0) - prevExtraTax;
-const rawIsDiscountPercent = qInfo.isDiscountPercent;
-const inferredIsPercent =
-  rawIsDiscountPercent === true
-    ? true
-    : rawIsDiscountPercent === false
-      ? false
-      : parseFloat(qInfo.discountPct) > 0;
+      setOriginalRows(mappedRows);
+      if (showRemaining) {
+        const qRemaining =
+          (parseFloat(qInfo.chequePayment) || 0) +
+          (parseFloat(qInfo.cgstAmnt) || 0) +
+          (parseFloat(qInfo.cgstAmntDecor) || 0) +
+          (parseFloat(qInfo.cgstAmntHallRent) || 0) +
+          (parseFloat(qInfo.sgstAmnt) || 0) +
+          (parseFloat(qInfo.sgstAmntDecor) || 0) +
+          (parseFloat(qInfo.sgstAmntHallRent) || 0);
+        setSavedRemaining(qRemaining);
+      }
+      const prevExtraTax =
+        (parseFloat(qInfo.foodTaxTotalAmount) || 0) +
+        (parseFloat(qInfo.serviceTaxTotalAmount) || 0) +
+        (parseFloat(qInfo.vatTaxTotalAmount) || 0);
+      const baseGrandTotal = (parseFloat(qInfo.grandTotal) || 0) - prevExtraTax;
+      const rawIsDiscountPercent = qInfo.isDiscountPercent;
+      const inferredIsPercent =
+        rawIsDiscountPercent === true
+          ? true
+          : rawIsDiscountPercent === false
+            ? false
+            : parseFloat(qInfo.discountPct) > 0;
 
-setFooterData({
-  notes: qInfo.notes || "Thanks for your Business...",
-  gst: 0,
-  cgst: parseFloat(qInfo.cgst) || 0,
-  sgst: parseFloat(qInfo.sgst) || 0,
-  igst: parseFloat(qInfo.igst) || 0,
-  discount: parseFloat(qInfo.discount) || 0,
-  discountPercentage: Number(parseFloat(qInfo.discountPct) || 0).toFixed(2), // ✅ was "invoiceDetails" — fixed to qInfo
-  isDiscountPercentage: inferredIsPercent,
-  roundOff: parseFloat(qInfo.roundOff) || 0,
-  subTotal: parseFloat(qInfo.subTotal) || 0,
-  totalAmount: baseGrandTotal,
-  cgstAmnt: parseFloat(qInfo.cgstAmnt) || 0,
-  sgstAmnt: parseFloat(qInfo.sgstAmnt) || 0,
-  igstAmnt: parseFloat(qInfo.igstAmnt) || 0,
-  grandTotal: baseGrandTotal,
-   cashPayment: parseFloat(qInfo.cashPayment) || 0,      
-chequePayment: parseFloat(qInfo.chequePayment) || 0,
-});
+      setFooterData({
+        notes: qInfo.notes || "Thanks for your Business...",
+        gst: 0,
+        cgst: parseFloat(qInfo.cgst) || 0,
+        sgst: parseFloat(qInfo.sgst) || 0,
+        igst: parseFloat(qInfo.igst) || 0,
+        discount: parseFloat(qInfo.discount) || 0,
+        discountPercentage: Number(parseFloat(qInfo.discountPct) || 0).toFixed(
+          2,
+        ),
+        isDiscountPercentage: inferredIsPercent,
+        roundOff: parseFloat(qInfo.roundOff) || 0,
+        subTotal: parseFloat(qInfo.subTotal) || 0,
+        totalAmount: baseGrandTotal,
+        cgstAmnt: parseFloat(qInfo.cgstAmnt) || 0,
+        sgstAmnt: parseFloat(qInfo.sgstAmnt) || 0,
+        igstAmnt: parseFloat(qInfo.igstAmnt) || 0,
+        grandTotal: baseGrandTotal,
+        cashPayment: parseFloat(qInfo.cashPayment) || 0,
+        chequePayment: parseFloat(qInfo.chequePayment) || 0,
+      });
 
       setFoodTax(qInfo.foodTax || "0");
-setServiceTax(qInfo.serviceTax || "0");
-setVatTax(qInfo.vatTax || "0");
-setFoodTaxAmount(formatAmount(qInfo.foodTaxAmount || 0));
-setFoodTaxTotalAmount(formatAmount(qInfo.foodTaxTotalAmount || 0));
-setServiceTaxAmount(formatAmount(qInfo.serviceTaxAmount || 0));
-setServiceTaxTotalAmount(formatAmount(qInfo.serviceTaxTotalAmount || 0));
-setVatTaxAmount(formatAmount(qInfo.vatTaxAmount || 0));
-setVatTaxTotalAmount(formatAmount(qInfo.vatTaxTotalAmount || 0));
+      setServiceTax(qInfo.serviceTax || "0");
+      setVatTax(qInfo.vatTax || "0");
+      setFoodTaxAmount(formatAmount(qInfo.foodTaxAmount || 0));
+      setFoodTaxTotalAmount(formatAmount(qInfo.foodTaxTotalAmount || 0));
+      setServiceTaxAmount(formatAmount(qInfo.serviceTaxAmount || 0));
+      setServiceTaxTotalAmount(formatAmount(qInfo.serviceTaxTotalAmount || 0));
+      setVatTaxAmount(formatAmount(qInfo.vatTaxAmount || 0));
+      setVatTaxTotalAmount(formatAmount(qInfo.vatTaxTotalAmount || 0));
 
       // Billing fields
       setTempValues({
@@ -759,6 +778,7 @@ setVatTaxTotalAmount(formatAmount(qInfo.vatTaxTotalAmount || 0));
       // Build synthetic invoiceData so the JSX renders party/venue/event info
       setInvoiceData({
         id: qInfo.invoiceId || null, // null = new invoice
+        invoiceType: qInfo.invoiceType || "",
         billingname: qInfo.billingname || "",
         billingaddress: qInfo.billingaddress || "",
         shipname: qInfo.shipname || "",
@@ -768,16 +788,8 @@ setVatTaxTotalAmount(formatAmount(qInfo.vatTaxTotalAmount || 0));
         duedate: qInfo.duedate || "",
         createdAt: new Date().toISOString(),
         eventInvoiceFunctionPayments: [],
-        event: qInfo.event || {
-          inquiryDate: "",
-          mobileno: qInfo.event?.mobileno || "",
-          eventType: { nameEnglish: qInfo.event?.eventType?.nameEnglish || "" },
-          party: {
-            nameEnglish: qInfo.event?.party?.nameEnglish || "",
-            mobileno: qInfo.event?.party?.mobileno || "",
-          },
-          venue: { nameEnglish: qInfo.event?.venue?.nameEnglish || "" },
-        },
+        // 👇 CHANGED: event is null in the list response → use the fallback from the parent
+        event: qInfo.event || eventInfo || {},
       });
 
       const mappedPayments =
@@ -790,7 +802,7 @@ setVatTaxTotalAmount(formatAmount(qInfo.vatTaxTotalAmount || 0));
               paymentMode: p.paymentMode || "",
               bankId: p.bankId || null,
               cashAccountId: p.cashAccountId || null,
-               vendorCode: p.vendorCode || "",
+              vendorCode: p.vendorCode || "",
             }))
           : [];
       setPayments(mappedPayments);
@@ -803,7 +815,7 @@ setVatTaxTotalAmount(formatAmount(qInfo.vatTaxTotalAmount || 0));
         shipaddress: qInfo.shipaddress || "",
         gstnumber: qInfo.gstnumber || "",
         invoiceCode: invoiceCode || "",
- 
+
         invoiceDate: dayjs().format("YYYY-MM-DD"),
         dueDate: qInfo.duedate || "",
         notes: qInfo.notes || "",
@@ -814,8 +826,8 @@ setVatTaxTotalAmount(formatAmount(qInfo.vatTaxTotalAmount || 0));
         igst: qInfo.igst || 0,
         igstAmnt: qInfo.igstAmnt || 0,
         discount: qInfo.discount || 0,
-          discountPct: qInfo.discountPct || 0,        
-  isDiscountPercent: inferredIsPercent,
+        discountPct: qInfo.discountPct || 0,
+        isDiscountPercent: inferredIsPercent,
         roundOff: qInfo.roundOff || 0,
         subTotal: qInfo.subTotal || 0,
         grandTotal: baseGrandTotal,
@@ -830,56 +842,61 @@ setVatTaxTotalAmount(formatAmount(qInfo.vatTaxTotalAmount || 0));
         payments: JSON.parse(JSON.stringify(mappedPayments)),
       }; // ← baseline for a brand-new invoice copied from quotation
     } catch (error) {
-      console.error("Error fetching quotation for invoice:", error);
+      console.error("Error applying quotation to invoice:", error);
       message.error("Failed to load quotation data");
-    } finally {
-      setLoading(false);
     }
   };
 
-const fetchInvoiceData = async (targetInvoiceId = null, silent = false) => {
-  try {
-if (!silent) setLoading(true); 
-    const response = await GetInvoiceByEventId(eventId , isDecor);
+  const fetchInvoiceData = async (targetInvoiceId = null, silent = false) => {
+    try {
+      if (!silent) setLoading(true);
+      const response = await GetInvoiceByEventId(eventId, isDecor);
 
-    if (response.status === 200 && response.data.data) {
-      const invoiceDetailsArray =
-        response?.data?.data?.["Event Invoice Details"];
+      if (response.status === 200 && response.data.data) {
+        const invoiceDetailsArray =
+          response?.data?.data?.["Event Invoice Details"];
 
-      if (invoiceDetailsArray && invoiceDetailsArray.length > 0) {
-        // additional invoice → match by its own id, main invoice → isMainInvoice
-        const invoiceDetails = targetInvoiceId
-          ? invoiceDetailsArray.find(
-              (inv) => String(inv.id) === String(targetInvoiceId),
-            )
-          : invoiceDetailsArray.find((inv) => inv.isMainInvoice) ||
-            invoiceDetailsArray[0];
-console.log(
-  "looking for", targetInvoiceId,
-  "| isDecor", isDecor,
-  "| got ids", invoiceDetailsArray.map((i) => [i.id, i.isMainInvoice]),
-);
+        if (invoiceDetailsArray && invoiceDetailsArray.length > 0) {
+          // additional invoice → match by its own id, main invoice → isMainInvoice
+          const invoiceDetails = targetInvoiceId
+            ? invoiceDetailsArray.find(
+                (inv) => String(inv.id) === String(targetInvoiceId),
+              )
+            : invoiceDetailsArray.find((inv) => inv.isMainInvoice) ||
+              invoiceDetailsArray[0];
+          console.log(
+            "looking for",
+            targetInvoiceId,
+            "| isDecor",
+            isDecor,
+            "| got ids",
+            invoiceDetailsArray.map((i) => [i.id, i.isMainInvoice]),
+          );
 
-       if (!invoiceDetails) {
-  if (!targetInvoiceId) { await fetchBlankInvoice(); return; }  // no invoice in this mode yet
-  message.warning("Invoice not found");
-  return;
-}
+          if (!invoiceDetails) {
+            if (!targetInvoiceId) {
+              await fetchBlankInvoice();
+              return;
+            } // no invoice in this mode yet
+            message.warning("Invoice not found");
+            return;
+          }
 
-        setInvoiceData(invoiceDetails);
-       if (showRemaining) {
-  setSavedRemaining(
-    parseFloat(response?.data?.data?.remainingAmnt) || 0,
-  );
-} 
-        if (!isAdditional && invoiceDetails.invoiceGroupId) {
-  onGroupIdChange?.(invoiceDetails.invoiceGroupId);
-}
-        if (invoiceDetails.bankId) setSelectedBankId(String(invoiceDetails.bankId));
-setHsnSac(invoiceDetails.hsnSac || getUserHsn());
-if (invoiceDetails.invoiceCode) {
-  setInvoiceCode(invoiceDetails.invoiceCode);
-}
+          setInvoiceData(invoiceDetails);
+          if (showRemaining) {
+            setSavedRemaining(
+              parseFloat(response?.data?.data?.remainingAmnt) || 0,
+            );
+          }
+          if (!isAdditional && invoiceDetails.invoiceGroupId) {
+            onGroupIdChange?.(invoiceDetails.invoiceGroupId);
+          }
+          if (invoiceDetails.bankId)
+            setSelectedBankId(String(invoiceDetails.bankId));
+          setHsnSac(invoiceDetails.hsnSac || getUserHsn());
+          if (invoiceDetails.invoiceCode) {
+            setInvoiceCode(invoiceDetails.invoiceCode);
+          }
           setPayments(
             invoiceDetails?.eventInvoicePayments?.length > 0
               ? invoiceDetails.eventInvoicePayments.map((p) => ({
@@ -888,9 +905,9 @@ if (invoiceDetails.invoiceCode) {
                   advancePaymentDate: p.advancePaymentDate || "",
                   advancePaymentNotes: p.advancePaymentNotes || "",
                   paymentMode: p.paymentMode || "",
-        bankId: p.bankId || null,
-        cashAccountId: p.cashAccountId || null,
-          vendorCode: p.vendorCode || "",
+                  bankId: p.bankId || null,
+                  cashAccountId: p.cashAccountId || null,
+                  vendorCode: p.vendorCode || "",
                 }))
               : [],
           );
@@ -919,7 +936,7 @@ if (invoiceDetails.invoiceCode) {
               return dateString;
             }
           };
-          
+
           if (invoiceDetails?.invoiceFunctionItems?.length > 0) {
             mappedRows = invoiceDetails.invoiceFunctionItems.map(
               (item, index) => {
@@ -935,10 +952,10 @@ if (invoiceDetails.invoiceCode) {
                   rate: item.ratePerPlate || item.rate || 0,
                   offeredRate: item.offeredRate ?? 0,
                   amount: item.amount ?? 0,
-                    extraTaxPct: item.extraTax ?? 0,   // ✅ carry forward if the invoice API returns it
-    taxRate: item.taxRate ?? 0, 
-     isRoom: item.isRoom === true,
-    eventRoomId: item.eventRoomId ?? null,
+                  extraTaxPct: item.extraTax ?? 0, // ✅ carry forward if the invoice API returns it
+                  taxRate: item.taxRate ?? 0,
+                  isRoom: item.isRoom === true,
+                  eventRoomId: item.eventRoomId ?? null,
                   isCustom: isManuallyAdded,
                   isEventFunction: item.isEventFunction === true,
                   id: item.id || 0,
@@ -947,10 +964,6 @@ if (invoiceDetails.invoiceCode) {
               },
             );
           } else if (invoiceDetails?.invoiceFunctionItems?.length < 1) {
-       
-           
-            
-
             mappedRows = invoiceDetails.event.eventFunctions.map(
               (func, index) => ({
                 key: `${index + 1}-${Math.random()}`,
@@ -959,7 +972,7 @@ if (invoiceDetails.invoiceCode) {
                 person: func.pax || 0,
                 extra: 0,
                 rate: func.rate || 0,
-                offeredRate: func.rate || 0, 
+                offeredRate: func.rate || 0,
                 amount: (Number(func.pax || 0) + 0) * Number(func.rate || 0),
                 isCustom: false,
                 isEventFunction: true,
@@ -969,7 +982,7 @@ if (invoiceDetails.invoiceCode) {
           }
 
           setRows(mappedRows.length > 0 ? mappedRows : rows);
-          setOriginalRows(mappedRows.length > 0 ? mappedRows : rows); 
+          setOriginalRows(mappedRows.length > 0 ? mappedRows : rows);
 
           setTempValues({
             billingaddress: invoiceDetails.billingaddress || "",
@@ -979,57 +992,72 @@ if (invoiceDetails.invoiceCode) {
             gstnumber: invoiceDetails.gstnumber || "",
           });
 
-         const prevExtraTax =
-  (parseFloat(invoiceDetails.foodTaxTotalAmount) || 0) +
-  (parseFloat(invoiceDetails.serviceTaxTotalAmount) || 0) +
-  (parseFloat(invoiceDetails.vatTaxTotalAmount) || 0);
-const baseGrandTotal = (parseFloat(invoiceDetails.grandTotal) || 0) - prevExtraTax;
-const rawIsDiscountPercent = invoiceDetails.isDiscountPercent;
-const inferredIsPercent =
-  rawIsDiscountPercent === true
-    ? true
-    : rawIsDiscountPercent === false
-      ? false
-      : parseFloat(invoiceDetails.discountPct) > 0;
+          const prevExtraTax =
+            (parseFloat(invoiceDetails.foodTaxTotalAmount) || 0) +
+            (parseFloat(invoiceDetails.serviceTaxTotalAmount) || 0) +
+            (parseFloat(invoiceDetails.vatTaxTotalAmount) || 0);
+          const baseGrandTotal =
+            (parseFloat(invoiceDetails.grandTotal) || 0) - prevExtraTax;
+          const rawIsDiscountPercent = invoiceDetails.isDiscountPercent;
+          const inferredIsPercent =
+            rawIsDiscountPercent === true
+              ? true
+              : rawIsDiscountPercent === false
+                ? false
+                : parseFloat(invoiceDetails.discountPct) > 0;
 
-setFooterData({
-  notes: invoiceDetails.notes || "Thanks for your Business...",
-  gst: 0,
-  cgst: parseFloat(invoiceDetails.cgst) || 0,
-  sgst: parseFloat(invoiceDetails.sgst) || 0,
-  igst: parseFloat(invoiceDetails.igst) || 0,
-  discount: parseFloat(invoiceDetails.discount) || 0,
-  discountPercentage: Number(parseFloat(invoiceDetails.discountPct) || 0).toFixed(2), 
-  isDiscountPercentage: inferredIsPercent,
-  roundOff: parseFloat(invoiceDetails.roundOff) || 0,
-  subTotal: parseFloat(invoiceDetails.subTotal) || 0,
-  totalAmount: baseGrandTotal,
-  cgstAmnt: parseFloat(invoiceDetails.cgstAmnt) || 0,
-  sgstAmnt: parseFloat(invoiceDetails.sgstAmnt) || 0,
-  igstAmnt: parseFloat(invoiceDetails.igstAmnt) || 0,
-  grandTotal: baseGrandTotal,
-  cashPayment: parseFloat(invoiceDetails.cashPayment) || 0,     
-chequePayment: parseFloat(invoiceDetails.chequePayment) || 0,
-});
+          setFooterData({
+            notes: invoiceDetails.notes || "Thanks for your Business...",
+            gst: 0,
+            cgst: parseFloat(invoiceDetails.cgst) || 0,
+            sgst: parseFloat(invoiceDetails.sgst) || 0,
+            igst: parseFloat(invoiceDetails.igst) || 0,
+            discount: parseFloat(invoiceDetails.discount) || 0,
+            discountPercentage: Number(
+              parseFloat(invoiceDetails.discountPct) || 0,
+            ).toFixed(2),
+            isDiscountPercentage: inferredIsPercent,
+            roundOff: parseFloat(invoiceDetails.roundOff) || 0,
+            subTotal: parseFloat(invoiceDetails.subTotal) || 0,
+            totalAmount: baseGrandTotal,
+            cgstAmnt: parseFloat(invoiceDetails.cgstAmnt) || 0,
+            sgstAmnt: parseFloat(invoiceDetails.sgstAmnt) || 0,
+            igstAmnt: parseFloat(invoiceDetails.igstAmnt) || 0,
+            grandTotal: baseGrandTotal,
+            cashPayment: parseFloat(invoiceDetails.cashPayment) || 0,
+            chequePayment: parseFloat(invoiceDetails.chequePayment) || 0,
+          });
 
           setFoodTax(invoiceDetails.foodTax || "0");
-setServiceTax(invoiceDetails.serviceTax || "0");
-setVatTax(invoiceDetails.vatTax || "0");
-setFoodTaxAmount(formatAmount(invoiceDetails.foodTaxAmount || 0));
-setFoodTaxTotalAmount(formatAmount(invoiceDetails.foodTaxTotalAmount || 0));
-setServiceTaxAmount(formatAmount(invoiceDetails.serviceTaxAmount || 0));
-setServiceTaxTotalAmount(formatAmount(invoiceDetails.serviceTaxTotalAmount || 0));
-setVatTaxAmount(formatAmount(invoiceDetails.vatTaxAmount || 0));
-setVatTaxTotalAmount(formatAmount(invoiceDetails.vatTaxTotalAmount || 0));
- initialInvoiceSnapshotRef.current = {
-            rows: JSON.parse(JSON.stringify(mappedRows.length > 0 ? mappedRows : rows)),
+          setServiceTax(invoiceDetails.serviceTax || "0");
+          setVatTax(invoiceDetails.vatTax || "0");
+          setFoodTaxAmount(formatAmount(invoiceDetails.foodTaxAmount || 0));
+          setFoodTaxTotalAmount(
+            formatAmount(invoiceDetails.foodTaxTotalAmount || 0),
+          );
+          setServiceTaxAmount(
+            formatAmount(invoiceDetails.serviceTaxAmount || 0),
+          );
+          setServiceTaxTotalAmount(
+            formatAmount(invoiceDetails.serviceTaxTotalAmount || 0),
+          );
+          setVatTaxAmount(formatAmount(invoiceDetails.vatTaxAmount || 0));
+          setVatTaxTotalAmount(
+            formatAmount(invoiceDetails.vatTaxTotalAmount || 0),
+          );
+          initialInvoiceSnapshotRef.current = {
+            rows: JSON.parse(
+              JSON.stringify(mappedRows.length > 0 ? mappedRows : rows),
+            ),
             billingname: invoiceDetails.billingname || "",
             billingaddress: invoiceDetails.billingaddress || "",
             shipname: invoiceDetails.shipname || "",
             shipaddress: invoiceDetails.shipaddress || "",
             gstnumber: invoiceDetails.gstnumber || "",
             invoiceCode: invoiceDetails.invoiceCode || "",
-            invoiceDate: invoiceDetails.createdAt ? invoiceDetails.createdAt.split("T")[0] : "",
+            invoiceDate: invoiceDetails.createdAt
+              ? invoiceDetails.createdAt.split("T")[0]
+              : "",
             dueDate: invoiceDetails.duedate || "",
             notes: invoiceDetails.notes || "",
             cgst: invoiceDetails.cgst || 0,
@@ -1039,8 +1067,8 @@ setVatTaxTotalAmount(formatAmount(invoiceDetails.vatTaxTotalAmount || 0));
             igst: invoiceDetails.igst || 0,
             igstAmnt: invoiceDetails.igstAmnt || 0,
             discount: invoiceDetails.discount || 0,
-            discountPct: invoiceDetails.discountPct || 0,      
-isDiscountPercent: inferredIsPercent,   
+            discountPct: invoiceDetails.discountPct || 0,
+            isDiscountPercent: inferredIsPercent,
             roundOff: invoiceDetails.roundOff || 0,
             subTotal: invoiceDetails.subTotal || 0,
             grandTotal: baseGrandTotal,
@@ -1049,7 +1077,9 @@ isDiscountPercent: inferredIsPercent,
             foodTax: invoiceDetails.foodTax || "0",
             foodTaxAmount: formatAmount(invoiceDetails.foodTaxAmount || 0),
             serviceTax: invoiceDetails.serviceTax || "0",
-            serviceTaxAmount: formatAmount(invoiceDetails.serviceTaxAmount || 0),
+            serviceTaxAmount: formatAmount(
+              invoiceDetails.serviceTaxAmount || 0,
+            ),
             vatTax: invoiceDetails.vatTax || "0",
             vatTaxAmount: formatAmount(invoiceDetails.vatTaxAmount || 0),
             payments: JSON.parse(
@@ -1075,111 +1105,115 @@ isDiscountPercent: inferredIsPercent,
     } catch (error) {
       console.error("Error fetching invoice data:", error);
       message.error("Failed to load invoice data");
-    }  finally {
-  if (!silent) setLoading(false);
-}
+    } finally {
+      if (!silent) setLoading(false);
+    }
   };
 
- const handleInputChange = (index, field, value) => {
+  const handleInputChange = (index, field, value) => {
     const row = rows[index];
 
-  setIsEdited(true);
-  const updatedRows = rows.map((row, i) =>
-    i === index ? { ...row, [field]: value } : row,
-  );
+    setIsEdited(true);
+    const updatedRows = rows.map((row, i) =>
+      i === index ? { ...row, [field]: value } : row,
+    );
 
-  if (field === "person" || field === "extra" || field === "rate" || field === "extraTaxPct") {
-    const person = parseFloat(updatedRows[index].person) || 0;
-    const extra = parseFloat(updatedRows[index].extra) || 0;
-    const rate = parseFloat(updatedRows[index].rate) || 0;
-    const extraTaxPct = parseFloat(updatedRows[index].extraTaxPct) || 0;
+    if (
+      field === "person" ||
+      field === "extra" ||
+      field === "rate" ||
+      field === "extraTaxPct"
+    ) {
+      const person = parseFloat(updatedRows[index].person) || 0;
+      const extra = parseFloat(updatedRows[index].extra) || 0;
+      const rate = parseFloat(updatedRows[index].rate) || 0;
+      const extraTaxPct = parseFloat(updatedRows[index].extraTaxPct) || 0;
 
-    if (person > 0 || rate > 0) {
+      if (person > 0 || rate > 0) {
+        const base = (person + extra) * rate;
+        const taxAmt = (base * extraTaxPct) / 100;
+        updatedRows[index] = {
+          ...updatedRows[index],
+          taxRate: taxAmt,
+          amount: base + taxAmt,
+        };
+      }
+    } else if (field === "taxRate") {
+      // manual override of the tax amount — recompute amount from base + manual tax
+      const person = parseFloat(updatedRows[index].person) || 0;
+      const extra = parseFloat(updatedRows[index].extra) || 0;
+      const rate = parseFloat(updatedRows[index].rate) || 0;
+      const manualTax = parseFloat(value) || 0;
       const base = (person + extra) * rate;
-      const taxAmt = (base * extraTaxPct) / 100;
       updatedRows[index] = {
         ...updatedRows[index],
-        taxRate: taxAmt,
-        amount: base + taxAmt,
+        amount: base + manualTax,
       };
     }
-  } else if (field === "taxRate") {
-    // manual override of the tax amount — recompute amount from base + manual tax
-    const person = parseFloat(updatedRows[index].person) || 0;
-    const extra = parseFloat(updatedRows[index].extra) || 0;
-    const rate = parseFloat(updatedRows[index].rate) || 0;
-    const manualTax = parseFloat(value) || 0;
-    const base = (person + extra) * rate;
-    updatedRows[index] = {
-      ...updatedRows[index],
-      amount: base + manualTax,
-    };
-  }
 
-  setRows(updatedRows);
-};
-  
+    setRows(updatedRows);
+  };
 
   const handleRateBlur = (index) => {
-  if (!isOfferRateUser) return;
+    if (!isOfferRateUser) return;
 
-  const roleId = getUserRoleId();
-  const restrictedRole = roleId !== null && roleId !== 1 && roleId !== 2;
-  if (!restrictedRole) return;
+    const roleId = getUserRoleId();
+    const restrictedRole = roleId !== null && roleId !== 1 && roleId !== 2;
+    if (!restrictedRole) return;
 
-  const currentRow = rows[index];
-  const original = originalRows.find((r) => r.key === currentRow.key);
+    const currentRow = rows[index];
+    const original = originalRows.find((r) => r.key === currentRow.key);
 
-  const actualRate = parseFloat(original?.rate) || 0;
-  const newRate = parseFloat(currentRow.rate) || 0;
-  const decrease = actualRate - newRate;
+    const actualRate = parseFloat(original?.rate) || 0;
+    const newRate = parseFloat(currentRow.rate) || 0;
+    const decrease = actualRate - newRate;
 
-  if (decrease > 25) {
-    message.error("You are not eligible to decrease rate from limit");
-    handleInputChange(index, "rate", actualRate.toString());
-  }
-};
-
- const handleDeleteRow = async (key) => {
-    if (!canAccessgeneratemultipleinvoice) {
-    message.warning("You don't have permission to delete functions");
-    return;
-  }
-  const row = rows.find((r) => r.key === key);
-
-  // saved item (has a real id) → delete on the server first
-  if (row?.id && row.id > 0) {
-    const result = await Swal.fire({
-      title: "Delete this item?",
-      text: "This item is already saved and will be permanently deleted.",
-      icon: "warning",
-      showCancelButton: true,
-      confirmButtonText: "Yes, delete",
-      confirmButtonColor: "#d33",
-    });
-    if (!result.isConfirmed) return;
-
-    try {
-      setIsSaving(true);
-      const res = await deleteinvoiceitemid(row.id);
-      if (res?.data?.success !== true) {
-        message.error(res?.data?.msg || "Failed to delete item");
-        return;
-      }
-      message.success("Item deleted");
-    } catch (error) {
-      console.error("Delete invoice item error:", error);
-      message.error("Something went wrong while deleting the item");
-      return;
-    } finally {
-      setIsSaving(false);
+    if (decrease > 25) {
+      message.error("You are not eligible to decrease rate from limit");
+      handleInputChange(index, "rate", actualRate.toString());
     }
-  }
+  };
 
-  // unsaved row (id 0) or server delete done → remove from the table
-  setIsEdited(true);
-  setRows((prev) => prev.filter((r) => r.key !== key));
-};
+  const handleDeleteRow = async (key) => {
+    if (!canAccessgeneratemultipleinvoice) {
+      message.warning("You don't have permission to delete functions");
+      return;
+    }
+    const row = rows.find((r) => r.key === key);
+
+    // saved item (has a real id) → delete on the server first
+    if (row?.id && row.id > 0) {
+      const result = await Swal.fire({
+        title: "Delete this item?",
+        text: "This item is already saved and will be permanently deleted.",
+        icon: "warning",
+        showCancelButton: true,
+        confirmButtonText: "Yes, delete",
+        confirmButtonColor: "#d33",
+      });
+      if (!result.isConfirmed) return;
+
+      try {
+        setIsSaving(true);
+        const res = await deleteinvoiceitemid(row.id);
+        if (res?.data?.success !== true) {
+          message.error(res?.data?.msg || "Failed to delete item");
+          return;
+        }
+        message.success("Item deleted");
+      } catch (error) {
+        console.error("Delete invoice item error:", error);
+        message.error("Something went wrong while deleting the item");
+        return;
+      } finally {
+        setIsSaving(false);
+      }
+    }
+
+    // unsaved row (id 0) or server delete done → remove from the table
+    setIsEdited(true);
+    setRows((prev) => prev.filter((r) => r.key !== key));
+  };
 
   const handleAddRow = () => {
     setIsEdited(true);
@@ -1192,7 +1226,7 @@ isDiscountPercent: inferredIsPercent,
         person: "",
         extra: 0,
         rate: 0,
-         offeredRate: 0,
+        offeredRate: 0,
         amount: 0,
         isCustom: true,
         isEventFunction: false,
@@ -1260,25 +1294,24 @@ isDiscountPercent: inferredIsPercent,
       </Container>
     );
   }
-// helper (put above handleSaveInvoice, or at the top of the component)
-const extractSavedId = (res) => {
-  const d = res?.data?.data;
-  if (d && typeof d === "object") return d.id ?? d.invoiceId ?? null;
-  if (typeof d === "number" || typeof d === "string") return d; // API returns just the id
-  return res?.data?.id ?? null;
-};
-// 👇 add this right below it
-const getApiError = (err, fallback) =>
-  err?.response?.data?.msg ||
-  err?.response?.data?.message ||
-  err?.response?.data?.error ||
-  err?.message ||
-  fallback;
+  // helper (put above handleSaveInvoice, or at the top of the component)
+  const extractSavedId = (res) => {
+    const d = res?.data?.data;
+    if (d && typeof d === "object") return d.id ?? d.invoiceId ?? null;
+    if (typeof d === "number" || typeof d === "string") return d; // API returns just the id
+    return res?.data?.id ?? null;
+  };
+  const getApiError = (err, fallback) =>
+    err?.response?.data?.msg ||
+    err?.response?.data?.message ||
+    err?.response?.data?.error ||
+    err?.message ||
+    fallback;
   const handleSaveInvoice = async (silent = false) => {
     if (isAdditional && !groupId) {
-  message.warning("Please save the main invoice first");
- return false;  
-}
+      message.warning("Please save the main invoice first");
+      return false;
+    }
     const UserId = localStorage.getItem("userId");
 
     try {
@@ -1339,70 +1372,77 @@ const getApiError = (err, fallback) =>
       };
 
       const foodTaxPct = parseFloat(foodTax) || 0;
-const serviceTaxPct = parseFloat(serviceTax) || 0;
-const vatTaxPct = parseFloat(vatTax) || 0;
-const foodTaxAmt = parseFloat(foodTaxAmount) || 0;
-const serviceTaxAmt = parseFloat(serviceTaxAmount) || 0;
-const vatTaxAmt = parseFloat(vatTaxAmount) || 0;
+      const serviceTaxPct = parseFloat(serviceTax) || 0;
+      const vatTaxPct = parseFloat(vatTax) || 0;
+      const foodTaxAmt = parseFloat(foodTaxAmount) || 0;
+      const serviceTaxAmt = parseFloat(serviceTaxAmount) || 0;
+      const vatTaxAmt = parseFloat(vatTaxAmount) || 0;
 
-const foodTaxTotalAmt = (foodTaxAmt * foodTaxPct) / 100;
-const serviceTaxTotalAmt = (serviceTaxAmt * serviceTaxPct) / 100;
-const vatTaxTotalAmt = (vatTaxAmt * vatTaxPct) / 100;
+      const foodTaxTotalAmt = (foodTaxAmt * foodTaxPct) / 100;
+      const serviceTaxTotalAmt = (serviceTaxAmt * serviceTaxPct) / 100;
+      const vatTaxTotalAmt = (vatTaxAmt * vatTaxPct) / 100;
 
-const combinedGrandTotal =
-  (footerData.grandTotal || 0) +
-  foodTaxTotalAmt +
-  serviceTaxTotalAmt +
-  vatTaxTotalAmt;
-const combinedRemaining = combinedGrandTotal - totalAdvancePaid;
+      const combinedGrandTotal =
+        (footerData.grandTotal || 0) +
+        foodTaxTotalAmt +
+        serviceTaxTotalAmt +
+        vatTaxTotalAmt;
+      const combinedRemaining = combinedGrandTotal - totalAdvancePaid;
 
-const effectiveGroupId = isAdditional
-  ? groupId || ""
-  : invoiceData?.invoiceGroupId || "";
+      const effectiveGroupId = isAdditional
+        ? groupId || ""
+        : invoiceData?.invoiceGroupId || "";
 
       const payload = {
         bankId: Number(selectedBankId) || null,
-hsnSac: hsnSac || "",
+        hsnSac: hsnSac || "",
         billingaddress: tempValues.billingaddress || "",
         billingname: tempValues.billingname || "",
         cgst: String(footerData.cgst),
         cgstAmnt: footerData.cgstAmnt,
         discount: footerData.discount,
- discountPct: Number(parseFloat(footerData.discountPercentage) || 0).toFixed(2),
-isDiscountPercent: footerData.isDiscountPercentage || false,
-         cashPayment: footerData.cashPayment || 0,     
-  chequePayment: footerData.chequePayment || 0,
+        discountPct: Number(
+          parseFloat(footerData.discountPercentage) || 0,
+        ).toFixed(2),
+        isDiscountPercent: footerData.isDiscountPercentage || false,
+        cashPayment: footerData.cashPayment || 0,
+        chequePayment: footerData.chequePayment || 0,
         duedate: dueDate ? dueDate.format("DD/MM/YYYY") : "",
         eventId: eventId,
-          
+
         eventInvoiceFunctionPayments: payments
           .filter((p) => (p.id && p.id > 0) || Number(p.advancePayment) > 0)
           .map((p) => ({
             advancePayment: Number(p.advancePayment) || 0,
-            advancePaymentDate: p.advancePaymentDate || formatDateForAPI(new Date()),
+            advancePaymentDate:
+              p.advancePaymentDate || formatDateForAPI(new Date()),
             advancePaymentNotes: p.advancePaymentNotes || "",
             paymentMode: p.paymentMode || "",
-            bankId: p.paymentMode === "Bank Transfer" ? Number(p.bankId) || null : null,
-            cashAccountId: p.paymentMode === "Cash" ? Number(p.cashAccountId) || null : null,
+            bankId:
+              p.paymentMode === "Bank Transfer"
+                ? Number(p.bankId) || null
+                : null,
+            cashAccountId:
+              p.paymentMode === "Cash" ? Number(p.cashAccountId) || null : null,
             id: p.id || 0,
             vendorCode: p.vendorCode || "",
           })),
         grandTotal: combinedGrandTotal,
-  remainingAmount: combinedRemaining,
-  totalAmount: combinedGrandTotal - combinedRemaining,
-  foodTax: `${foodTaxPct}`,
-  foodTaxAmount: foodTaxAmt,
-  foodTaxTotalAmount: foodTaxTotalAmt,
-  serviceTax: `${serviceTaxPct}`,
-  serviceTaxAmount: serviceTaxAmt,
-  serviceTaxTotalAmount: serviceTaxTotalAmt,
-  vatTax: `${vatTaxPct}`,
-  vatTaxAmount: vatTaxAmt,
-  vatTaxTotalAmount: vatTaxTotalAmt,
+        remainingAmount: combinedRemaining,
+        totalAmount: combinedGrandTotal - combinedRemaining,
+        foodTax: `${foodTaxPct}`,
+        foodTaxAmount: foodTaxAmt,
+        foodTaxTotalAmount: foodTaxTotalAmt,
+        serviceTax: `${serviceTaxPct}`,
+        serviceTaxAmount: serviceTaxAmt,
+        serviceTaxTotalAmount: serviceTaxTotalAmt,
+        vatTax: `${vatTaxPct}`,
+        vatTaxAmount: vatTaxAmt,
+        vatTaxTotalAmount: vatTaxTotalAmt,
         gstnumber: tempValues.gstnumber || "",
         igst: String(footerData.igst),
-        invoiceCode : invoiceCode,
-       invoiceGroupId: "",
+        invoiceCode: invoiceCode,
+        invoiceGroupId: "",
         isMainInvoice: !isAdditional,
         isDecor: isDecor,
         igstAmnt: footerData.igstAmnt,
@@ -1417,29 +1457,29 @@ isDiscountPercent: footerData.isDiscountPercentage || false,
           ratePerPlate: Number(r.rate) || 0,
           offeredRate: Number(r.offeredRate) || 0,
           extraTax: Number(r.extraTaxPct) || 0,
-          taxRate: Number(r.taxRate) || 0, 
+          taxRate: Number(r.taxRate) || 0,
           extraChargesId: r.extraChargesId || null,
-    isExtraCharges: r.isExtraCharges || false,
-    isRoom: r.isRoom || false,
-  eventRoomId: r.isRoom ? (r.eventRoomId || null) : null,
+          isExtraCharges: r.isExtraCharges || false,
+          isRoom: r.isRoom || false,
+          eventRoomId: r.isRoom ? r.eventRoomId || null : null,
         })),
         notes: footerData.notes,
-        
+
         roundOff: footerData.roundOff,
         sgst: String(footerData.sgst),
         sgstAmnt: footerData.sgstAmnt,
         shipaddress: tempValues.shipaddress || "",
         shipname: tempValues.shipname || "",
         subTotal: footerData.subTotal,
-        
+
         userId: UserId,
       };
 
       const invId = invoiceData?.id || -1;
       const response = await UpdateInvoice(invId, payload);
-      console.log("UpdateInvoice response:", response?.data);  
+      console.log("UpdateInvoice response:", response?.data);
 
-       if (response?.data?.success === true) {
+      if (response?.data?.success === true) {
         const isUpdate = !!invoiceData?.id;
         try {
           const changeSummary = buildInvoiceChangeSummary(
@@ -1462,7 +1502,7 @@ isDiscountPercent: footerData.isDiscountPercentage || false,
               igst: footerData.igst,
               igstAmnt: footerData.igstAmnt,
               discount: footerData.discount,
-               discountPct: footerData.discountPercentage || 0,          
+              discountPct: footerData.discountPercentage || 0,
               isDiscountPercent: footerData.isDiscountPercentage || false,
               roundOff: footerData.roundOff,
               subTotal: footerData.subTotal,
@@ -1502,7 +1542,7 @@ isDiscountPercent: footerData.isDiscountPercentage || false,
           console.error("Invoice log failed (non-blocking):", logErr);
         }
 
-           setIsEdited(false);
+        setIsEdited(false);
         setRows((prevRows) =>
           prevRows.map((row) => ({ ...row, isNewRow: false, isCustom: true })),
         );
@@ -1513,13 +1553,13 @@ isDiscountPercent: footerData.isDiscountPercentage || false,
             response?.data?.message ||
             "Invoice saved successfully!",
         );
-         // 2) reload from the GET API
+        // 2) reload from the GET API
         try {
           if (isAdditional) {
             let targetId = extractSavedId(response) || invoiceData?.id;
 
             if (!targetId) {
-const res = await GetInvoiceByEventId(eventId, isDecor);
+              const res = await GetInvoiceByEventId(eventId, isDecor);
               const list = res?.data?.data?.["Event Invoice Details"] || [];
               targetId = list
                 .filter((i) => !i.isMainInvoice)
@@ -1559,98 +1599,100 @@ const res = await GetInvoiceByEventId(eventId, isDecor);
     }
   };
   const handleDeleteInvoice = async () => {
-  const result = await Swal.fire({
-    title: "Delete this invoice?",
-    text: invoiceData?.id
-      ? "This invoice is already saved and will be permanently deleted."
-      : "This unsaved invoice will be removed.",
-    icon: "warning",
-    showCancelButton: true,
-    confirmButtonText: "Yes, delete",
-    confirmButtonColor: "#d33",
-  });
-  if (!result.isConfirmed) return;
-
-  try {
-    setIsSaving(true);
-
-    if (invoiceData?.id) {
-      const res = await   deleteinvoicebyid(invoiceData.id);
-      if (res?.data?.success !== true) {
-        message.error(res?.data?.msg || "Failed to delete invoice");
-        return;
-      }
-    }
-
-    message.success("Invoice deleted");
-    onRemove?.();
-  } catch (error) {
-    console.error("Delete invoice error:", error);
-    message.error("Something went wrong while deleting");
-  } finally {
-    setIsSaving(false);
-  }
-};
- const handlePrintClick = async () => {
-  setLoadingPdf(true);
-  try {
-    const ok = await handleSaveInvoice(true);
-    if (ok) setIsInvoiceThemeOpen(true);            // 👈 open the theme/print modal
-  } catch (error) {
-    message.error("Failed to save invoice before printing");
-  } finally {
-    setLoadingPdf(false);
-  }
-};
-
-const handleToggleDecor = async () => {
-  if (isEdited) {
-    const r = await Swal.fire({
-      title: "Unsaved changes",
-      text: "Switching Decor Planning reloads the invoice and discards unsaved changes.",
+    const result = await Swal.fire({
+      title: "Delete this invoice?",
+      text: invoiceData?.id
+        ? "This invoice is already saved and will be permanently deleted."
+        : "This unsaved invoice will be removed.",
       icon: "warning",
       showCancelButton: true,
-      confirmButtonText: "Switch anyway",
+      confirmButtonText: "Yes, delete",
+      confirmButtonColor: "#d33",
     });
-    if (!r.isConfirmed) return;
-  }
-  onDecorChange?.(!isDecor);
-};
+    if (!result.isConfirmed) return;
+
+    try {
+      setIsSaving(true);
+
+      if (invoiceData?.id) {
+        const res = await deleteinvoicebyid(invoiceData.id);
+        if (res?.data?.success !== true) {
+          message.error(res?.data?.msg || "Failed to delete invoice");
+          return;
+        }
+      }
+
+      message.success("Invoice deleted");
+      onRemove?.();
+    } catch (error) {
+      console.error("Delete invoice error:", error);
+      message.error("Something went wrong while deleting");
+    } finally {
+      setIsSaving(false);
+    }
+  };
+  const handlePrintClick = async () => {
+    setLoadingPdf(true);
+    try {
+      const ok = await handleSaveInvoice(true);
+      if (ok) setIsInvoiceThemeOpen(true); // 👈 open the theme/print modal
+    } catch (error) {
+      message.error("Failed to save invoice before printing");
+    } finally {
+      setLoadingPdf(false);
+    }
+  };
+
+  const handleToggleDecor = async () => {
+    if (isEdited) {
+      const r = await Swal.fire({
+        title: "Unsaved changes",
+        text: "Switching Decor Planning reloads the invoice and discards unsaved changes.",
+        icon: "warning",
+        showCancelButton: true,
+        confirmButtonText: "Switch anyway",
+      });
+      if (!r.isConfirmed) return;
+    }
+    onDecorChange?.(!isDecor);
+  };
+
+  const currentInvoiceType = quotationInfo?.invoiceType || invoiceData?.invoiceType;
 
   return (
     <Fragment>
       <style>{responsiveStyles}</style>
       <Container>
-      <div className="flex items-center justify-between mb-3">
-  {/* Left */}
-  {!isAdditional && (
-    <h2 className="text-xl font-semibold text-gray-900">
-      <FormattedMessage
-        id="INVOICE.TAX_INVOICE"
-        defaultMessage="Tax Invoice"
-      />
-    </h2>
-  )}
+        <div className="flex items-center justify-between mb-3">
+          {/* Left */}
+          {!isAdditional && (
+            <h2 className="text-xl font-semibold text-gray-900">
+              <FormattedMessage
+                id="INVOICE.TAX_INVOICE"
+                defaultMessage="Tax Invoice"
+              />
+            </h2>
+          )}
 
-  {/* Right */}
-  {showRemaining && !isAdditional && (
-    <div className="flex justify-end">
-      <div className="inline-flex items-center gap-3 rounded-lg border border-orange-200 bg-orange-50 px-4 py-2 shadow-sm">
-        <span className="text-sm font-semibold text-orange-700 uppercase tracking-wide">
-          Remaining Amount
-        </span>
+          {/* Right */}
+          {showRemaining && !isAdditional && (
+            <div className="flex justify-end">
+              <div className="inline-flex items-center gap-3 rounded-lg border border-orange-200 bg-orange-50 px-4 py-2 shadow-sm">
+                <span className="text-sm font-semibold text-orange-700 uppercase tracking-wide">
+                  Remaining Amount
+                </span>
 
-        <span className="text-xl font-bold text-red-600">
-          ₹
-          {Number(savedRemaining ?? 0).toLocaleString("en-IN", {
-            minimumFractionDigits: 2,
-            maximumFractionDigits: 2,
-          })}
-        </span>
-      </div>
-    </div>
-  )}
-</div>
+                <span className="text-xl font-bold text-red-600">
+                  ₹
+                  {Number(savedRemaining ?? 0).toLocaleString("en-IN", {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2,
+                  })}
+                </span>
+              </div>
+            </div>
+          )}
+        </div>
 
         <div className="flex flex-col bg-gray-100 rounded mb-7">
           <div className="flex flex-col bg-white rounded ">
@@ -1658,99 +1700,107 @@ const handleToggleDecor = async () => {
               <div className="flex flex-col p-4 gap-4">
                 {/* Event Name - Full Width */}
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-  <div>
-    <p className="text-base lg:text-lg font-semibold text-gray-900">
-      <FormattedMessage
-        id="INVOICE.EVENT_NAME"
-        defaultMessage="Event Name"
-      />
-      : {invoiceData?.event?.eventType?.nameEnglish || "Sangeet"}
-    </p>
-     {isDecor && (
-    <div className="mt-2 flex items-center gap-1.5 text-sm font-semibold text-pink-600">
-      <i className="ki-filled ki-star text-sm"></i>
-      Decor Invoice
-    </div>
-  )}
-  </div>
+                  <div>
+                    <p className="text-base lg:text-lg font-semibold text-gray-900">
+                      <FormattedMessage
+                        id="INVOICE.EVENT_NAME"
+                        defaultMessage="Event Name"
+                      />
+                      : {invoiceData?.event?.eventType?.nameEnglish || "Sangeet"}
+                    </p>
+                    {isDecor && (
+                      <div className="mt-2 flex items-center gap-1.5 text-sm font-semibold text-pink-600">
+                        <i className="ki-filled ki-star text-sm"></i>
+                        Decor Invoice
+                      </div>
+                    )}
+                    {/* 👇 NEW: shows Catering / Decor / Hall Rent for each invoice from the list */}
+                    {currentInvoiceType && (
+                      <div className="mt-2 inline-block rounded bg-blue-50 px-2 py-0.5 text-xs font-semibold text-blue-700">
+                        {INVOICE_TYPE_LABELS[currentInvoiceType] ||
+                          currentInvoiceType}
+                      </div>
+                    )}
+                  </div>
 
-<div className="flex flex-col sm:flex-row items-start sm:items-center gap-3">
-    <div className="flex items-center gap-2">
-      <label className="text-sm font-medium text-gray-700 whitespace-nowrap">
-        Invoice Code
-      </label>
+                  <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3">
+                    <div className="flex items-center gap-2">
+                      <label className="text-sm font-medium text-gray-700 whitespace-nowrap">
+                        Invoice Code
+                      </label>
 
-      <input
-        type="text"
-          value={invoiceCode}
-        onChange={(e) => setInvoiceCode(e.target.value)}
-        className="input input-sm min-w-[180px]"
-        placeholder="Invoice Code"
-      />
-    </div>
+                      <input
+                        type="text"
+                        value={invoiceCode}
+                        onChange={(e) => setInvoiceCode(e.target.value)}
+                        className="input input-sm min-w-[180px]"
+                        placeholder="Invoice Code"
+                      />
+                    </div>
 
-    <button
-      onClick={() => navigate(`/menu-preparation/${eventId}`)}
-      className="flex items-center gap-2 px-2 py-2 rounded-lg border border-gray-300 bg-white text-gray-700 text-sm font-semibold hover:border-gray-400 transition-colors"
-    >
-      <i className="ki-filled ki-menu text-primary text-sm"></i>
-      <FormattedMessage
-        id="MENU_PLANNING.BUTTON"
-        defaultMessage="2. Menu Planning"
-      />
-    </button>
-  <Link to={`/edit-event/${eventId}`}>
-  <button className="flex items-center gap-2 px-2 py-2 rounded-lg border border-gray-300 bg-white text-gray-700 text-sm font-semibold hover:border-gray-400 transition-colors">
-    <i className="ki-filled ki-notepad-edit me-1"></i>
-    <FormattedMessage
-      id="USER.DASHBOARD.DASHBOARD_CALENDAR_EVENT_VIEW_DETAILS_EDIT_EVENT_BUTTON"
-      defaultMessage="Edit Event"
-    />
-  </button>
-</Link>
-{!isAdditional && canAccessDecor  &&(
-  <button
-    type="button"
-    onClick={handleToggleDecor}
-    className={`flex items-center gap-2 px-2 py-2 rounded-lg border text-sm font-semibold transition-colors ${
-      isDecor
-        ? "bg-purple-800 border-purple-800 text-white shadow-md"
-        : "bg-white border-gray-300 text-gray-700 hover:border-gray-400"
-    }`}
-  >
-    <i className={`ki-filled ki-calendar-tick text-sm ${isDecor ? "text-white" : "text-primary"}`}></i>
-    Decor Planning
-  </button>
-)}
-    <button
-      className="btn btn-primary w-full sm:w-auto"
-      onClick={handlePrintClick}
-      disabled={loadingPdf}
-    >
-      <i className="ki-filled ki-printer"></i>
-      {loadingPdf ? (
-        "Saving..."
-      ) : (
-        <FormattedMessage
-          id="COMMON.PRINT"
-          defaultMessage="Print"
-        />
-      )}
-    </button>
+                    <button
+                      onClick={() => navigate(`/menu-preparation/${eventId}`)}
+                      className="flex items-center gap-2 px-2 py-2 rounded-lg border border-gray-300 bg-white text-gray-700 text-sm font-semibold hover:border-gray-400 transition-colors"
+                    >
+                      <i className="ki-filled ki-menu text-primary text-sm"></i>
+                      <FormattedMessage
+                        id="MENU_PLANNING.BUTTON"
+                        defaultMessage="2. Menu Planning"
+                      />
+                    </button>
+                    <Link to={`/edit-event/${eventId}`}>
+                      <button className="flex items-center gap-2 px-2 py-2 rounded-lg border border-gray-300 bg-white text-gray-700 text-sm font-semibold hover:border-gray-400 transition-colors">
+                        <i className="ki-filled ki-notepad-edit me-1"></i>
+                        <FormattedMessage
+                          id="USER.DASHBOARD.DASHBOARD_CALENDAR_EVENT_VIEW_DETAILS_EDIT_EVENT_BUTTON"
+                          defaultMessage="Edit Event"
+                        />
+                      </button>
+                    </Link>
+                    {!isAdditional && canAccessDecor && (
+                      <button
+                        type="button"
+                        onClick={handleToggleDecor}
+                        className={`flex items-center gap-2 px-2 py-2 rounded-lg border text-sm font-semibold transition-colors ${
+                          isDecor
+                            ? "bg-purple-800 border-purple-800 text-white shadow-md"
+                            : "bg-white border-gray-300 text-gray-700 hover:border-gray-400"
+                        }`}
+                      >
+                        <i
+                          className={`ki-filled ki-calendar-tick text-sm ${isDecor ? "text-white" : "text-primary"}`}
+                        ></i>
+                        Decor Planning
+                      </button>
+                    )}
+                    <button
+                      className="btn btn-primary w-full sm:w-auto"
+                      onClick={handlePrintClick}
+                      disabled={loadingPdf}
+                    >
+                      <i className="ki-filled ki-printer"></i>
+                      {loadingPdf ? (
+                        "Saving..."
+                      ) : (
+                        <FormattedMessage
+                          id="COMMON.PRINT"
+                          defaultMessage="Print"
+                        />
+                      )}
+                    </button>
 
-    {canAccessgeneratemultipleinvoice  && showGenerateButton && (
-  <button
-    type="button"
-    onClick={onGenerateMultiple}
-    className="btn  btn-primary text-white w-full sm:w-auto"
-  >
-    <i className="ki-filled ki-plus"></i>
-    Generate Multiple Invoice
-  </button>
-)}
-
-  </div>
-</div>
+                    {canAccessgeneratemultipleinvoice && showGenerateButton && (
+                      <button
+                        type="button"
+                        onClick={onGenerateMultiple}
+                        className="btn  btn-primary text-white w-full sm:w-auto"
+                      >
+                        <i className="ki-filled ki-plus"></i>
+                        Generate Multiple Invoice
+                      </button>
+                    )}
+                  </div>
+                </div>
 
                 {/* Event Info Grid */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
@@ -2078,7 +2128,7 @@ const handleToggleDecor = async () => {
                     ) : (
                       <span className="text-sm text-gray-700">
                         {tempValues.billingname || (
-                          <FormattedMessage id="COMMON.NA"  defaultMessage="-"/>
+                          <FormattedMessage id="COMMON.NA" defaultMessage="-" />
                         )}
                       </span>
                     )}
@@ -2148,77 +2198,65 @@ const handleToggleDecor = async () => {
                 </div>
               </div>
             </div>
-            {canAccessgeneratemultipleinvoice && (
-<div className="border rounded-xl mb-5 p-4">
-  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-    <div>
-      <label className="text-xs font-semibold text-gray-500 mb-1 block">
-        Bank Account
-      </label>
-      <select
-        className="input w-full"
-        value={selectedBankId}
-        onChange={(e) => {
-          setSelectedBankId(e.target.value);
-          setIsEdited(true);
-        }}
-      >
-        <option value="">Select Bank</option>
-        {bankDetails.map((bank) => (
-          <option key={bank.id} value={bank.id}>
-            {bank.bankName || bank.accountHolderName || bank.name || `Bank ${bank.id}`}
-            {bank.isPrimary ? " (Primary)" : ""}
-          </option>
-        ))}
-      </select>
-    </div>
+            {canSeeBankAndHsn && (
+              <div className="border rounded-xl mb-5 p-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="text-xs font-semibold text-gray-500 mb-1 block">
+                      Bank Account
+                    </label>
+                    <select
+                      className="input w-full"
+                      value={selectedBankId}
+                      onChange={(e) => {
+                        setSelectedBankId(e.target.value);
+                        setIsEdited(true);
+                      }}
+                    >
+                      <option value="">Select Bank</option>
+                      {bankDetails.map((bank) => (
+                        <option key={bank.id} value={bank.id}>
+                          {bank.bankName ||
+                            bank.accountHolderName ||
+                            bank.name ||
+                            `Bank ${bank.id}`}
+                          {bank.isPrimary ? " (Primary)" : ""}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
 
-    <div>
-      <label className="text-xs font-semibold text-gray-500 mb-1 block">
-        HSN / SAC
-      </label>
-      <Input
-        value={hsnSac}
-        onChange={(e) => {
-          setHsnSac(e.target.value);
-          setIsEdited(true);
-        }}
-        placeholder="Enter HSN / SAC code"
-      />
-    </div>
-  </div>
-</div> )}
-{/* {showRemaining && !isAdditional && (
-  <div className="flex justify-end mb-3">
-    <div className="inline-flex items-center gap-3 rounded-lg border border-orange-200 bg-orange-50 px-4 py-2 shadow-sm">
-     
-      <span className="text-sm font-semibold text-orange-700 uppercase tracking-wide">
-        Remaining Amount
-      </span>
-      <span className="text-xl font-bold text-red-600">
-        ₹{Number(savedRemaining ?? 0).toLocaleString("en-IN", {
-          minimumFractionDigits: 2,
-          maximumFractionDigits: 2,
-        })}
-      </span>
-    </div>
-  </div>
-)} */}
-
-
+                  <div>
+                    <label className="text-xs font-semibold text-gray-500 mb-1 block">
+                      HSN / SAC
+                    </label>
+                    <Input
+                      value={hsnSac}
+                      onChange={(e) => {
+                        setHsnSac(e.target.value);
+                        setIsEdited(true);
+                      }}
+                      placeholder="Enter HSN / SAC code"
+                    />
+                  </div>
+                </div>
+              </div>
+            )}
 
             <ItemTable
-  rows={rows}
-  onInputChange={handleInputChange}
-  onAddRow={handleAddRow}
-  onDeleteRow={handleDeleteRow}
-  isOfferRateUser={isOfferRateUser}
-  onRateBlur={handleRateBlur}
-  hideTaxColumns={hideTaxColumns}
-  canEditFunction={canAccessgeneratemultipleinvoice}     // 👈 new
-  canDeleteFunction={canAccessgeneratemultipleinvoice}
-  remainingAmount={showRemaining && !isAdditional ? (savedRemaining ?? 0) : null}
-/>
+              rows={rows}
+              onInputChange={handleInputChange}
+              onAddRow={handleAddRow}
+              onDeleteRow={handleDeleteRow}
+              isOfferRateUser={isOfferRateUser}
+              onRateBlur={handleRateBlur}
+              hideTaxColumns={hideTaxColumns}
+              canEditFunction={canAccessgeneratemultipleinvoice}
+              canDeleteFunction={canAccessgeneratemultipleinvoice}
+              remainingAmount={
+                showRemaining && !isAdditional ? (savedRemaining ?? 0) : null
+              }
+            />
             {/* Advance Payments Section */}
             <div className="border rounded-xl mb-5 p-4">
               <div className="flex items-center justify-between mb-3">
@@ -2226,25 +2264,25 @@ const handleToggleDecor = async () => {
                   Advance Payments
                 </h4>
                 <button
-  className="btn btn-sm btn-primary"
-  onClick={() =>
-    setPayments((prev) => [
-      ...prev,
-      {
-        id: 0,
-        advancePayment: 0,
-        advancePaymentDate: dayjs().format("DD/MM/YYYY hh:mm A"),
-        advancePaymentNotes: "",
-        paymentMode: "",
-        bankId: null,
-        cashAccountId: null,
-        vendorCode: "",
-      },
-    ])
-  }
->
-  + Add Payment
-</button>
+                  className="btn btn-sm btn-primary"
+                  onClick={() =>
+                    setPayments((prev) => [
+                      ...prev,
+                      {
+                        id: 0,
+                        advancePayment: 0,
+                        advancePaymentDate: dayjs().format("DD/MM/YYYY hh:mm A"),
+                        advancePaymentNotes: "",
+                        paymentMode: "",
+                        bankId: null,
+                        cashAccountId: null,
+                        vendorCode: "",
+                      },
+                    ])
+                  }
+                >
+                  + Add Payment
+                </button>
               </div>
 
               {payments.length === 0 ? (
@@ -2335,186 +2373,199 @@ const handleToggleDecor = async () => {
                         </div>
                       </div>
                       {/* Payment Mode */}
-<div>
-  <label className="text-xs font-semibold text-gray-500 mb-1 block">
-    Payment Mode
-  </label>
-  <select
-    className="input w-full"
-    value={payment.paymentMode || ""}
-    onChange={(e) => {
-      const updated = [...payments];
-      updated[index].paymentMode = e.target.value;
-      updated[index].bankId = null;
-      updated[index].cashAccountId = null;
-      setPayments(updated);
-      setIsEdited(true);
-    }}
-  >
-    <option value="">Select Mode</option>
-    <option value="Cash">Cash</option>
-    <option value="Bank Transfer">Bank</option>
-  </select>
-</div>
+                      <div>
+                        <label className="text-xs font-semibold text-gray-500 mb-1 block">
+                          Payment Mode
+                        </label>
+                        <select
+                          className="input w-full"
+                          value={payment.paymentMode || ""}
+                          onChange={(e) => {
+                            const updated = [...payments];
+                            updated[index].paymentMode = e.target.value;
+                            updated[index].bankId = null;
+                            updated[index].cashAccountId = null;
+                            setPayments(updated);
+                            setIsEdited(true);
+                          }}
+                        >
+                          <option value="">Select Mode</option>
+                          <option value="Cash">Cash</option>
+                          <option value="Bank Transfer">Bank</option>
+                        </select>
+                      </div>
 
-{/* Bank dropdown */}
-{payment.paymentMode === "Bank Transfer" && (
-  <div>
-    <label className="text-xs font-semibold text-gray-500 mb-1 block">
-      Select Bank
-    </label>
-    <select
-      className="input w-full"
-      value={payment.bankId || ""}
-      onChange={(e) => {
-        const updated = [...payments];
-        updated[index].bankId = e.target.value;
-        setPayments(updated);
-        setIsEdited(true);
-      }}
-    >
-      <option value="">Select Bank</option>
-      {bankDetails.map((bank) => (
-        <option key={bank.id} value={bank.id}>
-          {bank.bankName || bank.accountHolderName || bank.name || `Bank ${bank.id}`}
-        </option>
-      ))}
-    </select>
-  </div>
-)}
+                      {/* Bank dropdown */}
+                      {payment.paymentMode === "Bank Transfer" && (
+                        <div>
+                          <label className="text-xs font-semibold text-gray-500 mb-1 block">
+                            Select Bank
+                          </label>
+                          <select
+                            className="input w-full"
+                            value={payment.bankId || ""}
+                            onChange={(e) => {
+                              const updated = [...payments];
+                              updated[index].bankId = e.target.value;
+                              setPayments(updated);
+                              setIsEdited(true);
+                            }}
+                          >
+                            <option value="">Select Bank</option>
+                            {bankDetails.map((bank) => (
+                              <option key={bank.id} value={bank.id}>
+                                {bank.bankName ||
+                                  bank.accountHolderName ||
+                                  bank.name ||
+                                  `Bank ${bank.id}`}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      )}
 
-{/* Cash Account dropdown */}
-{payment.paymentMode === "Cash" && (
-  <div>
-    <label className="text-xs font-semibold text-gray-500 mb-1 block">
-      Select Cash Account
-    </label>
-    <select
-      className="input w-full"
-      value={payment.cashAccountId || ""}
-      onChange={(e) => {
-        const updated = [...payments];
-        updated[index].cashAccountId = e.target.value;
-        setPayments(updated);
-        setIsEdited(true);
-      }}
-    >
-      <option value="">Select Cash Account</option>
-      {cashAccountList.map((acc) => (
-        <option key={acc.id} value={acc.id}>
-          {acc.name || acc.accountName || `Account ${acc.id}`}
-        </option>
-      ))}
-    </select>
-  </div>
-)}
+                      {/* Cash Account dropdown */}
+                      {payment.paymentMode === "Cash" && (
+                        <div>
+                          <label className="text-xs font-semibold text-gray-500 mb-1 block">
+                            Select Cash Account
+                          </label>
+                          <select
+                            className="input w-full"
+                            value={payment.cashAccountId || ""}
+                            onChange={(e) => {
+                              const updated = [...payments];
+                              updated[index].cashAccountId = e.target.value;
+                              setPayments(updated);
+                              setIsEdited(true);
+                            }}
+                          >
+                            <option value="">Select Cash Account</option>
+                            {cashAccountList.map((acc) => (
+                              <option key={acc.id} value={acc.id}>
+                                {acc.name ||
+                                  acc.accountName ||
+                                  `Account ${acc.id}`}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      )}
                     </div>
                   ))}
                 </div>
               )}
-
-              {/* Summary */}
-              {/* <div className="mt-4 flex flex-col sm:flex-row gap-4 justify-end text-sm font-medium">
-  <span className="text-gray-600">
-    Grand Total:{" "}
-    <span className="text-gray-900 font-bold">
-      ₹{finalGrandTotal.toFixed(2)}
-    </span>
-  </span>
-  <span className="text-gray-600">
-    Total Advance:{" "}
-    <span className="text-green-600 font-bold">
-      ₹{totalAdvancePaid.toFixed(2)}
-    </span>
-  </span>
-  <span className="text-gray-600">
-    Remaining Amount:{" "}
-    <span className="font-bold text-red-600">
-      ₹{finalRemainingAmount.toFixed(2)}
-    </span>
-  </span>
-</div> */}
             </div>
 
-             {(isTaxUser || isVatUser) && (
-  <div className="flex flex-col border rounded-xl mb-5 bg-gray-50 font-bold p-4">
-   {[
-  ...(isTaxUser
-    ? [
-        { label: "Food Tax", pct: foodTax, onPctChange: handleFoodTaxChange, amt: foodTaxAmount, onAmtChange: handleFoodTaxAmountChange, total: foodTaxTotalAmount },
-        { label: "Service Tax", pct: serviceTax, onPctChange: handleServiceTaxChange, amt: serviceTaxAmount, onAmtChange: handleServiceTaxAmountChange, total: serviceTaxTotalAmount },
-      ]
-    : []),
-  ...(isVatUser
-    ? [{ label: "VAT", pct: vatTax, onPctChange: handleVatTaxChange, amt: vatTaxAmount, onAmtChange: handleVatTaxAmountChange, total: vatTaxTotalAmount }]
-    : []),
-
-    ].map((tax) => (
-      <div key={tax.label} className="flex items-center justify-end gap-6 py-1">
-        <div className="text-base flex place-content-start font-normal text-gray-700 w-[100px]">
-          {tax.label}
-        </div>
-        <div className="flex items-center input text-base text-gray-900 w-[100px]">
-          <input
-            className="h-full text-gray-900 w-[60px]"
-            value={tax.pct}
-            type="tel"
-            min="0"
-            placeholder="0"
-            onChange={(e) => tax.onPctChange(e.target.value)}
-          />
-          <span className="text-gray-500">%</span>
-        </div>
-        <div className="flex items-center input text-base text-gray-900 w-[140px]">
-          <span className="text-gray-500 ml-1">&#8377;</span>
-          <input
-            className="h-full text-gray-900 w-full ml-1"
-            value={tax.amt}
-            type="tel"
-            min="0"
-            placeholder="0"
-            onChange={(e) => tax.onAmtChange(e.target.value)}
-          />
-        </div>
-        <div className="text-base font-bold text-gray-900 w-[160px] text-right">
-          &#8377; {tax.total}
-        </div>
-      </div>
-    ))}
-  </div>
-)}
+            {(isTaxUser || isVatUser) && (
+              <div className="flex flex-col border rounded-xl mb-5 bg-gray-50 font-bold p-4">
+                {[
+                  ...(isTaxUser
+                    ? [
+                        {
+                          label: "Food Tax",
+                          pct: foodTax,
+                          onPctChange: handleFoodTaxChange,
+                          amt: foodTaxAmount,
+                          onAmtChange: handleFoodTaxAmountChange,
+                          total: foodTaxTotalAmount,
+                        },
+                        {
+                          label: "Service Tax",
+                          pct: serviceTax,
+                          onPctChange: handleServiceTaxChange,
+                          amt: serviceTaxAmount,
+                          onAmtChange: handleServiceTaxAmountChange,
+                          total: serviceTaxTotalAmount,
+                        },
+                      ]
+                    : []),
+                  ...(isVatUser
+                    ? [
+                        {
+                          label: "VAT",
+                          pct: vatTax,
+                          onPctChange: handleVatTaxChange,
+                          amt: vatTaxAmount,
+                          onAmtChange: handleVatTaxAmountChange,
+                          total: vatTaxTotalAmount,
+                        },
+                      ]
+                    : []),
+                ].map((tax) => (
+                  <div
+                    key={tax.label}
+                    className="flex items-center justify-end gap-6 py-1"
+                  >
+                    <div className="text-base flex place-content-start font-normal text-gray-700 w-[100px]">
+                      {tax.label}
+                    </div>
+                    <div className="flex items-center input text-base text-gray-900 w-[100px]">
+                      <input
+                        className="h-full text-gray-900 w-[60px]"
+                        value={tax.pct}
+                        type="tel"
+                        min="0"
+                        placeholder="0"
+                        onChange={(e) => tax.onPctChange(e.target.value)}
+                      />
+                      <span className="text-gray-500">%</span>
+                    </div>
+                    <div className="flex items-center input text-base text-gray-900 w-[140px]">
+                      <span className="text-gray-500 ml-1">&#8377;</span>
+                      <input
+                        className="h-full text-gray-900 w-full ml-1"
+                        value={tax.amt}
+                        type="tel"
+                        min="0"
+                        placeholder="0"
+                        onChange={(e) => tax.onAmtChange(e.target.value)}
+                      />
+                    </div>
+                    <div className="text-base font-bold text-gray-900 w-[160px] text-right">
+                      &#8377; {tax.total}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
 
             <InvoiceFooter
-  invoiceData={invoiceData}
-remainingAmount={showRemaining ? (savedRemaining ?? finalRemainingAmount) : finalRemainingAmount}  totalAdvance={totalAdvancePaid}
-  rows={rows}
-  permissionInvoice={permissionInvoice}
-  footerData={footerData}
-  onFooterDataChange={handleFooterDataChange}
-  onSave={() => handleSaveInvoice(false)}
-  isEdited={isEdited}
-bankDetails={selectedBank}
-  extraTaxTotal={extraTaxTotal}
-  showGenerateButton={showGenerateButton}
-  onGenerateMultiple={onGenerateMultiple}
-  showDeleteButton={isAdditional && !!onRemove}
-  onDelete={handleDeleteInvoice}
-/>
-
-          
+              invoiceData={invoiceData}
+              remainingAmount={
+                showRemaining
+                  ? (savedRemaining ?? finalRemainingAmount)
+                  : finalRemainingAmount
+              }
+              totalAdvance={totalAdvancePaid}
+              rows={rows}
+              permissionInvoice={permissionInvoice}
+              footerData={footerData}
+              onFooterDataChange={handleFooterDataChange}
+              onSave={() => handleSaveInvoice(false)}
+              isEdited={isEdited}
+              bankDetails={selectedBank}
+              extraTaxTotal={extraTaxTotal}
+              showGenerateButton={showGenerateButton}
+              onGenerateMultiple={onGenerateMultiple}
+              showDeleteButton={isAdditional && !!onRemove}
+              onDelete={handleDeleteInvoice}
+            />
           </div>
         </div>
       </Container>
-   <InvoiceTheme
-  open={isInvoiceThemeOpen}
-  onClose={() => setIsInvoiceThemeOpen(false)}
-  eventId={eventId}
-   isDecor={isDecor}
-  isinvoice={0}
-  invoiceId={invoiceData?.isMainInvoice ? 0 : (invoiceData?.id || 0)}   // 👈 changed
-  mobileNumber={invoiceData?.event?.mobileno || invoiceData?.event?.party?.mobileno}
-  partyName={invoiceData?.event?.party?.nameEnglish}
-/>
+      <InvoiceTheme
+        open={isInvoiceThemeOpen}
+        onClose={() => setIsInvoiceThemeOpen(false)}
+        eventId={eventId}
+        isDecor={isDecor}
+        isinvoice={0}
+        invoiceId={invoiceData?.isMainInvoice ? 0 : invoiceData?.id || 0}
+        mobileNumber={
+          invoiceData?.event?.mobileno || invoiceData?.event?.party?.mobileno
+        }
+        partyName={invoiceData?.event?.party?.nameEnglish}
+      />
       {isSaving && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center">
           <img
@@ -2528,61 +2579,112 @@ bankDetails={selectedBank}
   );
 };
 
-const makeGroupId = () =>
-  typeof crypto !== "undefined" && crypto.randomUUID
-    ? crypto.randomUUID()
-    : `grp-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-
 const AddInvoiceMultiple = () => {
   const location = useLocation();
-const { eventId, fromQuotation, isDecor: stateIsDecor } = location.state || {};
-const [isDecor, setIsDecor] = useState(!!stateIsDecor);
+  const {
+    eventId,
+    fromQuotation,
+    isDecor: stateIsDecor,
+  } = location.state || {};
+  const [isDecor, setIsDecor] = useState(!!stateIsDecor);
   const nextId = useRef(1);
   const [invoices, setInvoices] = useState([]);
   const [groupId, setGroupId] = useState("");
-  const [ready, setReady] = useState(!eventId || !!fromQuotation);
+  const [ready, setReady] = useState(!eventId); // 👈 CHANGED: was `!eventId || !!fromQuotation`
   const lastRef = useRef(null);
   const justAdded = useRef(false);
 
-useEffect(() => {
-  // a new uid remounts the page, so it re-fetches with the new isDecor
-  if (!eventId || fromQuotation) {
-    setInvoices([{ uid: nextId.current++, invoiceId: null }]);
-    return;
-  }
+  const makeBlank = () => ({
+    uid: nextId.current++,
+    invoiceId: null,
+    quotationInfo: null,
+    eventInfo: null,
+  });
 
-  let cancelled = false;
-  setReady(false);
-  (async () => {
-    try {
-      const res = await GetInvoiceByEventId(eventId, isDecor);
-      if (cancelled) return;
-      const list = res?.data?.data?.["Event Invoice Details"] || [];
-
-      if (list.length) {
-        const main = list.find((i) => i.isMainInvoice) || list[0];
-        const others = list.filter((i) => i.id !== main.id);
-        setGroupId(main.invoiceGroupId || "");
-        setInvoices(
-          [main, ...others].map((inv) => ({ uid: nextId.current++, invoiceId: inv.id })),
-        );
-      } else {
-        setGroupId("");
-        setInvoices([{ uid: nextId.current++, invoiceId: null }]);
-      }
-    } catch (e) {
-      if (!cancelled) setInvoices([{ uid: nextId.current++, invoiceId: null }]);
-    } finally {
-      if (!cancelled) setReady(true);
+  useEffect(() => {
+    // a new uid remounts the page, so it re-fetches with the new isDecor
+    if (!eventId) {
+      setInvoices([makeBlank()]);
+      return;
     }
-  })();
 
-  return () => { cancelled = true; };
-}, [eventId, isDecor]);
+    let cancelled = false;
+    setReady(false);
+    (async () => {
+      try {
+        // ── 👇 NEW: Copy to Invoice → the API now returns a LIST (Catering / Decor / Hall Rent) ──
+        if (fromQuotation) {
+          const res = await GetQuotation(eventId, 1, isDecor);
+          if (cancelled) return;
+          const list =
+            res?.data?.data?.["Event Functions Quotation Details"] || [];
+
+          if (!list.length) {
+            message.warning("No quotation data found");
+            setGroupId("");
+            setInvoices([makeBlank()]);
+            return;
+          }
+
+          // event is null in the new response → fallback so party / venue / date still show
+          let eventInfo = list.find((q) => q.event)?.event || null;
+          if (!eventInfo) {
+            try {
+              const r = await GetInvoiceByEventId(eventId, isDecor);
+              eventInfo =
+                r?.data?.data?.["Event Invoice Details"]?.[0]?.event || null;
+            } catch (e) {}
+          }
+          if (cancelled) return;
+
+          setGroupId("");
+          setInvoices(
+            list.map((q) => ({
+              uid: nextId.current++,
+              invoiceId: null,
+              quotationInfo: q,
+              eventInfo,
+            })),
+          );
+          return;
+        }
+
+        // ── existing invoices ──
+        const res = await GetInvoiceByEventId(eventId, isDecor);
+        if (cancelled) return;
+        const list = res?.data?.data?.["Event Invoice Details"] || [];
+
+        if (list.length) {
+          const main = list.find((i) => i.isMainInvoice) || list[0];
+          const others = list.filter((i) => i.id !== main.id);
+          setGroupId(main.invoiceGroupId || "");
+          setInvoices(
+            [main, ...others].map((inv) => ({
+              uid: nextId.current++,
+              invoiceId: inv.id,
+              quotationInfo: null,
+              eventInfo: null,
+            })),
+          );
+        } else {
+          setGroupId("");
+          setInvoices([makeBlank()]);
+        }
+      } catch (e) {
+        if (!cancelled) setInvoices([makeBlank()]);
+      } finally {
+        if (!cancelled) setReady(true);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [eventId, isDecor]);
 
   const addInvoice = () => {
     justAdded.current = true;
-    setInvoices((prev) => [...prev, { uid: nextId.current++, invoiceId: null }]);
+    setInvoices((prev) => [...prev, makeBlank()]);
   };
 
   const removeInvoice = (uid) => {
@@ -2608,7 +2710,7 @@ useEffect(() => {
 
   return (
     <Fragment>
-      {invoices.map(({ uid, invoiceId }, i) => (
+      {invoices.map(({ uid, invoiceId, quotationInfo, eventInfo }, i) => (
         <div
           key={uid}
           ref={i === invoices.length - 1 ? lastRef : null}
@@ -2622,6 +2724,8 @@ useEffect(() => {
           <AddInvoicePage
             isAdditional={i > 0}
             invoiceId={invoiceId}
+            quotationInfo={quotationInfo}
+            eventInfo={eventInfo}
             instanceNo={i + 1}
             showGenerateButton={i === invoices.length - 1}
             onGenerateMultiple={addInvoice}
@@ -2629,7 +2733,7 @@ useEffect(() => {
             groupId={groupId}
             onGroupIdChange={setGroupId}
             isDecor={isDecor}
-  onDecorChange={setIsDecor}
+            onDecorChange={setIsDecor}
           />
         </div>
       ))}

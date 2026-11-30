@@ -9,7 +9,7 @@ import { verifyOtp, verifyMobileOtp } from "@/services/apiServices";
 import { message } from "antd";
 import { useAuthStore } from "@/store/useAuthStore";
 import { normalizeRights } from "@/utils/normalizeRights";
-import { getLandingRoute } from "@/auth/landingRoute";
+import { getLandingRoute, getLandingPath } from "@/auth/landingRoute";
 
 const TwoFactorAuth = () => {
   const { login } = useAuthContext();
@@ -127,16 +127,16 @@ const TwoFactorAuth = () => {
     if (!hasValidPlan || isApprove === false) {
       navigate("/approvepending", { replace: true });
     } else {
-      navigate("/", { replace: true });
+      navigate(getLandingPath(), { replace: true });
     }
   } else if (roleId > 2) {
     if (plan === "null" || plan == null) {
       navigate("/approvepending", { replace: true });
     } else {
-      navigate("/", { replace: true });
+      navigate(getLandingPath(), { replace: true });
     }
   } else {
-    navigate("/", { replace: true });
+    navigate(getLandingPath(), { replace: true });
   }
 } else if (email) {
           const response = await verifyOtp({ email, otp });

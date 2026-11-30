@@ -41,10 +41,14 @@ const defaultOptions = {
   isHalfPax: false,
   is3Column: false,
   isFunctionNextPage: false,
+  isShowFunctionNotes: false,
+  isShowMultiFunction: false,
   isAddDecoration: false,
   isAddShortMenu: false,
   isOnePage: false,
   isShowEventRemarks: false,
+  isShowPaxs: false,
+  isShowManagerDetails: false , 
   showAdditional: false,
   isAgencyNextPage: false,
   isItemShow: false,
@@ -111,7 +115,11 @@ const optionLabels = {
   isHalfPax: "Is Half Pax",
   is3Column: "IS 3 Column",
   isFunctionNextPage: "Is Function Next Page",
+  isShowFunctionNotes: "Is Show Function Notes",
+  isShowMultiFunction: "Is Show Multi Function",
   isAddDecoration: "is Add Decoration",
+  isShowManagerDetails: "is Show Manager Details",
+  isShowPaxs: "is Show Pax",
   isOnePage: "is One Page",
   isShowEventRemarks: "is Show Event Remarks",
   showAdditional: " Show Additional",
@@ -153,7 +161,7 @@ const AddReportConfig = ({
   const [isSaving, setIsSaving] = useState(false);
   const [options, setOptions] = useState(defaultOptions);
   const [labourType, setLabourType] = useState("");
-
+const [searchTerm, setSearchTerm] = useState("");
   useEffect(() => {
     if (!isModalOpen) {
       setTemplateId("");
@@ -162,6 +170,7 @@ const AddReportConfig = ({
       setModuleOptions([]);
       setOptions(defaultOptions);
       setLabourType("");
+      setSearchTerm("");
     }
   }, [isModalOpen]);
 
@@ -265,7 +274,11 @@ const AddReportConfig = ({
             isHalfPax: !!data.isHalfPax,
             is3Column: !!data.is3Column,
             isFunctionNextPage: !!data.isFunctionNextPage,
+            isShowFunctionNotes: !!data.isShowFunctionNotes,
+            isShowMultiFunction: !!data.isShowMultiFunction,
             isAddDecoration: !!data.isAddDecoration,
+            isShowPaxs: !!data.isShowPaxs,
+            isShowManagerDetails: !!data.isShowManagerDetails,
             isAddShortMenu: !!data.isAddShortMenu,
             isOnePage: !!data.isOnePage,
             isShowEventRemarks: !!data.isShowEventRemarks,
@@ -305,6 +318,12 @@ const AddReportConfig = ({
   }, [editId, isModalOpen]);
 
   const optionKeys = Object.keys(options);
+  const filteredKeys = optionKeys.filter((key) =>
+  (optionLabels[key] || key)
+    .toLowerCase()
+    .includes(searchTerm.trim().toLowerCase()),
+);
+
   const isCheckAll = optionKeys.every((key) => options[key]);
   const toggleAll = (checked) => {
     const updated = {};
@@ -407,7 +426,11 @@ const AddReportConfig = ({
       isHalfPax: booleanToNumber(options.isHalfPax),
       is3Column: booleanToNumber(options.is3Column),
       isFunctionNextPage: booleanToNumber(options.isFunctionNextPage),
+      isShowFunctionNotes: booleanToNumber(options.isShowFunctionNotes),
+      isShowMultiFunction: booleanToNumber(options.isShowMultiFunction),
       isAddDecoration: booleanToNumber(options.isAddDecoration),
+      isShowManagerDetails: booleanToNumber(options.isShowManagerDetails),
+      isShowPaxs: booleanToNumber(options.isShowPaxs),
       isAddShortMenu: booleanToNumber(options.isAddShortMenu),
       isOnePage: booleanToNumber(options.isOnePage),
       isShowEventRemarks: booleanToNumber(options.isShowEventRemarks),
@@ -554,16 +577,40 @@ const AddReportConfig = ({
           </select>
         </div>
       </div>
-
+<div className="relative mb-3">
+  <i className="ki-filled ki-magnifier absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm" />
+  <input
+    type="text"
+    value={searchTerm}
+    onChange={(e) => setSearchTerm(e.target.value)}
+    placeholder="Search options..."
+    className="w-full border rounded px-3 py-2 ps-9 text-sm focus:outline-none focus:border-[#005BA8]"
+  />
+  {searchTerm && (
+    <button
+      type="button"
+      onClick={() => setSearchTerm("")}
+      className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700"
+      aria-label="Clear search"
+    >
+      &times;
+    </button>
+  )}
+</div>
       <div className="flex justify-between border-b pb-3 mb-3">
         <span className="font-semibold">Check All</span>
         <Toggle checked={isCheckAll} onChange={() => toggleAll(!isCheckAll)} />
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-        {optionKeys.map((key) => (
-          <div
-            key={key}
+        {filteredKeys.length === 0 && (
+    <p className="col-span-full text-center text-sm text-gray-400 py-6">
+      No options match "{searchTerm}"
+    </p>
+  )}
+       {filteredKeys.map((key) => (
+    <div
+      key={key}
             className="flex justify-between items-center p-3 border rounded-lg bg-gray-50 hover:bg-gray-100 transition"
           >
             <span className="text-sm font-medium text-gray-700">

@@ -260,7 +260,9 @@ import SuperadminIncome from "../pages/super-admin/income/SuperadminIncome";
 import ProfitnLoss from "../pages/super-admin/P&L/ProfitnLoss";
 import OverView from "../pages/Event/EventListPage/OverView";
 import ProtectedRoute from "../auth/ProtectedRoute";
+import CalendarRouteGuard from "../auth/CalendarRouteGuard";
 import NoAccessPage from "../pages/PageNotFound/NoAccessPage";
+import NoAccess from "../pages/no-access/NoAccess";
 import StockReport from "../pages/stockmanagement/stockreport/StockReport";
 import Reportwiserights from "../pages/ReportRights/Reportwiserights";
 import RawmaterialChange from "../pages/rawmaterialchange/rawmaterialchnage";
@@ -379,13 +381,15 @@ const AppRoutingSetup = () => {
        <Route element={<ModuleRouteGuard />}>
         <Route element={<Demo1Layout />}>
           {/* project routs */}
+          <Route path="/no-access" element={<NoAccess />} />
+          <Route path="/403" element={<NoAccessPage />} />
           <Route path="/tapinquiry" element={<TapInquiryListPage/>}/>
           <Route path="/StateSearch" element={<StateSearchForm />} />
           <Route
             path="/"
             element={
               <ProtectedRoute>
-                <CalendarPage />
+                <CalendarRouteGuard />
               </ProtectedRoute>
             }
           />
@@ -1268,6 +1272,7 @@ const AppRoutingSetup = () => {
       <Route path="auth/*" element={<AuthPage />} />
       <Route path="*" element={<Navigate to="/error/404" />} />
       <Route path="/403" element={<NoAccessPage />} />
+      <Route path="/no-access" element={<NoAccess />} />
     </Routes>
   );
 };

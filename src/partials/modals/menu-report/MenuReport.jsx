@@ -18,6 +18,7 @@ import {
   getallmenuselecteditem,
   GettemplatebyuserId,
   GetAllCustomThemeByUserIdAndModuleId,
+    GetAllfunctioneventbyid,
 } from "@/services/apiServices";
 import { successMsgPopup, errorMsgPopup } from "../../../underConstruction";
 import { Worker, Viewer } from "@react-pdf-viewer/core";
@@ -30,7 +31,18 @@ import { TeamOutlined, AppstoreOutlined } from "@ant-design/icons";
 import { useModuleAccess } from "../../../hooks/useModuleAccess";
 import { WhatsAppPdf } from "../../../services/apiServices";
 import dayjs from "dayjs";
+// Key in the GetReportConfiguration response (1 = show Functions dropdown, 0 = hide).
+// Also sent back in the payload. Change ONLY this string if the backend key changes.
+const MULTI_FUNCTION_CONFIG_KEY = "isShowMultiFunction";
 
+// Reads a config flag ignoring key case
+const getConfigFlag = (config, key) => {
+  if (!config) return undefined;
+  const found = Object.keys(config).find(
+    (k) => k.toLowerCase() === String(key).toLowerCase(),
+  );
+  return found ? config[found] : undefined;
+};
 const DEFAULT_FONT_COLOR = "rgba(0,0,0,1)";
 const normalizeColor = (c) => (c && String(c).trim() ? c : DEFAULT_FONT_COLOR);
 
@@ -236,6 +248,8 @@ const getCompanyAuthInfo = () => {
 };
 const bustCache = (url) =>
   url ? `${url}${url.includes("?") ? "&" : "?"}_t=${Date.now()}` : url;
+
+const stripBust = (url) => (url ? url.replace(/[?&]_t=\d+$/, "") : url);
 const mergePdfs = async (urls) => {
   const merged = await PDFDocument.create();
 
@@ -284,9 +298,13 @@ const buildOptionsFromConfig = (config, { isDefaultHalfPaxOn, canAccessStock, ca
   isHalfPax: isDefaultHalfPaxOn ? true : config.isHalfPax === 0,
   is3Column: config.is3Column === 0,
   isFunctionNextPage: config.isFunctionNextPage === 1,
+  isShowFunctionNotes: config.isShowFunctionNotes === 0,
+  isShowMultiFunction: config.isShowMultiFunction === 0,
    isAddDecoration: canAccessDecor && config.isAddDecoration === 0,
   isOnePage: config.isOnePage === 0,
   isShowEventRemarks: config.isShowEventRemarks === 0,
+  isShowPaxs: config.isShowPaxs === 1,
+  isShowManagerDetails: config.isShowManagerDetails === 0,
   showAdditional: config.showAdditional === 0,
   isAgencyNextPage: config.isAgencyNextPage === 1,
   isItemShow: config.isItemShow === 1,
@@ -335,8 +353,12 @@ const getVisibleOptionKeys = (config, { isDefaultHalfPaxOn, canAccessStock, canS
     isHalfPax: isDefaultHalfPaxOn ? true : config.isHalfPax,
     is3Column: config.is3Column,
     isFunctionNextPage: config.isFunctionNextPage,
+    isShowFunctionNotes: config.isShowFunctionNotes,
+    isShowMultiFunction: config.isShowMultiFunction,
    isAddDecoration: canAccessDecor && config.isAddDecoration,
     isOnePage: config.isOnePage,
+    isShowManagerDetails: config.isShowManagerDetails,
+    isShowPaxs: config.isShowPaxs,
     isShowEventRemarks: config.isShowEventRemarks,
     showAdditional: config.showAdditional,
     isAgencyNextPage: config.isAgencyNextPage,
@@ -534,7 +556,10 @@ const MenuReport = ({
   const [headingFontColor, setHeadingFontColor] = useState(null);
   const [descriptionFontColor, setDescriptionFontColor] = useState(null);
   const [contentFontColor, setContentFontColor] = useState(null);
-
+  const [showFunctionDropdown, setShowFunctionDropdown] = useState(false);
+  const [functionOptions, setFunctionOptions] = useState([]);
+  const [selectedFunctions, setSelectedFunctions] = useState([]);
+  const [loadingFunctions, setLoadingFunctions] = useState(false);
 
   const langConfig = getLangConfig();
   const languageOptions = [
@@ -730,9 +755,13 @@ const MenuReport = ({
           setShowAgencyDropdown(false);
           setShowItemDropdown(false);
           setShowCategoryDropdown(false);
+                    setShowFunctionDropdown(false);
           setisDateStatus(0);
           setShowStatusDropdown(false);
           setSelectedStatus([]);
+              setSelectedFunctions([]);
+    setFunctionOptions([]);
+    setShowFunctionDropdown(false);
           setOptions({
             categorySlogan: false,
             categoryInstruction: false,
@@ -758,7 +787,11 @@ const MenuReport = ({
             isHalfPax: false,
             is3Column: false,
             isFunctionNextPage: false,
+            isShowFunctionNotes: false,
+            isShowMultiFunction: false,
             isAddDecoration: false,
+            isShowPaxs: false,
+            isShowManagerDetails: false,
             isOnePage: false,
             isShowEventRemarks: false,
             showAdditional: false,
@@ -781,6 +814,7 @@ const MenuReport = ({
             isShowRoomDetails: false,
             isShowFunctionDetails: false,
             isShowFunctionImg: false,
+            
           });
           setVisibleOptions([]);
           return;
@@ -789,6 +823,10 @@ const MenuReport = ({
         setReportType(config.type);
         setMappingType(config.mappingNameEnglish || null);
         setModuleType(config.moduleNameEnglish || null);
+                setShowFunctionDropdown(
+          !isAdminModuleReport &&
+            isFlagOn(getConfigFlag(config, MULTI_FUNCTION_CONFIG_KEY)),
+        );
 
 
         // if (config.isRawMaterialCat === 1) {
@@ -859,7 +897,11 @@ const MenuReport = ({
           isHalfPax: isDefaultHalfPaxOn ? true : config.isHalfPax === 0,
           is3Column: config.is3Column === 0,
           isFunctionNextPage: config.isFunctionNextPage === 1,
+          isShowFunctionNotes: config.isShowFunctionNotes === 0,
+          isShowMultiFunction: config.isShowMultiFunction === 0,
           isAddDecoration: canAccessDecor && config.isAddDecoration === 0,
+          isShowManagerDetails: config.isShowManagerDetails === 0,
+          isShowPaxs: config.isShowPaxs === 1,
           isOnePage: config.isOnePage === 0,
           isShowEventRemarks: config.isShowEventRemarks === 0,
           showAdditional: config.showAdditional === 0,
@@ -911,7 +953,11 @@ const MenuReport = ({
             isHalfPax: isDefaultHalfPaxOn ? true : config.isHalfPax,
             is3Column: config.is3Column,
             isFunctionNextPage: config.isFunctionNextPage,
+            isShowFunctionNotes: config.isShowFunctionNotes,
+            isShowMultiFunction: config.isShowMultiFunction,
         isAddDecoration: canAccessDecor && config.isAddDecoration,
+        isShowPaxs:config.isShowPaxs,
+        isShowManagerDetails: config.isShowManagerDetails,
             isOnePage: config.isOnePage,
             isShowEventRemarks: config.isShowEventRemarks,
             showAdditional: config.showAdditional,
@@ -995,6 +1041,44 @@ const MenuReport = ({
     isAdminModuleReport,
     preSelectedAgencyId,
   ]);
+  useEffect(() => {
+    if (!isModalOpen || !showFunctionDropdown || !eventId) return;
+    let cancelled = false;
+
+    (async () => {
+      setLoadingFunctions(true);
+      try {
+        const res = await GetAllfunctioneventbyid(eventId);
+        const list = res?.data?.data?.["Event Function Details"] || [];
+
+        const opts = list.map((f) => {
+          const name =
+            f.function?.nameEnglish || f.functionName || f.nameEnglish || `Function ${f.id}`;
+          const datePart = f.functionStartDateTime
+            ? String(f.functionStartDateTime).split(" ")[0]
+            : "";
+          return { value: f.id, label: datePart ? `${name} (${datePart})` : name };
+        });
+        if (cancelled) return;
+
+        setFunctionOptions(opts);
+        const preset = (Array.isArray(eventFunctionId) ? eventFunctionId : [eventFunctionId])
+          .filter((id) => id != null && id !== -1)
+          .filter((id) => opts.some((o) => o.value === id));
+        setSelectedFunctions(preset.length ? preset : opts.map((o) => o.value));
+      } catch (err) {
+        if (!cancelled) {
+          errorMsgPopup("Failed to load functions");
+          setFunctionOptions([]);
+          setSelectedFunctions([]);
+        }
+      } finally {
+        if (!cancelled) setLoadingFunctions(false);
+      }
+    })();
+
+    return () => { cancelled = true; };
+  }, [isModalOpen, showFunctionDropdown, eventId]);
 
   useEffect(() => {
     if (!isModalOpen || isAdminModuleReport) return;
@@ -1322,6 +1406,13 @@ const MenuReport = ({
       adminTemplateModuleId: isAdminModuleReport
         ? (selectedTemplateId ?? mappingId)
         : (selectedTemplateId ?? 0),
+              ...(showFunctionDropdown
+        ? {
+            [MULTI_FUNCTION_CONFIG_KEY]: 1,
+            eventFunctionId: selectedFunctions[0] ?? -1,
+            eventFunctionIds: selectedFunctions,
+          }
+        : {}),
     type: agencyType === "inside" ? "inside" : (reportType || null),
       userId,
       lang: selectedLanguage === "english" ? 0 : selectedLanguage === "hindi" ? 1 : 2,
@@ -1347,7 +1438,11 @@ const MenuReport = ({
       isHalfPax: opts.isHalfPax,
       is3Column: opts.is3Column,
       isFunctionNextPage: opts.isFunctionNextPage,
+      isShowFunctionNotes: opts.isShowFunctionNotes,
+      isShowMultiFunction: opts.isShowMultiFunction,
       isAddDecoration: opts.isAddDecoration,
+      isShowManagerDetails: opts.isShowManagerDetails,
+      isShowPaxs: opts.isShowPaxs,
       isOnePage: opts.isOnePage,
       isShowEventRemarks: opts.isShowEventRemarks,
       showAdditional: opts.showAdditional,
@@ -1420,7 +1515,10 @@ contentFontColor: normalizeColor(contentFontColor),
     }
 
     const payload = buildPayload(options, visibleOptions);
-
+    if (showFunctionDropdown && selectedFunctions.length === 0) {
+      errorMsgPopup("Please select at least one function");
+      return;
+    }
     if (!customPackageId && !payload.eventId) {
       errorMsgPopup("Missing required data");
       return;
@@ -1604,8 +1702,7 @@ const handleWhatsAppShare = (mode) => {
   if (mode !== "web") return;
 
   // a blob: URL only opens in this browser tab, so share the real server URL
-  const shareUrl = pdfUrl?.startsWith("blob:") ? mainUrl : pdfUrl;
-  if (!shareUrl) {
+const shareUrl = stripBust(pdfUrl?.startsWith("blob:") ? mainUrl : pdfUrl);  if (!shareUrl) {
     errorMsgPopup("No report available to share");
     return;
   }
@@ -1642,7 +1739,9 @@ const handleWhatsAppConfirm = async ({ method, name, mobile }) => {
 };
 
  const handleWhatsAppSend = async (mobile, recipientName, urlOverride) => {
-  const shareUrl = urlOverride || (pdfUrl?.startsWith("blob:") ? mainUrl : pdfUrl);
+ const shareUrl = stripBust(
+  urlOverride || (pdfUrl?.startsWith("blob:") ? mainUrl : pdfUrl),
+);
     const greeting = recipientName || eventName || "there";
     const message = buildWaMessage({
       greeting,
@@ -1661,8 +1760,7 @@ const handleWhatsAppConfirm = async ({ method, name, mobile }) => {
         mobileNo: cleanedMobile,
         moduleName: "Menu Report",
         partyName: recipientName || "",
-        url: pdfUrl,
-        userId: Number(userId) || 0,
+url: shareUrl,        userId: Number(userId) || 0,
       });
 
       if (res?.data?.success) {
@@ -1967,6 +2065,38 @@ const handleWhatsAppConfirm = async ({ method, name, mobile }) => {
                   </div>
                 </div>
               )}
+                            {showFunctionDropdown && !isAdminModuleReport && (
+                <div className="p-5 rounded-xl border-2">
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-xs font-semibold text-gray-700 mb-2 uppercase tracking-wide">
+                        <AppstoreOutlined className="mr-1" />
+                        Functions <span className="text-red-500">*</span>
+                      </label>
+                      <Select
+                        mode="multiple"
+                        value={selectedFunctions}
+                        onChange={setSelectedFunctions}
+                        placeholder="Select functions..."
+                        className="w-full"
+                        size="large"
+                        loading={loadingFunctions}
+                        showSearch
+                        optionFilterProp="label"
+                        filterOption={(input, option) =>
+                          (option?.label ?? "").toLowerCase().includes(input.toLowerCase())
+                        }
+                        options={functionOptions}
+                        getPopupContainer={() => document.body}
+                        dropdownStyle={{ zIndex: 10000 }}
+                        maxTagCount="responsive"
+                        allowClear
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
+
               {!isAdminModuleReport &&
                 (
                   showAgencyDropdown ||

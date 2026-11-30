@@ -694,7 +694,22 @@ setItems((prev) =>
     }
   >
     <div style={{ height: "80vh" }}>
-      {/* Worker / Viewer unchanged */}
+      <Worker workerUrl="https://unpkg.com/pdfjs-dist@3.11.174/build/pdf.worker.min.js">
+        <Viewer
+          key={pdfUrl}
+          fileUrl={pdfUrl}
+          plugins={[pdfPlugin]}
+          defaultScale={1.0}
+          renderLoader={(percentages) => (
+            <div className="flex flex-col items-center justify-center h-full">
+              <div className="w-12 h-12 border-4 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
+              <p className="mt-4 text-gray-600 font-medium">
+                Loading PDF... {Math.round(percentages)}%
+              </p>
+            </div>
+          )}
+        />
+      </Worker>
     </div>
   </CustomModal>
 )}

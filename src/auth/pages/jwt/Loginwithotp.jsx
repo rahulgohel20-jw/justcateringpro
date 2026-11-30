@@ -5,7 +5,7 @@ import { useAuthStore } from "@/store/useAuthStore";
 import { normalizeRights } from "@/utils/normalizeRights";
 import { Alert } from "@/components";
 import { useAuthContext } from "@/auth";
-import { getLandingRoute } from "@/auth/landingRoute";
+import { getLandingRoute, getLandingPath } from "@/auth/landingRoute";
 import { message } from "antd";
 
 const Loginwithotp = () => {
@@ -108,7 +108,7 @@ const Loginwithotp = () => {
         const destination = getLandingRoute(userDetails, normalizedRights);
         navigate(destination, { replace: true });
       } else {
-        navigate("/", { replace: true });
+        navigate(getLandingPath(), { replace: true });
       }
     } catch (error) {
       console.error("OTP verify error:", error);

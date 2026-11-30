@@ -140,6 +140,7 @@ cinNumber: user.cinNumber || "",
 fdaLincense: user.fdaLincense || "",
 fssaiNumber: user.fssaiNumber || "",
 hsnNumber: user.hsnNumber || "",
+hsnNumberHallRent: user.hsnNumberHallRent || "",
 followupDay: user.followupDay || user.userBasicDetails?.followupDay || "",
         country: user.userBasicDetails?.country?.id
           ? {
@@ -248,6 +249,7 @@ cinNumber: values.cinNumber || "",
 fdaLincense: values.fdaLincense || "",
 fssaiNumber: values.fssaiNumber || "",
 hsnNumber: values.hsnNumber || "",
+hsnNumberHallRent: values.hsnNumberHallRent || "",
 followupDay: values.followupDay || "",
       countryId: values.country.value,
       countryCode,
@@ -674,7 +676,25 @@ followupDay: values.followupDay || "",
     className="rounded-xl h-11 bg-[#F2F7FB] border border-[#E6ECF1]"
   />
 </Form.Item>
-
+<Form.Item
+  label={
+    <FormattedMessage
+      id="COMMON.HSN_NUMBER_HALL_RENT"
+      defaultMessage="Hall Rent HSN Code"
+    />
+  }
+  name="hsnNumberHallRent"
+>
+  <Input
+    size="large"
+    placeholder={intl.formatMessage({
+      id: "COMMON.ENTER_HSN_NUMBER_HALL_RENT",
+      defaultMessage: "Enter your hall rent HSN code..",
+    })}
+    readOnly={!isEditing}
+    className="rounded-xl h-11 bg-[#F2F7FB] border border-[#E6ECF1]"
+  />
+</Form.Item>
 
 <Form.Item
   label={
