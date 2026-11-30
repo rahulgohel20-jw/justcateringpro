@@ -22,16 +22,16 @@ const HEADER_OWNED_TITLES = [
 ];
 
 const applyUpgradedModules = (menuItems, upgradedModules, currentUser) => {
-  const GATED_MODULES = ["Account", "Stock", "CRM", "AI Menu", "Menu Share Link", "Banquet" , "Captain Recipe" , "Assign Manager", "Food Taste Festival", "Event Flow", "Decor", "Menu Extra Features" , "kyc" , "followup" , "Security Deposit" , "Purchase Approve" , "Guest Signature" , "Exhibition Quotation" , "Generate with Ai Solgan" , "Generate multiple invoices", "POS" , "Multi Images Upload" , "Generate with Ai Solgan" , "Generate multiple invoices" , "POS" , " Multi Images Upload" , "Generate with Ai Solgan" , "Generate multiple invoices" , "POS" , "Multi Images Selection" , "Bank Selection Quotaion" , "Preparation Master" , "labour helper","Notes Management" , "BatchWise Purchase","Direct Share on Whatsapp"];
+  const GATED_MODULES = ["Account", "Stock", "CRM", "AI Menu", "Menu Share Link", "Banquet", "Captain Recipe", "Assign Manager", "Food Taste Festival", "Event Flow", "Decor", "Menu Extra Features", "kyc", "followup", "Security Deposit", "Purchase Approve", "Guest Signature", "Exhibition Quotation", "Generate with Ai Solgan", "Generate multiple invoices", "POS", "Multi Images Upload", "Generate with Ai Solgan", "Generate multiple invoices", "POS", " Multi Images Upload", "Generate with Ai Solgan", "Generate multiple invoices", "POS", "Multi Images Selection", "Bank Selection Quotaion", "Preparation Master", "labour helper", "Notes Management", "BatchWise Purchase", "Direct Share on Whatsapp", "Service-wise Cheque and GST Breakdown Quot/inv "];
 
- const modules =
+  const modules =
     upgradedModules?.length > 0
       ? upgradedModules
       : currentUser?.userUpgradedModule || [];
 
   const activeModuleNames = modules
     .filter((m) => m.isActive && m.isPayDone)
-.map((m) => m.moduleName?.trim());
+    .map((m) => m.moduleName?.trim());
 
   console.log("[DEBUG] upgraded modules:", modules.map((m) => [JSON.stringify(m.moduleName), m.isActive, m.isPayDone]));
   console.log("[DEBUG] active module names:", activeModuleNames.map((n) => JSON.stringify(n)));
@@ -67,7 +67,7 @@ const applyVisibilityFilter = (menuItems, isVisible) => {
 const applyHeaderOwned = (menuItems, isVisible) => {
   if (!isVisible) return menuItems; // isVisible=false → keep in sidebar
   return menuItems.filter((item) => {
-    const pageName  = item.pageName  || "";
+    const pageName = item.pageName || "";
     const moduleName = item.moduleName || "";
     return !HEADER_OWNED_TITLES.some(
       (t) => pageName === t || moduleName === t
@@ -104,15 +104,15 @@ export const useMenu = () => {
       );
     }
 
-    const roleId   = Number(currentUser?.userBasicDetails?.role?.id);
+    const roleId = Number(currentUser?.userBasicDetails?.role?.id);
     const clientId = currentUser?.clientId;
-    const plan     = currentUser?.plan;
+    const plan = currentUser?.plan;
     const isApproved = currentUser?.isApprove === true;
     const isSuperSystem = roleId === 1 || clientId === 1;
     const isVisible = currentUser?.isVisible ?? true;
-      const authStorage = JSON.parse(localStorage.getItem("auth-storage") || "{}");
-const isHeaderOwned = ["jcxproo", "justbanq"].includes(authStorage?.state?.user?.softType);
-// const isHeaderOwned = ["jcx"].includes(authStorage?.state?.user?.softType);
+    const authStorage = JSON.parse(localStorage.getItem("auth-storage") || "{}");
+    const isHeaderOwned = ["jcxproo", "justbanq"].includes(authStorage?.state?.user?.softType);
+    // const isHeaderOwned = ["jcx"].includes(authStorage?.state?.user?.softType);
     let baseMenu;
     if (isRecipeModule) {
       baseMenu = recipeMenuItems;
@@ -120,7 +120,7 @@ const isHeaderOwned = ["jcxproo", "justbanq"].includes(authStorage?.state?.user?
       baseMenu = isSuperSystem ? superAdminMenuItems : allMenuItems(navigate);
     }
     const currentUserId = currentUser?.id ?? localStorage.getItem("userId");
-baseMenu = applyUserIdFilter(baseMenu, currentUserId)
+    baseMenu = applyUserIdFilter(baseMenu, currentUserId)
 
     if (!plan || !isApproved) {
       return disableMenuItems(baseMenu);
@@ -132,7 +132,7 @@ baseMenu = applyUserIdFilter(baseMenu, currentUserId)
 
     baseMenu = applyVisibilityFilter(baseMenu, isVisible);
 
-   
+
     baseMenu = applyHeaderOwned(baseMenu, isHeaderOwned);
 
     if (roleId === 1 || roleId === 2) {
@@ -144,7 +144,7 @@ baseMenu = applyUserIdFilter(baseMenu, currentUserId)
         ? upgradedModules
         : currentUser?.userUpgradedModule || [];
 
-        const activeModuleNames = modules
+    const activeModuleNames = modules
       .filter((m) => m.isActive && m.isPayDone)
       .map((m) => m.moduleName?.trim());
 

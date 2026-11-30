@@ -1,4 +1,32 @@
-import { superAdminMenuItems } from "@/config/menu.config";
+import { superAdminMenuItems, allMenuItems } from "@/config/menu.config";
+import { useAuthStore } from "@/store/useAuthStore";
+
+export const getFreshAuthData = () => {
+  try {
+    const raw = localStorage.getItem("auth-storage");
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      const state = parsed?.state || {};
+      const user = state.user || null;
+      const rights = state.rights || {};
+      const roleId = Number(user?.userBasicDetails?.role?.id ?? user?.roleId);
+      return { user, rights, roleId };
+    }
+  } catch (err) {
+    console.error("Error reading auth-storage:", err);
+  }
+
+  // Fallback to Zustand state if localStorage read fails
+  try {
+    const state = useAuthStore.getState();
+    const user = state?.user || null;
+    const rights = state?.rights || {};
+    const roleId = Number(user?.userBasicDetails?.role?.id ?? user?.roleId);
+    return { user, rights, roleId };
+  } catch (err) {
+    return { user: null, rights: {}, roleId: null };
+  }
+};
 
 export const hasRight = (rights, name, action = "view") => {
   if (!name) return true;
@@ -19,6 +47,47 @@ export const hasRight = (rights, name, action = "view") => {
   }
 
   return false;
+};
+
+export const canOpenCalendar = () => {
+  const { rights } = getFreshAuthData();
+  return rights?.Calendar?.view === true || rights?.["Calendar"]?.view === true;
+};
+
+export const getLandingPath = () => {
+  const { rights, roleId } = getFreshAuthData();
+
+  // Returns "/" for admins (role id 1 or 2)
+  if (roleId === 1 || roleId === 2) {
+    return "/";
+  }
+
+  const menu = typeof allMenuItems === "function" ? allMenuItems(() => { }) : [];
+
+  const findAllowed = (items) => {
+    for (const item of items || []) {
+      // Skips items with no path, path "#", or requiresEvent: true
+      if (item.path && item.path !== "#" && !item.requiresEvent) {
+        const pageName = item.pageName;
+        if (
+          pageName &&
+          (rights?.[pageName]?.view === true ||
+            rights?.[pageName.trim()]?.view === true)
+        ) {
+          return item.path;
+        }
+      }
+
+      if (item.children && Array.isArray(item.children) && item.children.length > 0) {
+        const childPath = findAllowed(item.children);
+        if (childPath) return childPath;
+      }
+    }
+    return null;
+  };
+
+  const allowedPath = findAllowed(menu);
+  return allowedPath || "/no-access";
 };
 
 export const getFirstAuthorizedRoute = (menuItems, rights) => {
@@ -64,9 +133,5 @@ export const getLandingRoute = (userDetails, rights) => {
   }
 
   // Client Member (roleId > 2)
-  if (roleId > 2) {
-    return "/";
-  }
-
-  return "/";
+  return getLandingPath();
 };

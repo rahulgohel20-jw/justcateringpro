@@ -8,7 +8,7 @@ import { useAuthContext } from "@/auth";
 import { useLayout } from "@/providers";
 import { Alert } from "@/components";
 import PlanExpire from "../../../partials/modals/planExpire/PlanExpire";
-import { getLandingRoute } from "@/auth/landingRoute";
+import { getLandingRoute, getLandingPath } from "@/auth/landingRoute";
 import { useAuthStore } from "@/store/useAuthStore";
 
 const loginSchema = Yup.object().shape({
@@ -30,11 +30,11 @@ const loginSchema = Yup.object().shape({
 const initialValues = { userCode: "", email: "", password: "" };
 
 const Login = () => {
-  const [loading, setLoading]           = useState(false);
-  const [modalOpen, setModalOpen]       = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [modalOpen, setModalOpen] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-  const { login }         = useAuthContext();
-  const navigate          = useNavigate();
+  const { login } = useAuthContext();
+  const navigate = useNavigate();
   const { currentLayout } = useLayout();
 
   const formik = useFormik({
@@ -45,40 +45,40 @@ const Login = () => {
       setStatus(null);
 
       try {
-        const auth = await login( values.userCode,values.email, values.password);
+        const auth = await login(values.userCode, values.email, values.password);
 
         if (!auth?.userId) throw new Error("User ID not found after login.");
 
-      const userDetails = auth?.userDetails;
+        const userDetails = auth?.userDetails;
 
-if (!userDetails) {
-  throw new Error("Failed to fetch user details.");
-}
+        if (!userDetails) {
+          throw new Error("Failed to fetch user details.");
+        }
 
-// Allow only JCX software types
-const normalizeSoftType = (type) =>
-  String(type || "")
-    .toLowerCase()
-    .replace(/[\s_-]/g, "");
+        // Allow only JCX software types
+        const normalizeSoftType = (type) =>
+          String(type || "")
+            .toLowerCase()
+            .replace(/[\s_-]/g, "");
 
-const allowedSoftTypes = [
-  "jcx",
-  "jcxplus",
-  "jcxpro",
-  "jcxproplus",
-];
+        const allowedSoftTypes = [
+          "jcx",
+          "jcxplus",
+          "jcxpro",
+          "jcxproplus",
+        ];
 
-const softType = normalizeSoftType(userDetails?.softType);
+        const softType = normalizeSoftType(userDetails?.softType);
 
-if (!allowedSoftTypes.includes(softType)) {
-  throw new Error(
-    "Access denied: your account is not registered for this software."
-  );
-}
-        const clientId  = userDetails?.clientId;
-        const roleId    = Number(userDetails?.userBasicDetails?.role?.id);
-        const userPlan  = userDetails?.userPlan?.plan ?? null;
-        const plan      = userDetails?.plan ?? null;
+        if (!allowedSoftTypes.includes(softType)) {
+          throw new Error(
+            "Access denied: your account is not registered for this software."
+          );
+        }
+        const clientId = userDetails?.clientId;
+        const roleId = Number(userDetails?.userBasicDetails?.role?.id);
+        const userPlan = userDetails?.userPlan?.plan ?? null;
+        const plan = userDetails?.plan ?? null;
         const isApprove = userDetails?.isApprove;
 
         if (roleId === 1) {
@@ -87,7 +87,7 @@ if (!allowedSoftTypes.includes(softType)) {
           const destination = getLandingRoute(userDetails, useAuthStore.getState().rights);
           navigate(destination, { replace: true });
         } else if (roleId === 2) {
-           const userPlan = userDetails?.plan ?? null;
+          const userPlan = userDetails?.plan ?? null;
 
           const hasValidPlan =
             userPlan != null &&
@@ -95,22 +95,22 @@ if (!allowedSoftTypes.includes(softType)) {
             userPlan !== "null" &&
             (typeof userPlan === "object" ? Object.keys(userPlan).length > 0 : true);
 
-       if (!hasValidPlan) {
-    navigate("/price", { replace: true });
-  } else if (isApprove === false) {
-    navigate("/approvepending", { replace: true });
-  } else {
-    navigate("/", { replace: true });
-  }
+          if (!hasValidPlan) {
+            navigate("/price", { replace: true });
+          } else if (isApprove === false) {
+            navigate("/approvepending", { replace: true });
+          } else {
+            navigate(getLandingPath(), { replace: true });
+          }
         } else if (roleId > 2) {
           if (plan === "null" || plan == null) {
             setModalOpen(true);
           } else {
-            navigate("/", { replace: true });
+            navigate(getLandingPath(), { replace: true });
           }
 
         } else {
-          navigate("/", { replace: true });
+          navigate(getLandingPath(), { replace: true });
         }
 
       } catch (error) {
@@ -162,7 +162,7 @@ if (!allowedSoftTypes.includes(softType)) {
 
         {formik.status && <Alert variant="danger">{formik.status}</Alert>}
 
-       
+
         <div className="flex flex-col">
           <label className="form-label text-md">Unique Code</label>
           <div className="input">
@@ -217,7 +217,7 @@ if (!allowedSoftTypes.includes(softType)) {
               })}
             />
             <button type="button" className="btn btn-icon" onClick={togglePassword}>
-              <KeenIcon icon="eye"       className={clsx("text-gray-500", { hidden: !showPassword })} />
+              <KeenIcon icon="eye" className={clsx("text-gray-500", { hidden: !showPassword })} />
               <KeenIcon icon="eye-slash" className={clsx("text-gray-500", { hidden: showPassword })} />
             </button>
           </div>

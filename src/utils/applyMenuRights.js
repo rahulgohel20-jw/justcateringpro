@@ -22,7 +22,7 @@
 // };
 
 
-const RIGHTS_REQUIRED_MODULES = ["Preparation Master" , "Exhibition Quotation" , "aptain Recipe" ,"Food Taste Festival" , "followup"];
+const RIGHTS_REQUIRED_MODULES = ["Preparation Master" , "Exhibition Quotation" , "Captain Recipe" ,"Food Taste Festival" , "followup"];
 export const applyMenuRights = (menuItems, rights, activeModuleNames = []) => {
   const hasPageRight = (name) => {
     if (!name) return true;

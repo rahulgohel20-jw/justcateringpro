@@ -178,7 +178,6 @@ const ConfigModal = ({
   const [isShowLastPage, setIsShowLastPage] = useState(
     () => String(userId) === "376" && isQuotationFlow,
   );
-  // Per-module config: { [moduleId]: { visibleOptions, options, reportType, mappingId } }
   const [moduleConfigs, setModuleConfigs] = useState({});
   const [configLoading, setConfigLoading] = useState(false);
   const [isDecor, setIsDecor] = useState(false);
@@ -240,6 +239,14 @@ const ConfigModal = ({
           const config = res?.data?.data?.[0];
           if (!config) return;
 
+          // Report type 14 → Cash / Cheque amount toggles are shown but default OFF
+          // (applies to both invoice and quotation reports)
+          // The type name ("Type 14") lives on templateMappingResponseDto.nameEnglish,
+          // so check the mapping name first and config.type as a fallback.
+          const isType14 =
+            /^\s*type\s*14\s*$/i.test(mod.mappingName || "") ||
+            Number(config.type) === 14;
+
           const visibleOptions = Object.entries({
             CompanyInfo: config.isCompanyDetails,
             categorySlogan: config.isCategorySlogan,
@@ -248,6 +255,7 @@ const ConfigModal = ({
            isAddDecoration: canAccessDecor && config.isAddDecoration,
             itemSlogan: config.isItemSlogan,
             itemInstruction: config.isItemInstruction,
+            isShowFunctionNotes: config.isShowFunctionNotes,
             companyLogo: config.isCompanyLogo,
             itemImage: config.isItemImage,
             isCombo: config.isCombo,
@@ -266,6 +274,8 @@ const ConfigModal = ({
             isHalfPax: config.isHalfPax,
             isOnePage: config.isOnePage,
             isShowEventRemarks: config.isShowEventRemarks,
+            isShowManagerDetails: config.isShowManagerDetails,
+            isShowPaxs: config.isShowPaxs,
             showAdditional: config.showAdditional,
             isAgencyNextPage: config.isAgencyNextPage,
             isItemShow: config.isItemShow,
@@ -304,6 +314,7 @@ const ConfigModal = ({
               categoryImage: config.isCategoryImage === 0,
               itemSlogan: config.isItemSlogan === 0,
               itemInstruction: config.isItemInstruction === 1,
+              isShowFunctionNotes: config.isShowFunctionNotes === 0,
               CompanyInfo: config.isCompanyDetails === 1,
               companyLogo: config.isCompanyLogo === 1,
               itemImage: config.isItemImage === 0,
@@ -325,12 +336,14 @@ const ConfigModal = ({
               isAdvancedPay: config.isAdvancedPay === 1,
             isAddDecoration: canAccessDecor && config.isAddDecoration === 0,
               isShowEventRemarks: config.isShowEventRemarks === 1,
+              isShowPaxs: config.isShowPaxs === 1,
+              isShowManagerDetails: config.isShowManagerDetails === 0 ,
               showAdditional: config.showAdditional === 0,
               isAgencyNextPage: config.isAgencyNextPage === 0,
               isItemShow: config.isItemShow === 0,
               storeIssueWise: config.storeIssueWise === 0,
-              isShowChequeAmount: config.isShowChequeAmount === 1,
-              isShowCashAmount: config.isShowCashAmount === 1,
+              isShowChequeAmount: !isType14 && config.isShowChequeAmount === 1,
+              isShowCashAmount: !isType14 && config.isShowCashAmount === 1,
               isAddStoreIssue: config.isAddStoreIssue === 0,
               is5Column: config.is5Column === 0,
               isContactNoVisible: config.isContactNoVisible === 0,
@@ -1032,6 +1045,7 @@ partyId || -1,
           isCombo: opts.isCombo,
           isOnePage: opts.isOnePage ?? false,
           isItemInstruction: opts.itemInstruction,
+          isShowFunctionNotes: opts.isShowFunctionNotes,
           isItemSlogan: opts.itemSlogan,
           isCompanyDetails: opts.CompanyInfo,
           isCompanyLogo: opts.companyLogo,
@@ -1075,8 +1089,11 @@ partyId || -1,
           isNotes: opts.isNotes ?? false,
           is3Column: opts.is3Column ?? false,
           isFunctionNextPage: opts.isFunctionNextPage ?? false,
+          isShowMultiFunction: opts.isShowMultiFunction ?? false,
           isAddDecoration: opts.isAddDecoration ?? false,
           isShowEventRemarks: opts.isShowEventRemarks ?? false,
+          isShowManagerDetails: opts.isShowManagerDetails ?? false ,
+          isShowPaxs: opts.isShowPaxs ?? false,
           showLastPage: String(userId) === "376" ? 0 : 1,
           showAdditional: opts.showAdditional ?? false,
           isAgencyNextPage: opts.isAgencyNextPage ?? false,
@@ -1393,6 +1410,10 @@ const handleWhatsAppSend = async (mobile, recipientName) => {
       mappingId:
         m.themes.find((t) => t.id === selectedThemes[m.id])
           ?.templateMappingResponseDto?.id || selectedThemes[m.id],
+      // e.g. "Type 14" — used by ConfigModal to hide Cash/Cheque toggles
+      mappingName:
+        m.themes.find((t) => t.id === selectedThemes[m.id])
+          ?.templateMappingResponseDto?.nameEnglish || "",
     }));
 
   return (

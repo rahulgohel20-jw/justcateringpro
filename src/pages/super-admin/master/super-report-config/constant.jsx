@@ -159,6 +159,7 @@ export const columns = (
       return <YesNoIcon value={row.original.isFunctionNextPage} />;
     },
   },
+  
   {
     accessorKey:"isAddDecoration" , 
     header :" is Add Decoration ",
