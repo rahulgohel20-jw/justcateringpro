@@ -63,6 +63,15 @@ export default function AllReports() {
     [reportSections, allowedTemplateIds],
   );
 
+  console.log("REPORT DEBUG", {
+    userId,
+    allowedTemplateIds,
+    reportSectionsCount: reportSections.length,
+    templateIdsFromApi: reportSections.flatMap((s) =>
+      s.modules.flatMap((m) => m.templates.map((t) => t.id)),
+    ),
+    visibleCount: visibleSections.length,
+  });
   const selectedEventFunction = useMemo(() => {
     if (selectedFunctionId === -1) return null;
     return eventData?.eventFunctions?.find(
@@ -121,16 +130,17 @@ export default function AllReports() {
             generalFixTheme: [],
             crockertCutleryTheme: [],
             dishcounting: [],
-             agencyBooking: [],
+            agencyBooking: [],
           };
 
           allTemplates.forEach((item) => {
             const moduleName = item.templateModuleMaster?.nameEnglish;
             const template = {
-              // id: item.templateMaster.id,
-              id: item.id,
+              id: item.templateMaster.id,     // matches allowedTemplateIds
+              userTemplateId: item.id,        // old id, for the modals
               name: item.templateMaster.name,
               description: item.templateMaster.description || "",
+
               headingFontColor: item.templateMaster.headingFontColor,
               contentFontColor: item.templateMaster.contentFontColor,
               frontPage: item.templateMaster.frontPage,
@@ -175,7 +185,7 @@ export default function AllReports() {
                 "Chef Agency Theme",
                 "Outside Agency Theme",
                 "Name Plate Theme",
-           
+
               ].includes(moduleName)
             ) {
               addToModuleGroup(moduleGroups.allocation);
@@ -195,9 +205,10 @@ export default function AllReports() {
               addToModuleGroup(moduleGroups.crockertCutleryTheme);
             } else if (moduleName === "Dish counting") {
               addToModuleGroup(moduleGroups.dishcounting);
-            }else if (moduleName === "Agency Booking Theme") {
-  addToModuleGroup(moduleGroups.agencyBooking);}
-         
+            } else if (moduleName === "Agency Booking Theme") {
+              addToModuleGroup(moduleGroups.agencyBooking);
+            }
+
           });
 
           const sections = [];
@@ -261,12 +272,12 @@ export default function AllReports() {
               name: "Menu For HM Reports",
               modules: moduleGroups.menuForHM,
             });
-            if (moduleGroups.agencyBooking.length > 0)
-  sections.push({
-    id: "agencyBooking",
-    name: "Agency Booking Reports",
-    modules: moduleGroups.agencyBooking,
-  });
+          if (moduleGroups.agencyBooking.length > 0)
+            sections.push({
+              id: "agencyBooking",
+              name: "Agency Booking Reports",
+              modules: moduleGroups.agencyBooking,
+            });
 
 
           setReportSections(sections);
@@ -286,8 +297,8 @@ export default function AllReports() {
   };
 
   const handleGenerateReport = (section, module, template) => {
-    setSelectedCard(template.id);
-    setSelectedTemplateId(template.id);
+    setSelectedCard(template.userTemplateId);
+    setSelectedTemplateId(template.userTemplateId);   // modals keep getting item.id
     setSelectedTemplateName(template.name);
     setMappingId(template.mappingId);
     setSelectedModuleId(template.moduleId);
@@ -504,9 +515,8 @@ export default function AllReports() {
                           </span>
                         </div>
                         <i
-                          className={`ki-filled text-sm text-gray-500 transition-transform duration-200 ${
-                            isExpanded ? "ki-up" : "ki-down"
-                          }`}
+                          className={`ki-filled text-sm text-gray-500 transition-transform duration-200 ${isExpanded ? "ki-up" : "ki-down"
+                            }`}
                         />
                       </div>
 
@@ -544,10 +554,9 @@ export default function AllReports() {
                                         key={template.id}
                                         className={`
                                           flex flex-col items-center bg-white rounded-xl border-2 p-3 transition-all duration-150
-                                          ${
-                                            isActive
-                                              ? "border-primary shadow-md"
-                                              : "border-gray-200 hover:border-primary/40 hover:shadow-sm"
+                                          ${isActive
+                                            ? "border-primary shadow-md"
+                                            : "border-gray-200 hover:border-primary/40 hover:shadow-sm"
                                           }
                                         `}
                                       >
@@ -564,11 +573,10 @@ export default function AllReports() {
 
                                         {/* Template Name */}
                                         <p
-                                          className={`text-sm font-semibold text-center leading-tight mb-3 line-clamp-2 ${
-                                            isActive
-                                              ? "text-primary"
-                                              : "text-gray-800"
-                                          }`}
+                                          className={`text-sm font-semibold text-center leading-tight mb-3 line-clamp-2 ${isActive
+                                            ? "text-primary"
+                                            : "text-gray-800"
+                                            }`}
                                         >
                                           {template.name}
                                         </p>

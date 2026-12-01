@@ -28,7 +28,7 @@ export default function SelectMenureport({
   mobileNumber,
   preSelectedAgencyId,
   customPackageId,          // NEW
-  onPackageTemplateSelect, 
+  onPackageTemplateSelect,
   restrictToType,
   excludeTypes,
 }) {
@@ -67,13 +67,13 @@ export default function SelectMenureport({
   const [sloganFontId, setSloganFontId] = useState(null);
   const [sloganFontSize, setSloganFontSize] = useState(null);
   const [templateType, setTemplateType] = useState(null);
-const [selectedNamePlateImages, setSelectedNamePlateImages] = useState(null);
-const [headingFontColor, setHeadingFontColor] = useState(null);
-const [descriptionFontColor, setDescriptionFontColor] = useState(null);
-const [contentFontColor, setContentFontColor] = useState(null);
+  const [selectedNamePlateImages, setSelectedNamePlateImages] = useState(null);
+  const [headingFontColor, setHeadingFontColor] = useState(null);
+  const [descriptionFontColor, setDescriptionFontColor] = useState(null);
+  const [contentFontColor, setContentFontColor] = useState(null);
 
-  
-const PACKAGE_TYPE1_ONLY_USER_IDS = ["233", "811"];
+
+  const PACKAGE_TYPE1_ONLY_USER_IDS = ["233", "811"];
   const currentlang = useMemo(() => {
     switch (lang) {
       case "en":
@@ -87,11 +87,11 @@ const PACKAGE_TYPE1_ONLY_USER_IDS = ["233", "811"];
     }
   }, [lang]);
 
- const selectedEventFunction = useMemo(() => {
-  const nonAll = selectedFunctionIds.filter((id) => id !== -1);
-  if (nonAll.length !== 1) return null;
-  return eventData?.eventFunctions?.find((item) => item.id === nonAll[0]);
-}, [eventData, selectedFunctionIds]);
+  const selectedEventFunction = useMemo(() => {
+    const nonAll = selectedFunctionIds.filter((id) => id !== -1);
+    if (nonAll.length !== 1) return null;
+    return eventData?.eventFunctions?.find((item) => item.id === nonAll[0]);
+  }, [eventData, selectedFunctionIds]);
 
   const activeLang = localStorage.getItem("lang") || "en";
 
@@ -109,51 +109,51 @@ const PACKAGE_TYPE1_ONLY_USER_IDS = ["233", "811"];
   };
 
 
-const selectedFunctionName = selectedEventFunction
-  ? getLangValue(selectedEventFunction.function, "name", activeLang)
-  : "";
-const selectedFunctionDateTime = selectedEventFunction?.functionStartDateTime || "";
-const selectedFunctionVenue =
-  selectedEventFunction?.function_venue ||
-  getLangValue(eventData?.venue, "name", activeLang) ||
-  "";
+  const selectedFunctionName = selectedEventFunction
+    ? getLangValue(selectedEventFunction.function, "name", activeLang)
+    : "";
+  const selectedFunctionDateTime = selectedEventFunction?.functionStartDateTime || "";
+  const selectedFunctionVenue =
+    selectedEventFunction?.function_venue ||
+    getLangValue(eventData?.venue, "name", activeLang) ||
+    "";
 
 
 
   const { filterSections, allowedTemplateIds } = useReportPermission();
 
   // Add this effect to reset state when mode changes
-useEffect(() => {
-  setSelectedCard(null);
-  setTemplates([]);
-  setActiveTab(null); // ← force tab reset before refetch
-  
-  const ALLOWED_WORK_REPORT_USER_IDS = ["499"];
-  const fetchTemplateModules = async () => {
-    try {
-      const res = await GettemplatebyuserId();
-      if (res?.data?.success && res?.data?.data) {
-        let modules = res.data.data.filter(
-          (module) => module.isActive && !module.isDelete,
-        );
+  useEffect(() => {
+    setSelectedCard(null);
+    setTemplates([]);
+    setActiveTab(null); // ← force tab reset before refetch
 
-        const currentUserId = localStorage.getItem("userId");
-      const canSeeWorkReport = ALLOWED_WORK_REPORT_USER_IDS.includes(currentUserId);
+    const ALLOWED_WORK_REPORT_USER_IDS = ["499"];
+    const fetchTemplateModules = async () => {
+      try {
+        const res = await GettemplatebyuserId();
+        if (res?.data?.success && res?.data?.data) {
+          let modules = res.data.data.filter(
+            (module) => module.isActive && !module.isDelete,
+          );
 
-      if (mode === "menu") {
-        const menuThemes = ["Exclusive Theme", "Back Office Theme"];
-        if (canSeeWorkReport) {
-          menuThemes.push("Work Report Theme");
-        }
-        modules = modules.filter((module) =>
-          menuThemes.includes(module.nameEnglish),
-        );
-      } else if (mode === "decor") {
-        modules = modules.filter(
-          (module) => module.nameEnglish === "Decoration Theme",
-        );
-      }
-else if (mode === "allocation" && !ischef && !isOutside) {
+          const currentUserId = localStorage.getItem("userId");
+          const canSeeWorkReport = ALLOWED_WORK_REPORT_USER_IDS.includes(currentUserId);
+
+          if (mode === "menu") {
+            const menuThemes = ["Exclusive Theme", "Back Office Theme"];
+            if (canSeeWorkReport) {
+              menuThemes.push("Work Report Theme");
+            }
+            modules = modules.filter((module) =>
+              menuThemes.includes(module.nameEnglish),
+            );
+          } else if (mode === "decor") {
+            modules = modules.filter(
+              (module) => module.nameEnglish === "Decoration Theme",
+            );
+          }
+          else if (mode === "allocation" && !ischef && !isOutside) {
             modules = modules.filter((module) =>
               [
                 "Menu Allocation Theme",
@@ -162,8 +162,8 @@ else if (mode === "allocation" && !ischef && !isOutside) {
                 "Inside Agency Theme",
                 "Name Plate Theme",
                 "General Fix Theme",
-                "Attendance Theme", 
-                
+                "Attendance Theme",
+
               ].includes(module.nameEnglish),
             );
           } else if (mode === "raw") {
@@ -174,22 +174,22 @@ else if (mode === "allocation" && !ischef && !isOutside) {
             modules = modules.filter(
               (module) => module.nameEnglish === "Labour Agency Theme",
             );
-            } else if (mode === "inside") {
-  modules = modules.filter(
-    (module) => module.nameEnglish === "Inside Agency Theme",
-  );
+          } else if (mode === "inside") {
+            modules = modules.filter(
+              (module) => module.nameEnglish === "Inside Agency Theme",
+            );
 
           } else if (mode === "costing") {
             modules = modules.filter(
               (module) => module.nameEnglish === "Costing Report Theme",
             );
-          }  else if (mode === "package") {                         
-  modules = modules.filter((module) =>
-    ["Exclusive Theme",].includes(
-      module.nameEnglish,
-    ),
-  );
-} else if (mode === "allocation" && ischef) {
+          } else if (mode === "package") {
+            modules = modules.filter((module) =>
+              ["Exclusive Theme",].includes(
+                module.nameEnglish,
+              ),
+            );
+          } else if (mode === "allocation" && ischef) {
             modules = modules.filter(
               (module) => module.nameEnglish === "Chef Agency Theme",
             );
@@ -199,10 +199,10 @@ else if (mode === "allocation" && !ischef && !isOutside) {
             );
           }
           else if (mode === "exhibition") {
-  modules = modules.filter(
-    (module) => module.nameEnglish === "Exhibition Setup Theme", // must match the backend theme name exactly
-  );
-}
+            modules = modules.filter(
+              (module) => module.nameEnglish === "Exhibition Setup Theme", // must match the backend theme name exactly
+            );
+          }
 
           const formattedModules = modules.map((module) => ({
             key: module.id,
@@ -242,7 +242,7 @@ else if (mode === "allocation" && !ischef && !isOutside) {
           userId,
           activeTab,
         );
-       
+
 
         let dynamicTemplates = [];
 
@@ -256,7 +256,7 @@ else if (mode === "allocation" && !ischef && !isOutside) {
             id: item.id,
             templateMasterId: item.templateMaster.id,
             name: item.templateMaster.name || "",
-           
+
             frontPage: item.templateMaster.frontPage,
             secondFrontPage: item.templateMaster.secondFrontPage,
             watermark: item.templateMaster.watermark,
@@ -264,7 +264,7 @@ else if (mode === "allocation" && !ischef && !isOutside) {
             dummyPdf: item.templateMaster.dummyPdf,
             isNamePlate: item.templateMaster.isNamePlate,
             namePlateBg: item.templateMaster.namePlateBg,
-             namePlateImages: item.templateMaster.namePlateImages || null,
+            namePlateImages: item.templateMaster.namePlateImages || null,
             isCounterNamePlate: item.templateMaster.isCounterNamePlate,
             isStatic: false,
             mappingId: item.templateMappingResponseDto?.id || item.id,
@@ -276,9 +276,9 @@ else if (mode === "allocation" && !ischef && !isOutside) {
             itemFontSize: item.itemFontSize,
             sloganFontId: item.sloganFontId,
             sloganFontSize: item.sloganFontSize,
-           headingFontColor: item.headingFontColor ?? null,
-descriptionFontColor: item.descriptionFontColor ?? null,
-contentFontColor: item.contentFontColor ?? null,
+            headingFontColor: item.headingFontColor ?? null,
+            descriptionFontColor: item.descriptionFontColor ?? null,
+            contentFontColor: item.contentFontColor ?? null,
           }));
         }
 
@@ -315,10 +315,10 @@ contentFontColor: item.contentFontColor ?? null,
       }
     };
 
-   if (isSelectMenureport && finalEventId && mode !== "package") { 
-    fetchEventData();
-  }
-  }, [isSelectMenureport, finalEventId , mode]);
+    if (isSelectMenureport && finalEventId && mode !== "package") {
+      fetchEventData();
+    }
+  }, [isSelectMenureport, finalEventId, mode]);
 
   useEffect(() => {
     if (!eventData) return;
@@ -330,25 +330,25 @@ contentFontColor: item.contentFontColor ?? null,
   }, [eventData, setEventFunctionId, isSelectMenureport]);
 
   const handleGenerateReport = (template) => {
-      if (mode === "package") {
- onPackageTemplateSelect?.({ ...template, moduleId: activeTab });    return;
-  } 
+    if (mode === "package") {
+      onPackageTemplateSelect?.({ ...template, moduleId: activeTab }); return;
+    }
     setSelectedCard(template.id);
     setSelectedTemplateId(template.id);
     setSelectedTemplateName(template.name);
     setmappingId(template.mappingId);
     setSelectedModuleId(activeTab);
-setHeadingFontColor(template.headingFontColor);
-setDescriptionFontColor(template.descriptionFontColor);
-setContentFontColor(template.contentFontColor);
+    setHeadingFontColor(template.headingFontColor);
+    setDescriptionFontColor(template.descriptionFontColor);
+    setContentFontColor(template.contentFontColor);
     setCatFontId(template.catFontId);
     setCatFontSize(template.catFontSize);
     setItemFontId(template.itemFontId);
     setItemFontSize(template.itemFontSize);
     setSloganFontId(template.sloganFontId);
     setSloganFontSize(template.sloganFontSize);
-     setTemplateType(template.type);
-setSelectedNamePlateImages(template.namePlateImages || null);
+    setTemplateType(template.type);
+    setSelectedNamePlateImages(template.namePlateImages || null);
     const selectedTab = tabs.find((tab) => tab.key === activeTab);
 
     let type = null;
@@ -363,20 +363,20 @@ setSelectedNamePlateImages(template.namePlateImages || null);
     } else if (selectedTab?.nameEnglish === "Labour Agency Theme") {
       type = "labour";
     } else if (selectedTab?.nameEnglish === "Inside Agency Theme") {   // 👈 ADD
-  type = "inside";
-}
-   
+      type = "inside";
+    }
 
-else if (selectedTab?.nameEnglish === "Raw Material Theme") {
-  type =
-    template.name === "Datewise Raw Material Report" ||
-    template.type === "Type 7"
-      ? "raw_material"
-      : "supplier";
-}
+
+    else if (selectedTab?.nameEnglish === "Raw Material Theme") {
+      type =
+        template.name === "Datewise Raw Material Report" ||
+          template.type === "Type 7"
+          ? "raw_material"
+          : "supplier";
+    }
 
     setAgencyType(type);
-  
+
 
     if (isNamePlateTheme && template.isCounterNamePlate) {
       setIsModalOpen(true);
@@ -457,7 +457,7 @@ else if (selectedTab?.nameEnglish === "Raw Material Theme") {
       >
         <div className="p-6">
           {/* Event Info Card */}
-          {!isOutside && !ischef &&  mode !== "package" && (
+          {!isOutside && !ischef && mode !== "package" && (
             <div className="bg-gray-200 rounded-2xl p-6 mb-6 border border-gray-400">
               <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
                 <InfoItem
@@ -491,10 +491,10 @@ else if (selectedTab?.nameEnglish === "Raw Material Theme") {
                   value={
                     selectedEventFunction
                       ? getLangValue(
-                          selectedEventFunction.function,
-                          "name",
-                          activeLang,
-                        )
+                        selectedEventFunction.function,
+                        "name",
+                        activeLang,
+                      )
                       : activeLang === "hi"
                         ? "सभी फंक्शन"
                         : activeLang === "gu"
@@ -524,8 +524,8 @@ else if (selectedTab?.nameEnglish === "Raw Material Theme") {
             </div>
           )}
 
-{mode !== "package" && mode !== "exhibition" && (() => {
-              const activeTabName = tabs.find(
+          {mode !== "package" && mode !== "exhibition" && (() => {
+            const activeTabName = tabs.find(
               (t) => t.key === activeTab,
             )?.nameEnglish;
             const isRawMaterial = activeTabName === "Raw Material Theme";
@@ -537,28 +537,27 @@ else if (selectedTab?.nameEnglish === "Raw Material Theme") {
                     Select Function(s)
                   </label>
                   <Select
-  mode="multiple"
-  allowClear
-  maxTagCount="responsive"
-  style={{ width: "100%" }}
-  placeholder="Select Functions"
-  value={
-    selectedFunctionIds.includes(-1)
-      ? []
-      : selectedFunctionIds
-  }
-  onChange={(values) => {
-    setSelectedFunctionIds(
-      values.length === 0 ? [-1] : values,
-    );
-  }}
-  options={eventData?.eventFunctions?.map((item) => ({
-  label: `${getLangValue(item.function, "name", activeLang)}${
-    item.bookingDate ? `  ${item.bookingDate}` : ""
-  }`,
-  value: item.id,
-}))}
-/>
+                    mode="multiple"
+                    allowClear
+                    maxTagCount="responsive"
+                    style={{ width: "100%" }}
+                    placeholder="Select Functions"
+                    value={
+                      selectedFunctionIds.includes(-1)
+                        ? []
+                        : selectedFunctionIds
+                    }
+                    onChange={(values) => {
+                      setSelectedFunctionIds(
+                        values.length === 0 ? [-1] : values,
+                      );
+                    }}
+                    options={eventData?.eventFunctions?.map((item) => ({
+                      label: `${getLangValue(item.function, "name", activeLang)}${item.bookingDate ? `  ${item.bookingDate}` : ""
+                        }`,
+                      value: item.id,
+                    }))}
+                  />
                   {!selectedFunctionIds.includes(-1) && (
                     <p className="text-xs text-gray-500 mt-1">
                       {selectedFunctionIds.length} function
@@ -575,22 +574,22 @@ else if (selectedTab?.nameEnglish === "Raw Material Theme") {
                 <label className="block text-sm font-semibold mb-2">
                   Select Function
                 </label>
-               <select
-  className="w-full border rounded-lg px-4 py-2"
-  value={selectedFunctionIds[0] ?? -1}
-  onChange={(e) =>
-    setSelectedFunctionIds([Number(e.target.value)])
-  }
->
-  <option value={-1}>All Functions</option>
-{eventData?.eventFunctions?.map((item) => (
-  <option key={item.id} value={item.id}>
-    {getLangValue(item.function, "name", activeLang)}
-    {item.bookingDate ? `  ( ${item.bookingDate} 
+                <select
+                  className="w-full border rounded-lg px-4 py-2"
+                  value={selectedFunctionIds[0] ?? -1}
+                  onChange={(e) =>
+                    setSelectedFunctionIds([Number(e.target.value)])
+                  }
+                >
+                  <option value={-1}>All Functions</option>
+                  {eventData?.eventFunctions?.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {getLangValue(item.function, "name", activeLang)}
+                      {item.bookingDate ? `  ( ${item.bookingDate} 
     )` : ""}
-  </option>
-))}
-</select>
+                    </option>
+                  ))}
+                </select>
               </div>
             );
           })()}
@@ -702,13 +701,13 @@ else if (selectedTab?.nameEnglish === "Raw Material Theme") {
                   const selectedTab = tabs.find((tab) => tab.key === activeTab);
                   if (!selectedTab) return true;
                   const tabName = selectedTab.nameEnglish;
-                   if (restrictToType && template.type !== restrictToType) {
-    return false;
-  }
+                  if (restrictToType && template.type !== restrictToType) {
+                    return false;
+                  }
 
-   if (excludeTypes?.includes(template.type)) {
-    return false;
-  }
+                  if (excludeTypes?.includes(template.type)) {
+                    return false;
+                  }
                   if (
                     tabName === "Chef Agency Theme" &&
                     template.type === "Type 8"
@@ -727,12 +726,12 @@ else if (selectedTab?.nameEnglish === "Raw Material Theme") {
                   ) {
                     return false;
                   }
-if (
-  tabName === "Inside Agency Theme" &&
-  template.type === "Type 1"
-) {
-  return false;
-}
+                  if (
+                    tabName === "Inside Agency Theme" &&
+                    template.type === "Type 1"
+                  ) {
+                    return false;
+                  }
                   if (
                     tabName === "Raw Material Theme" &&
                     template.type === "Type 6"
@@ -740,45 +739,45 @@ if (
                     return false;
                   }
                   // for arroma new type 
-// if (template.type === "Type 19" || template.type === "Type 20") {
-//   if (location.pathname.includes("/menu-preparation/")) {
-//     return false;
-//   }
-//   if (!location.pathname.includes("master/custom-package")) {
-//     return false;
-//   }
-// }
-//  // Aroma Caterers (userId 359) requirement: in Custom Package mode,
-// if (mode === "package" && String(userId) === "359") {
-//   if (template.type !== "Type 19" && template.type !== "Type 20") {
-//     return false;
-//   }
-// }
+                  // if (template.type === "Type 19" || template.type === "Type 20") {
+                  //   if (location.pathname.includes("/menu-preparation/")) {
+                  //     return false;
+                  //   }
+                  //   if (!location.pathname.includes("master/custom-package")) {
+                  //     return false;
+                  //   }
+                  // }
+                  //  // Aroma Caterers (userId 359) requirement: in Custom Package mode,
+                  // if (mode === "package" && String(userId) === "359") {
+                  //   if (template.type !== "Type 19" && template.type !== "Type 20") {
+                  //     return false;
+                  //   }
+                  // }
 
-// for arroma new type — only relevant within the Exclusive Theme tab
-if (
-  tabName === "Exclusive Theme" &&
-  (template.type === "Type 19" || template.type === "Type 20")
-) {
-  if (location.pathname.includes("/menu-preparation/")) {
-    return false;
-  }
-  if (!location.pathname.includes("master/custom-package")) {
-    return false;
-  }
-}
-// Aroma Caterers (userId 359) requirement: in Custom Package mode,
-if (mode === "package" && String(userId) === "359") {
-  if (template.type !== "Type 19" && template.type !== "Type 20") {
-    return false;
-  }
-}
-if (mode === "package" && PACKAGE_TYPE1_ONLY_USER_IDS.includes(String(userId))) {
-  if (template.type !== "Type 1") {
-    return false;
-  }
-}
- 
+                  // for arroma new type — only relevant within the Exclusive Theme tab
+                  if (
+                    tabName === "Exclusive Theme" &&
+                    (template.type === "Type 19" || template.type === "Type 20")
+                  ) {
+                    if (location.pathname.includes("/menu-preparation/")) {
+                      return false;
+                    }
+                    if (!location.pathname.includes("master/custom-package")) {
+                      return false;
+                    }
+                  }
+                  // Aroma Caterers (userId 359) requirement: in Custom Package mode,
+                  if (mode === "package" && String(userId) === "359") {
+                    if (template.type !== "Type 19" && template.type !== "Type 20") {
+                      return false;
+                    }
+                  }
+                  if (mode === "package" && PACKAGE_TYPE1_ONLY_USER_IDS.includes(String(userId))) {
+                    if (template.type !== "Type 1") {
+                      return false;
+                    }
+                  }
+
                   if (allowedTemplateIds === null) return true;
 
                   if (allowedTemplateIds.size > 0)
@@ -820,9 +819,8 @@ if (mode === "package" && PACKAGE_TYPE1_ONLY_USER_IDS.includes(String(userId))) 
 
                       <div className="flex-1">
                         <h3
-                          className={`text-base font-bold ${
-                            isActive ? "text-[#005BA8]" : "text-gray-800"
-                          }`}
+                          className={`text-base font-bold ${isActive ? "text-[#005BA8]" : "text-gray-800"
+                            }`}
                         >
                           {template.name}
                         </h3>
@@ -866,7 +864,7 @@ if (mode === "package" && PACKAGE_TYPE1_ONLY_USER_IDS.includes(String(userId))) 
         mappingId={mappingId}
         selectedTemplateId={selectedTemplateId}
         eventName={eventName}
-        partyMobile={PartyNumber} 
+        partyMobile={PartyNumber}
         selectedTemplateName={selectedTemplateName}
         PartyNumber={PartyNumber}
         isNamePlateTheme={isNamePlateTheme}
@@ -881,12 +879,12 @@ if (mode === "package" && PACKAGE_TYPE1_ONLY_USER_IDS.includes(String(userId))) 
         sloganFontIds={sloganFontId}
         sloganFontSizes={sloganFontSize}
         preSelectedAgencyId={preSelectedAgencyId}
-         functionName={selectedFunctionName}       
-  functionDateTime={selectedFunctionDateTime} 
-  venueName={selectedFunctionVenue} 
-headingFontColors={headingFontColor}
-descriptionFontColors={descriptionFontColor}
-contentFontColors={contentFontColor}
+        functionName={selectedFunctionName}
+        functionDateTime={selectedFunctionDateTime}
+        venueName={selectedFunctionVenue}
+        headingFontColors={headingFontColor}
+        descriptionFontColors={descriptionFontColor}
+        contentFontColors={contentFontColor}
       />
 
       <CounterNameplate
@@ -898,7 +896,7 @@ contentFontColors={contentFontColor}
         adminTemplatemoduleId={selectedModuleId || activeTab}
         selectedTemplateId={selectedTemplateId}
         type={templateType}
-          namePlateImages={selectedNamePlateImages}  
+        namePlateImages={selectedNamePlateImages}
       />
 
       <CounterNameplate
@@ -911,7 +909,7 @@ contentFontColors={contentFontColor}
         selectedTemplateId={selectedTemplateId}
         type={templateType}
         withLogo={true}
-        namePlateImages={selectedNamePlateImages} 
+        namePlateImages={selectedNamePlateImages}
       />
       {openNamePlateTest && (
         <MainStandyMenuReport
