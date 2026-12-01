@@ -335,7 +335,7 @@ const AddInvoicePage = ({
   const [cashPayment, setCashPayment] = useState(0);
   const [chequePayment, setChequePayment] = useState(0);
   const initialInvoiceSnapshotRef = useRef(null);
-const invoiceTypeRef = useRef(quotationInfo?.invoiceType || "");
+  const invoiceTypeRef = useRef(quotationInfo?.invoiceType || "");
   useEffect(() => {
     fetchBankDetails();
     fetchCashAccounts();
@@ -572,7 +572,7 @@ const invoiceTypeRef = useRef(quotationInfo?.invoiceType || "");
           const res = await GetInvoiceByEventId(eventId, isDecor);
           eventInfoLocal =
             res?.data?.data?.["Event Invoice Details"]?.[0]?.event || null;
-        } catch (e) {}
+        } catch (e) { }
       }
 
       if (!eventInfoLocal) {
@@ -582,7 +582,7 @@ const invoiceTypeRef = useRef(quotationInfo?.invoiceType || "");
             q?.data?.data?.["Event Functions Quotation Details"]?.find(
               (x) => x.event,
             )?.event || null;
-        } catch (e) {}
+        } catch (e) { }
       }
 
       setInvoiceData({
@@ -636,68 +636,68 @@ const invoiceTypeRef = useRef(quotationInfo?.invoiceType || "");
 
       const mappedRows = hasFunctionItems
         ? qInfo.functionQuotationItems.map((item, index) => {
-            // Convert "DD/MM/YYYY hh:mm A" string → display string
-            let dateStr = "";
-            if (item.functionDate) {
-              const parsed = dayjs(item.functionDate, "DD/MM/YYYY hh:mm A");
-              dateStr = parsed.isValid()
-                ? parsed.format("DD MMM YYYY") // matches formatDateForDisplay output
-                : item.functionDate;
-            }
-            return {
-              key: `${index + 1}-${Math.random()}`,
-              name: item.functionName || "",
-              date: dateStr,
-              person: item.pax ?? 0,
-              extra: item.extraPax ?? 0,
-              rate: item.ratePerPlate ?? 0,
-              offeredRate: item.offeredRate ?? 0,
-              amount: item.amount ?? 0,
-              extraTaxPct: item.extraTax ?? 0,
-              extraChargesId: item.extraChargesId ?? null,
-              isExtraCharges: item.isExtraCharges === true,
-              taxRate: item.taxRate ?? 0,
-              isCustom: false,
-              isEventFunction: item.isEventFunction === true,
-              id: 0, // new invoice rows — no existing invoice item id
-              isNewRow: false,
-              isRoom: item.isRoom === true,
-              eventRoomId: item.eventRoomId ?? null,
-            };
-          })
+          // Convert "DD/MM/YYYY hh:mm A" string → display string
+          let dateStr = "";
+          if (item.functionDate) {
+            const parsed = dayjs(item.functionDate, "DD/MM/YYYY hh:mm A");
+            dateStr = parsed.isValid()
+              ? parsed.format("DD MMM YYYY") // matches formatDateForDisplay output
+              : item.functionDate;
+          }
+          return {
+            key: `${index + 1}-${Math.random()}`,
+            name: item.functionName || "",
+            date: dateStr,
+            person: item.pax ?? 0,
+            extra: item.extraPax ?? 0,
+            rate: item.ratePerPlate ?? 0,
+            offeredRate: item.offeredRate ?? 0,
+            amount: item.amount ?? 0,
+            extraTaxPct: item.extraTax ?? 0,
+            extraChargesId: item.extraChargesId ?? null,
+            isExtraCharges: item.isExtraCharges === true,
+            taxRate: item.taxRate ?? 0,
+            isCustom: false,
+            isEventFunction: item.isEventFunction === true,
+            id: 0, // new invoice rows — no existing invoice item id
+            isNewRow: false,
+            isRoom: item.isRoom === true,
+            eventRoomId: item.eventRoomId ?? null,
+          };
+        })
         : qInfo.event?.eventFunctions?.length > 0
           ? qInfo.event.eventFunctions.map((fn, index) => ({
-              key: `${index + 1}-${Math.random()}`,
-              name: fn.function?.nameEnglish || "",
-              date: fn.functionStartDateTime
-                ? dayjs(fn.functionStartDateTime).format("DD MMM YYYY")
-                : "",
-              person: fn.pax ?? 0,
-              extra: 0,
-              rate: fn.rate ?? 0,
-              offeredRate: 0,
-              amount: (fn.pax ?? 0) * (fn.rate ?? 0),
-              isCustom: false,
-              isEventFunction: true,
-              id: 0,
-              isNewRow: false,
-            }))
+            key: `${index + 1}-${Math.random()}`,
+            name: fn.function?.nameEnglish || "",
+            date: fn.functionStartDateTime
+              ? dayjs(fn.functionStartDateTime).format("DD MMM YYYY")
+              : "",
+            person: fn.pax ?? 0,
+            extra: 0,
+            rate: fn.rate ?? 0,
+            offeredRate: 0,
+            amount: (fn.pax ?? 0) * (fn.rate ?? 0),
+            isCustom: false,
+            isEventFunction: true,
+            id: 0,
+            isNewRow: false,
+          }))
           : [
-              {
-                key: 1,
-                name: "",
-                date: "",
-                person: "",
-                extra: "",
-                rate: "",
-                offeredRate: "",
-                amount: "",
-                isCustom: true,
-                isEventFunction: false,
-                id: 0,
-                isNewRow: true,
-              },
-            ];
+            {
+              key: 1,
+              name: "",
+              date: "",
+              person: "",
+              extra: "",
+              rate: "",
+              offeredRate: "",
+              amount: "",
+              isCustom: true,
+              isEventFunction: false,
+              id: 0,
+              isNewRow: true,
+            },
+          ];
 
       setRows(mappedRows);
       setOriginalRows(mappedRows);
@@ -795,15 +795,15 @@ const invoiceTypeRef = useRef(quotationInfo?.invoiceType || "");
       const mappedPayments =
         qInfo.eventFunctionQuotationPayments?.length > 0
           ? qInfo.eventFunctionQuotationPayments.map((p) => ({
-              id: p.id || 0,
-              advancePayment: p.advancePayment || 0,
-              advancePaymentDate: p.advancePaymentDate || "",
-              advancePaymentNotes: p.advancePaymentNotes || "",
-              paymentMode: p.paymentMode || "",
-              bankId: p.bankId || null,
-              cashAccountId: p.cashAccountId || null,
-              vendorCode: p.vendorCode || "",
-            }))
+            id: p.id || 0,
+            advancePayment: p.advancePayment || 0,
+            advancePaymentDate: p.advancePaymentDate || "",
+            advancePaymentNotes: p.advancePaymentNotes || "",
+            paymentMode: p.paymentMode || "",
+            bankId: p.bankId || null,
+            cashAccountId: p.cashAccountId || null,
+            vendorCode: p.vendorCode || "",
+          }))
           : [];
       setPayments(mappedPayments);
 
@@ -848,9 +848,9 @@ const invoiceTypeRef = useRef(quotationInfo?.invoiceType || "");
   };
 
   const fetchInvoiceData = async (targetInvoiceId = null, silent = false, prefetched = null) => {
-  try {
-    if (!silent) setLoading(true);
-    const response = prefetched || (await GetInvoiceByEventId(eventId, isDecor));
+    try {
+      if (!silent) setLoading(true);
+      const response = prefetched || (await GetInvoiceByEventId(eventId, isDecor));
 
       if (response.status === 200 && response.data.data) {
         const invoiceDetailsArray =
@@ -860,10 +860,10 @@ const invoiceTypeRef = useRef(quotationInfo?.invoiceType || "");
           // additional invoice → match by its own id, main invoice → isMainInvoice
           const invoiceDetails = targetInvoiceId
             ? invoiceDetailsArray.find(
-                (inv) => String(inv.id) === String(targetInvoiceId),
-              )
+              (inv) => String(inv.id) === String(targetInvoiceId),
+            )
             : invoiceDetailsArray.find((inv) => inv.isMainInvoice) ||
-              invoiceDetailsArray[0];
+            invoiceDetailsArray[0];
           console.log(
             "looking for",
             targetInvoiceId,
@@ -883,6 +883,7 @@ const invoiceTypeRef = useRef(quotationInfo?.invoiceType || "");
           }
 
           setInvoiceData(invoiceDetails);
+          if (invoiceDetails.invoiceType) invoiceTypeRef.current = invoiceDetails.invoiceType;
           if (showRemaining) {
             setSavedRemaining(
               parseFloat(response?.data?.data?.remainingAmnt) || 0,
@@ -900,15 +901,15 @@ const invoiceTypeRef = useRef(quotationInfo?.invoiceType || "");
           setPayments(
             invoiceDetails?.eventInvoicePayments?.length > 0
               ? invoiceDetails.eventInvoicePayments.map((p) => ({
-                  id: p.id || 0,
-                  advancePayment: p.advancePayment || 0,
-                  advancePaymentDate: p.advancePaymentDate || "",
-                  advancePaymentNotes: p.advancePaymentNotes || "",
-                  paymentMode: p.paymentMode || "",
-                  bankId: p.bankId || null,
-                  cashAccountId: p.cashAccountId || null,
-                  vendorCode: p.vendorCode || "",
-                }))
+                id: p.id || 0,
+                advancePayment: p.advancePayment || 0,
+                advancePaymentDate: p.advancePaymentDate || "",
+                advancePaymentNotes: p.advancePaymentNotes || "",
+                paymentMode: p.paymentMode || "",
+                bankId: p.bankId || null,
+                cashAccountId: p.cashAccountId || null,
+                vendorCode: p.vendorCode || "",
+              }))
               : [],
           );
 
@@ -1086,14 +1087,14 @@ const invoiceTypeRef = useRef(quotationInfo?.invoiceType || "");
               JSON.stringify(
                 invoiceDetails?.eventInvoicePayments?.length > 0
                   ? invoiceDetails.eventInvoicePayments.map((p) => ({
-                      id: p.id || 0,
-                      advancePayment: p.advancePayment || 0,
-                      advancePaymentDate: p.advancePaymentDate || "",
-                      advancePaymentNotes: p.advancePaymentNotes || "",
-                      paymentMode: p.paymentMode || "",
-                      bankId: p.bankId || null,
-                      cashAccountId: p.cashAccountId || null,
-                    }))
+                    id: p.id || 0,
+                    advancePayment: p.advancePayment || 0,
+                    advancePaymentDate: p.advancePaymentDate || "",
+                    advancePaymentNotes: p.advancePaymentNotes || "",
+                    paymentMode: p.paymentMode || "",
+                    bankId: p.bankId || null,
+                    cashAccountId: p.cashAccountId || null,
+                  }))
                   : [],
               ),
             ),
@@ -1308,10 +1309,13 @@ const invoiceTypeRef = useRef(quotationInfo?.invoiceType || "");
     err?.message ||
     fallback;
 
+  const effectiveGroupId = isAdditional
+    ? groupId || ""
+    : invoiceData?.invoiceGroupId || groupId || "";   // fall back to the shared groupId
 
   const handleSaveInvoice = async (silent = false) => {
     console.log("SAVE called", instanceNo, invoiceData?.invoiceType);
-console.trace();
+    console.trace();
     if (isAdditional && !groupId) {
       message.warning("Please save the main invoice first");
       return false;
@@ -1446,10 +1450,10 @@ console.trace();
         gstnumber: tempValues.gstnumber || "",
         igst: String(footerData.igst),
         invoiceCode: invoiceCode,
-        invoiceGroupId: "",
+        invoiceGroupId: effectiveGroupId,
         isMainInvoice: !isAdditional,
         isDecor: isDecor,
-        invoiceType: invoiceTypeRef.current || "CATERING",
+        invoiceType: invoiceTypeRef.current || "MAIN",
         igstAmnt: footerData.igstAmnt,
         invoiceFunctionItems: rows.map((r) => ({
           amount: Number(r.amount) || 0,
@@ -1555,27 +1559,27 @@ console.trace();
         // 1) show the message from the API right away (so it always appears)
         message.success(
           response?.data?.msg ||
-            response?.data?.message ||
-            "Invoice saved successfully!",
+          response?.data?.message ||
+          "Invoice saved successfully!",
         );
         // 2) reload from the GET API
         try {
-         if (isAdditional) {
-  let targetId = extractSavedId(response) || invoiceData?.id;
-  let prefetched = null;
+          if (isAdditional) {
+            let targetId = extractSavedId(response) || invoiceData?.id;
+            let prefetched = null;
 
-  if (!targetId) {
-    prefetched = await GetInvoiceByEventId(eventId, isDecor);
-    const list = prefetched?.data?.data?.["Event Invoice Details"] || [];
-    targetId = list
-      .filter((i) => !i.isMainInvoice)
-      .sort((a, b) => b.id - a.id)[0]?.id;
-  }
+            if (!targetId) {
+              prefetched = await GetInvoiceByEventId(eventId, isDecor);
+              const list = prefetched?.data?.data?.["Event Invoice Details"] || [];
+              targetId = list
+                .filter((i) => !i.isMainInvoice)
+                .sort((a, b) => b.id - a.id)[0]?.id;
+            }
 
-  if (targetId) {
-    setInvoiceData((prev) => ({ ...prev, id: targetId }));
-    await fetchInvoiceData(targetId, true, prefetched);
-  } else {
+            if (targetId) {
+              setInvoiceData((prev) => ({ ...prev, id: targetId }));
+              await fetchInvoiceData(targetId, true, prefetched);
+            } else {
               console.warn("Saved, but the new invoice is not in the GET list");
             }
           } else {
@@ -1590,8 +1594,8 @@ console.trace();
         // API replied success:false → show its message
         message.error(
           response?.data?.msg ||
-            response?.data?.message ||
-            "Failed to save invoice",
+          response?.data?.message ||
+          "Failed to save invoice",
         );
         return false;
       }
@@ -1767,11 +1771,10 @@ console.trace();
                       <button
                         type="button"
                         onClick={handleToggleDecor}
-                        className={`flex items-center gap-2 px-2 py-2 rounded-lg border text-sm font-semibold transition-colors ${
-                          isDecor
-                            ? "bg-purple-800 border-purple-800 text-white shadow-md"
-                            : "bg-white border-gray-300 text-gray-700 hover:border-gray-400"
-                        }`}
+                        className={`flex items-center gap-2 px-2 py-2 rounded-lg border text-sm font-semibold transition-colors ${isDecor
+                          ? "bg-purple-800 border-purple-800 text-white shadow-md"
+                          : "bg-white border-gray-300 text-gray-700 hover:border-gray-400"
+                          }`}
                       >
                         <i
                           className={`ki-filled ki-calendar-tick text-sm ${isDecor ? "text-white" : "text-primary"}`}
@@ -2332,9 +2335,9 @@ console.trace();
                           value={
                             payment.advancePaymentDate
                               ? dayjs(payment.advancePaymentDate, [
-                                  "DD/MM/YYYY hh:mm A",
-                                  "DD/MM/YYYY",
-                                ])
+                                "DD/MM/YYYY hh:mm A",
+                                "DD/MM/YYYY",
+                              ])
                               : null
                           }
                           onChange={(date) => {
@@ -2468,35 +2471,35 @@ console.trace();
                 {[
                   ...(isTaxUser
                     ? [
-                        {
-                          label: "Food Tax",
-                          pct: foodTax,
-                          onPctChange: handleFoodTaxChange,
-                          amt: foodTaxAmount,
-                          onAmtChange: handleFoodTaxAmountChange,
-                          total: foodTaxTotalAmount,
-                        },
-                        {
-                          label: "Service Tax",
-                          pct: serviceTax,
-                          onPctChange: handleServiceTaxChange,
-                          amt: serviceTaxAmount,
-                          onAmtChange: handleServiceTaxAmountChange,
-                          total: serviceTaxTotalAmount,
-                        },
-                      ]
+                      {
+                        label: "Food Tax",
+                        pct: foodTax,
+                        onPctChange: handleFoodTaxChange,
+                        amt: foodTaxAmount,
+                        onAmtChange: handleFoodTaxAmountChange,
+                        total: foodTaxTotalAmount,
+                      },
+                      {
+                        label: "Service Tax",
+                        pct: serviceTax,
+                        onPctChange: handleServiceTaxChange,
+                        amt: serviceTaxAmount,
+                        onAmtChange: handleServiceTaxAmountChange,
+                        total: serviceTaxTotalAmount,
+                      },
+                    ]
                     : []),
                   ...(isVatUser
                     ? [
-                        {
-                          label: "VAT",
-                          pct: vatTax,
-                          onPctChange: handleVatTaxChange,
-                          amt: vatTaxAmount,
-                          onAmtChange: handleVatTaxAmountChange,
-                          total: vatTaxTotalAmount,
-                        },
-                      ]
+                      {
+                        label: "VAT",
+                        pct: vatTax,
+                        onPctChange: handleVatTaxChange,
+                        amt: vatTaxAmount,
+                        onAmtChange: handleVatTaxAmountChange,
+                        total: vatTaxTotalAmount,
+                      },
+                    ]
                     : []),
                 ].map((tax) => (
                   <div
@@ -2639,7 +2642,7 @@ const AddInvoiceMultiple = () => {
               const r = await GetInvoiceByEventId(eventId, isDecor);
               eventInfo =
                 r?.data?.data?.["Event Invoice Details"]?.[0]?.event || null;
-            } catch (e) {}
+            } catch (e) { }
           }
           if (cancelled) return;
 
