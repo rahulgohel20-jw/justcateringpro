@@ -16,6 +16,7 @@ import { DropdownFollowUp } from "../../../partials/dropdowns/notifications/Drop
 import { DropdownMenuPrepNotifications } from "../../../partials/dropdowns/notifications";
 import dayjs from "dayjs";
 import { Ticket } from "lucide-react";
+import { Tooltip } from "antd";
 import {
   followupnotiy,
   GetMenuPreparationNotifications,
@@ -494,33 +495,6 @@ const openPmsClientPortal = useCallback(() => {
   window.open(pmsUrl, "_blank", "noopener,noreferrer");
 }, [currentUser, user]);
 
-const TICKET_INTRO_KEY = "ticket-intro-seen-v1";
-const [showTicketIntro, setShowTicketIntro] = useState(false);
-
-useEffect(() => {
-  try {
-    if (localStorage.getItem(TICKET_INTRO_KEY)) return;
-  } catch {
-    return; // storage blocked, so don't show it every time
-  }
-  const t = setTimeout(() => setShowTicketIntro(true), 1000);
-  return () => clearTimeout(t);
-}, []);
-
-const dismissTicketIntro = useCallback(() => {
-  setShowTicketIntro(false);
-  try {
-    localStorage.setItem(TICKET_INTRO_KEY, "1");
-  } catch {}
-}, []);
-
-// close on Escape
-useEffect(() => {
-  if (!showTicketIntro) return;
-  const onKey = (e) => e.key === "Escape" && dismissTicketIntro();
-  document.addEventListener("keydown", onKey);
-  return () => document.removeEventListener("keydown", onKey);
-}, [showTicketIntro, dismissTicketIntro]);
 
   useEffect(() => {
     if (!isMenuPrepRoute) return;
@@ -925,80 +899,19 @@ const fetchFollowUps = useCallback(() => {
 )} 
 
 <span className="relative inline-flex">
+  <span className="relative inline-flex">
+ <Tooltip title="Raise / view tickets" placement="bottom">
   <button
     type="button"
-    onClick={() => {
-      dismissTicketIntro();
-      openPmsClientPortal();
-    }}
-    title="Raise / view tickets"
+    onClick={openPmsClientPortal}
     className="ticket-blink flex items-center gap-1.5 h-9 px-3 rounded-full border border-primary text-primary bg-white text-xs font-semibold whitespace-nowrap hover:bg-primary hover:text-white transition-colors"
   >
     <Ticket size={16} />
     <span className="hidden md:inline">Tickets</span>
   </button>
-{showTicketIntro &&
-  createPortal(
-    <div
-      className="fixed inset-0 z-[100000] flex items-center justify-center bg-black/50 p-4"
-      onClick={dismissTicketIntro}
-    >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label="New: Tickets"
-        onClick={(e) => e.stopPropagation()}
-        className="relative w-full max-w-md rounded-2xl bg-white shadow-2xl p-6 text-center"
-      >
-        <button
-          type="button"
-          onClick={dismissTicketIntro}
-          aria-label="Close"
-          className="absolute top-3 right-3 size-8 rounded-full text-gray-500 hover:bg-gray-100"
-        >
-          <i className="ki-filled ki-cross" />
-        </button>
+</Tooltip>
 
-        <div className="mx-auto mb-4 flex size-16 items-center justify-center rounded-full bg-primary/10 text-primary">
-          <Ticket size={30} />
-        </div>
-
-        <span className="inline-block text-[10px] font-bold uppercase tracking-wider text-white bg-primary rounded px-2 py-0.5 mb-2">
-          New feature
-        </span>
-
-        <h3 className="text-lg font-semibold text-gray-900 mb-2">
-          Raise your queries with Tickets
-        </h3>
-        <p className="text-sm text-gray-600 leading-relaxed mb-5">
-          You can now raise a query or report an issue directly from the
-          <b> Tickets </b> button in the top bar, and track its status
-          anytime.
-        </p>
-
-        <div className="flex items-center justify-center gap-3">
-          <button
-            type="button"
-            onClick={dismissTicketIntro}
-            className="btn btn-sm px-5 py-2 rounded-full border border-gray-300 text-gray-700 text-xs font-semibold hover:bg-gray-50"
-          >
-            Got it
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              dismissTicketIntro();
-              openPmsClientPortal();
-            }}
-            className="btn btn-sm px-5 py-2 rounded-full bg-primary text-white text-xs font-semibold hover:bg-primary/90"
-          >
-            Try it now
-          </button>
-        </div>
-      </div>
-    </div>,
-    document.body
-  )}
+</span>
 </span>
  <GlobalSearch
   isSuperUser={isSuperUser}
@@ -1045,7 +958,7 @@ const fetchFollowUps = useCallback(() => {
               </Menu>
             )}
            
-            <Menu>
+            {/* <Menu>
               <MenuItem
                 ref={itemChatRef}
                 toggle="dropdown"
@@ -1060,9 +973,9 @@ const fetchFollowUps = useCallback(() => {
                 </MenuToggle>
                 {DropdownChat({ menuTtemRef: itemChatRef })}
               </MenuItem>
-            </Menu>
+            </Menu> */}
 
-            <Menu>
+            {/* <Menu>
               <MenuItem
                 ref={itemNotificationsRef}
                 toggle="dropdown"
@@ -1078,7 +991,7 @@ const fetchFollowUps = useCallback(() => {
                 {DropdownNotifications({ menuTtemRef: itemNotificationsRef })}
               </MenuItem>
             </Menu>
-          
+           */}
 { canAccessfollowup && (
     <Menu>
   <MenuItem

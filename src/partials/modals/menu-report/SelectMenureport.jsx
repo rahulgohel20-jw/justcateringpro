@@ -539,6 +539,7 @@ else if (selectedTab?.nameEnglish === "Raw Material Theme") {
                   <Select
   mode="multiple"
   allowClear
+  maxTagCount="responsive"
   style={{ width: "100%" }}
   placeholder="Select Functions"
   value={

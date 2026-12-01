@@ -26,9 +26,9 @@ const HALL_RENT_USER_IDS = ["757" , "233"];
 const canSetDecor = DECOR_USER_IDS.includes(String(userId));
   const canSetHallRent = HALL_RENT_USER_IDS.includes(String(userId));
     useEffect(() => {
-    if (bankDetails?.qrCodeImage) {
-      setPreviewUrl(bankDetails.qrCodeImage);
-    }
+    if (bankDetails?.qrCodePath || bankDetails?.qrCodeImage) {
+  setPreviewUrl(bankDetails.qrCodePath || bankDetails.qrCodeImage);
+}
     if (bankDetails && isOpen) {
       form.setFieldsValue({
         id: bankDetails?.id || 0,

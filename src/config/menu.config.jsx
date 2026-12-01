@@ -28,17 +28,17 @@ export const allMenuItems = (navigate) => {
       title: <FormattedMessage id="COMMON.EVENTS" defaultMessage="Events" />,
       icon: "ki-filled ki-calendar-tick text-primary text-lg",
       children: [
-        {
-          title: (
-            <div className="w-full flex justify-between items-center">
-              <FormattedMessage id="COMMON.EVENT_LIST" defaultMessage="Over View" />
-              <span className="text-primary text-[12px] p-1 rounded-md cursor-pointer transition-colors">
-                Coming Soon
-              </span>
-            </div>
-          ),
-          pageName: "Over View",
-        },
+        // {
+        //   title: (
+        //     <div className="w-full flex justify-between items-center">
+        //       <FormattedMessage id="COMMON.EVENT_LIST" defaultMessage="Over View" />
+        //       <span className="text-primary text-[12px] p-1 rounded-md cursor-pointer transition-colors">
+        //         Coming Soon
+        //       </span>
+        //     </div>
+        //   ),
+        //   pageName: "Over View",
+        // },
         {
           title: <FormattedMessage id="COMMON.CALENDAR" defaultMessage="Calendar" />,
           pageName: "Calendar",
