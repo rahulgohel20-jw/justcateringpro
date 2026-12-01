@@ -335,7 +335,7 @@ const AddInvoicePage = ({
   const [cashPayment, setCashPayment] = useState(0);
   const [chequePayment, setChequePayment] = useState(0);
   const initialInvoiceSnapshotRef = useRef(null);
-
+const invoiceTypeRef = useRef(quotationInfo?.invoiceType || "");
   useEffect(() => {
     fetchBankDetails();
     fetchCashAccounts();
@@ -847,10 +847,10 @@ const AddInvoicePage = ({
     }
   };
 
-  const fetchInvoiceData = async (targetInvoiceId = null, silent = false) => {
-    try {
-      if (!silent) setLoading(true);
-      const response = await GetInvoiceByEventId(eventId, isDecor);
+  const fetchInvoiceData = async (targetInvoiceId = null, silent = false, prefetched = null) => {
+  try {
+    if (!silent) setLoading(true);
+    const response = prefetched || (await GetInvoiceByEventId(eventId, isDecor));
 
       if (response.status === 200 && response.data.data) {
         const invoiceDetailsArray =
@@ -1307,7 +1307,11 @@ const AddInvoicePage = ({
     err?.response?.data?.error ||
     err?.message ||
     fallback;
+
+
   const handleSaveInvoice = async (silent = false) => {
+    console.log("SAVE called", instanceNo, invoiceData?.invoiceType);
+console.trace();
     if (isAdditional && !groupId) {
       message.warning("Please save the main invoice first");
       return false;
@@ -1445,6 +1449,7 @@ const AddInvoicePage = ({
         invoiceGroupId: "",
         isMainInvoice: !isAdditional,
         isDecor: isDecor,
+        invoiceType: invoiceTypeRef.current || "CATERING",
         igstAmnt: footerData.igstAmnt,
         invoiceFunctionItems: rows.map((r) => ({
           amount: Number(r.amount) || 0,
@@ -1555,21 +1560,22 @@ const AddInvoicePage = ({
         );
         // 2) reload from the GET API
         try {
-          if (isAdditional) {
-            let targetId = extractSavedId(response) || invoiceData?.id;
+         if (isAdditional) {
+  let targetId = extractSavedId(response) || invoiceData?.id;
+  let prefetched = null;
 
-            if (!targetId) {
-              const res = await GetInvoiceByEventId(eventId, isDecor);
-              const list = res?.data?.data?.["Event Invoice Details"] || [];
-              targetId = list
-                .filter((i) => !i.isMainInvoice)
-                .sort((a, b) => b.id - a.id)[0]?.id;
-            }
+  if (!targetId) {
+    prefetched = await GetInvoiceByEventId(eventId, isDecor);
+    const list = prefetched?.data?.data?.["Event Invoice Details"] || [];
+    targetId = list
+      .filter((i) => !i.isMainInvoice)
+      .sort((a, b) => b.id - a.id)[0]?.id;
+  }
 
-            if (targetId) {
-              setInvoiceData((prev) => ({ ...prev, id: targetId }));
-              await fetchInvoiceData(targetId, true);
-            } else {
+  if (targetId) {
+    setInvoiceData((prev) => ({ ...prev, id: targetId }));
+    await fetchInvoiceData(targetId, true, prefetched);
+  } else {
               console.warn("Saved, but the new invoice is not in the GET list");
             }
           } else {

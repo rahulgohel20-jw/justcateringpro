@@ -49,7 +49,16 @@ const DropdownNotifications = ({ menuTtemRef }) => {
         </div>
 
         {/* ── Content — no header inside ── */}
-        <DropdownNotificationsAll />
+       {/* ── Coming soon ── */}
+<div className="flex-1 flex flex-col items-center justify-center text-center px-6">
+  <div className="w-14 h-14 rounded-full bg-gray-100 flex items-center justify-center mb-3">
+    <Bell size={26} className="text-gray-400" />
+  </div>
+  <p className="text-base font-semibold text-gray-900">Coming Soon</p>
+  <p className="text-xs text-gray-400 mt-1">
+    Notifications will be available here shortly.
+  </p>
+</div>
       </div>
     </MenuSub>
   );
