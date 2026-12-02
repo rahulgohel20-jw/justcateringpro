@@ -30,12 +30,12 @@ import { Tooltip } from "antd";
 const formatDateTime = (value) =>
   value
     ? new Date(value).toLocaleString("en-IN", {
-        day: "2-digit",
-        month: "short",
-        year: "numeric",
-        hour: "2-digit",
-        minute: "2-digit",
-      })
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    })
     : "—";
 
 const statusStyles = {
@@ -63,9 +63,8 @@ const StatusPill = ({ value }) => {
   const s = String(value || "PENDING").toUpperCase();
   return (
     <span
-      className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${
-        ITEM_STATUS_BADGE[s] || ITEM_STATUS_BADGE.PENDING
-      }`}
+      className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${ITEM_STATUS_BADGE[s] || ITEM_STATUS_BADGE.PENDING
+        }`}
     >
       {s.replaceAll("_", " ")}
     </span>
@@ -718,11 +717,10 @@ const ViewAssignMember = () => {
                   key={tab.key}
                   type="button"
                   onClick={() => setActiveTab(tab.key)}
-                  className={`px-4 py-2 text-[13px] font-semibold -mb-px border-b-2 transition-colors ${
-                    activeTab === tab.key
+                  className={`px-4 py-2 text-[13px] font-semibold -mb-px border-b-2 transition-colors ${activeTab === tab.key
                       ? "border-primary text-primary"
                       : "border-transparent text-gray-500 hover:text-gray-800"
-                  }`}
+                    }`}
                 >
                   {tab.label}
                   {!modalLoading && tabCount[tab.key] !== undefined && (
@@ -755,9 +753,8 @@ const ViewAssignMember = () => {
                         {attendance.managerName ?? "—"}
                       </span>
                       <span
-                        className={`text-[11px] font-semibold rounded-full px-3 py-1 uppercase tracking-wide ${
-                          statusStyles[attendance.status] ?? "bg-blue-100 text-blue-700"
-                        }`}
+                        className={`text-[11px] font-semibold rounded-full px-3 py-1 uppercase tracking-wide ${statusStyles[attendance.status] ?? "bg-blue-100 text-blue-700"
+                          }`}
                       >
                         {attendance.status?.replaceAll("_", " ") ?? "—"}
                       </span>
@@ -834,9 +831,8 @@ const ViewAssignMember = () => {
                         </p>
                         <div className="flex items-center gap-1.5 shrink-0">
                           <span
-                            className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${
-                              PRIORITY_BADGE[n.priority] || PRIORITY_BADGE.MEDIUM
-                            }`}
+                            className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${PRIORITY_BADGE[n.priority] || PRIORITY_BADGE.MEDIUM
+                              }`}
                           >
                             {n.priority}
                           </span>

@@ -40,6 +40,7 @@ const CreateBankPayment = ({ isOpen, onClose, onSaveSuccess, editData }) => {
   const [isPurchase, setIsPurchase] = useState(false);
   const [isVendorModalOpen, setIsVendorModalOpen] = useState(false);
   const [isAccountMasterModalOpen, setIsAccountMasterModalOpen] = useState(false);
+  const [eventsLoaded, setEventsLoaded] = useState(false);
   const [formData, setFormData] = useState({
     accountname: "",
     partyId: "",
@@ -81,15 +82,18 @@ const CreateBankPayment = ({ isOpen, onClose, onSaveSuccess, editData }) => {
 
   const fetcheventname = async (partyId) => {
     try {
+      setEventsLoaded(false);
       const userId = localStorage.getItem("userId");
       const res = await Ftecheventdata(partyId, userId);
-      setEventData(res?.data?.data.partyWiseEvents || []);
-      setAccountTotalAmnt(res?.data?.data.totalAmnt ?? "");
+      setEventData(res?.data?.data?.partyWiseEvents || []);
+      setAccountTotalAmnt(res?.data?.data?.totalAmnt ?? "");
     } catch (err) {
       console.log(err);
+      setEventData([]);
+    } finally {
+      setEventsLoaded(true);
     }
   };
-
   const fetchbank = async () => {
     try {
       const userId = localStorage.getItem("userId");
@@ -353,7 +357,7 @@ const CreateBankPayment = ({ isOpen, onClose, onSaveSuccess, editData }) => {
 
       if (editData) {
         const firstRow = eventRows[0];
-
+        const useManual = noEvents || isOpb || !firstRow?.eventname;
         const editPayload = {
           bankId:
             formData.paymentMode !== "Cash" && formData.depositTo
@@ -368,7 +372,11 @@ const CreateBankPayment = ({ isOpen, onClose, onSaveSuccess, editData }) => {
           isPurchase: isPurchase,
           isOpb: isPurchase ? false : isOpb,
           isPayable: true,
-          payAmount: isPurchase ? 0 : Number(firstRow?.payAmount) || 0,
+          payAmount: isPurchase
+            ? 0
+            : useManual
+              ? Number(totalPayAmount) || 0
+              : Number(firstRow?.payAmount) || 0,
           paymentDate: formatDate(formData.paymentDate),
           paymentMode: formData.paymentMode,
           receivedAmount: 0,
@@ -376,7 +384,9 @@ const CreateBankPayment = ({ isOpen, onClose, onSaveSuccess, editData }) => {
           remarks: formData.remarks,
           settlementAmount: isPurchase
             ? 0
-            : Number(firstRow?.settlementAmount) || 0,
+            : useManual
+              ? Number(formData.settlementAmount) || 0
+              : Number(firstRow?.settlementAmount) || 0,
           userId: Number(userId),
           vendorCat:
             formData.vendorCat ||
@@ -511,6 +521,9 @@ const CreateBankPayment = ({ isOpen, onClose, onSaveSuccess, editData }) => {
 
   const RequiredStar = () => <span className="text-red-500 ml-0.5">*</span>;
 
+  const noEvents =
+    !!formData.partyId && eventsLoaded && eventData.length === 0;
+
   return (
     <AnimatePresence>
       {isOpen && (
@@ -620,8 +633,8 @@ const CreateBankPayment = ({ isOpen, onClose, onSaveSuccess, editData }) => {
                         dateFormat="dd/MM/yyyy"
                         placeholderText="Select date"
                         className={`w-full px-4 py-2.5 border rounded-lg text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent ${errors.paymentDate
-                            ? "border-red-400"
-                            : "border-gray-300"
+                          ? "border-red-400"
+                          : "border-gray-300"
                           }`}
                         wrapperClassName="w-full"
                       />
@@ -640,8 +653,8 @@ const CreateBankPayment = ({ isOpen, onClose, onSaveSuccess, editData }) => {
                           value={formData.paymentMode}
                           onChange={handlePaymentModeChange}
                           className={`w-full px-4 py-2.5 pr-10 border rounded-lg text-sm text-gray-900 appearance-none focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white ${errors.paymentMode
-                              ? "border-red-400"
-                              : "border-gray-300"
+                            ? "border-red-400"
+                            : "border-gray-300"
                             }`}
                         >
                           <option value="">Select Mode</option>
@@ -677,8 +690,8 @@ const CreateBankPayment = ({ isOpen, onClose, onSaveSuccess, editData }) => {
                                 }));
                             }}
                             className={`w-full px-4 py-2.5 pr-10 border rounded-lg text-sm text-gray-900 appearance-none focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white ${errors.cashId
-                                ? "border-red-400"
-                                : "border-gray-300"
+                              ? "border-red-400"
+                              : "border-gray-300"
                               }`}
                           >
                             <option value="">Select Cash Account</option>
@@ -718,8 +731,8 @@ const CreateBankPayment = ({ isOpen, onClose, onSaveSuccess, editData }) => {
                                   }));
                               }}
                               className={`w-full px-4 py-2.5 pr-10 border rounded-lg text-sm text-gray-900 appearance-none focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white ${errors.depositTo
-                                  ? "border-red-400"
-                                  : "border-gray-300"
+                                ? "border-red-400"
+                                : "border-gray-300"
                                 }`}
                             >
                               <option value="">Select Bank</option>
@@ -787,8 +800,8 @@ const CreateBankPayment = ({ isOpen, onClose, onSaveSuccess, editData }) => {
                         }}
                         placeholder="Sum of event pay amounts"
                         className={`w-full px-4 py-2.5 border rounded-lg text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent ${errors.totalPayAmount
-                            ? "border-red-400"
-                            : "border-gray-300"
+                          ? "border-red-400"
+                          : "border-gray-300"
                           }`}
                       />
                       <ErrorMsg field="totalPayAmount" />
@@ -833,7 +846,7 @@ const CreateBankPayment = ({ isOpen, onClose, onSaveSuccess, editData }) => {
                   )}
 
                   {/* Event Rows — hidden when account type is Purchase or isOpb */}
-                  {!isOpb && !isPurchase && (
+                  {!isOpb && !isPurchase && !noEvents && (
                     <div className="mb-4">
                       <div className="grid grid-cols-[2fr_1fr_1fr] gap-3 mb-2 px-1">
                         <span className="text-xs font-semibold text-gray-600 uppercase tracking-wide">
