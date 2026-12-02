@@ -16,11 +16,11 @@ const getLangConfig = () => {
     const auth = JSON.parse(localStorage.getItem("auth-storage"));
     const lang = auth?.state?.user?.lang || "Gujarati";
     const langMap = {
-      Gujarati:  { label: "Name (ગુજરાતી)", placeholder: "Name (ગુજરાતી)", apiKey: "gujarati" },
-      Tamil:     { label: "Name (தமிழ்)",   placeholder: "Name (தமிழ்)",   apiKey: "ta"       },
-      Telugu:    { label: "Name (తెలుగు)",  placeholder: "Name (తెలుగు)",  apiKey: "te"       },
-      Malayalam: { label: "Name (മലയാളം)",  placeholder: "Name (മലയാളം)",  apiKey: "ml"       },
-      Marathi:   { label: "Name (मराठी)",   placeholder: "Name (मराठी)",   apiKey: "mr"       },
+      Gujarati: { label: "Name (ગુજરાતી)", placeholder: "Name (ગુજરાતી)", apiKey: "gujarati" },
+      Tamil: { label: "Name (தமிழ்)", placeholder: "Name (தமிழ்)", apiKey: "ta" },
+      Telugu: { label: "Name (తెలుగు)", placeholder: "Name (తెలుగు)", apiKey: "te" },
+      Malayalam: { label: "Name (മലയാളം)", placeholder: "Name (മലയാളം)", apiKey: "ml" },
+      Marathi: { label: "Name (मराठी)", placeholder: "Name (मराठी)", apiKey: "mr" },
     };
     return langMap[lang] || langMap["Gujarati"];
   } catch {
@@ -38,7 +38,7 @@ const AddContactCategory = ({
 }) => {
   if (!isOpen) return null;
 
-  const langConfig = getLangConfig(); 
+  const langConfig = getLangConfig();
 
   const initialFormState = {
     nameEnglish: "",
@@ -152,12 +152,12 @@ const AddContactCategory = ({
           initialValues={
             contactCategory
               ? {
-                  nameEnglish: contactCategory.contact_name || "",
-                  nameGujarati: contactCategory.nameGujarati || "",
-                  nameHindi: contactCategory.nameHindi || "",
-                  sequence: contactCategory.sequence || "",
-                  contcatTypeId: contactCategory.contcatTypeId || "",
-                }
+                nameEnglish: contactCategory.contact_name || "",
+                nameGujarati: contactCategory.nameGujarati || "",
+                nameHindi: contactCategory.nameHindi || "",
+                sequence: contactCategory.sequence || "",
+                contcatTypeId: contactCategory.contcatTypeId || "",
+              }
               : initialFormState
           }
           validationSchema={validationSchema}
@@ -173,10 +173,10 @@ const AddContactCategory = ({
 
               const timer = setTimeout(() => {
                 Translateapi(values.nameEnglish)
-  .then((res) => {
-    setFieldValue("nameGujarati", res.data[langConfig.apiKey] || "");
-    setFieldValue("nameHindi", res.data.hindi || "");
-  })
+                  .then((res) => {
+                    setFieldValue("nameGujarati", res.data[langConfig.apiKey] || "");
+                    setFieldValue("nameHindi", res.data.hindi || "");
+                  })
                   .catch((err) => console.error("Translation error:", err));
               }, 500);
 
@@ -201,10 +201,10 @@ const AddContactCategory = ({
                     })}
                   />
                   <InputWithFormik
-  label={langConfig.label}
-  name="nameGujarati"
-  placeholder={langConfig.placeholder}
-/>
+                    label={langConfig.label}
+                    name="nameGujarati"
+                    placeholder={langConfig.placeholder}
+                  />
                   <InputWithFormik
                     label={
                       <FormattedMessage

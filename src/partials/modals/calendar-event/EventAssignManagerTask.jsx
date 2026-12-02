@@ -114,9 +114,8 @@ const buildColumns = ({ taskLabel, onEdit, onDelete }) => [
       const type = row.original.type || "PRE";
       return (
         <span
-          className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${
-            TASK_TYPE_BADGE[type] || TASK_TYPE_BADGE.PRE
-          }`}
+          className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${TASK_TYPE_BADGE[type] || TASK_TYPE_BADGE.PRE
+            }`}
         >
           {type}
         </span>
@@ -129,15 +128,14 @@ const buildColumns = ({ taskLabel, onEdit, onDelete }) => [
     accessorKey: "status",
     cell: ({ row }) => (
       <span
-        className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${
-          STATUS_BADGE[row.original.status] || STATUS_BADGE.PENDING
-        }`}
+        className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${STATUS_BADGE[row.original.status] || STATUS_BADGE.PENDING
+          }`}
       >
         {row.original.status}
       </span>
     ),
   },
-    {
+  {
     id: "priority",
     header: "Priority",
     cell: ({ row }) => (
@@ -212,7 +210,7 @@ const buildColumns = ({ taskLabel, onEdit, onDelete }) => [
     cell: ({ row }) => (
       <div className="flex items-center justify-center gap-3">
         <Tooltip title="Edit Task">
-          
+
         </Tooltip>
         <Tooltip title="Delete Task">
           <button
@@ -390,27 +388,27 @@ const EventAssignManagerTask = () => {
         assignedRes?.data?.data ||
         [];
 
-     const rows = (Array.isArray(assignedData) ? assignedData : []).map((item) => ({
-  rowKey: `existing-${item.id}`,
-  id: item.id,
-  managerTaskId: item.managerTaskId,
-  managerId: item.managerId ?? selectedManagerId,
-  status: item.status || "PENDING",
-  type: item.type,
-  priority: item.priority,
-  description: item.description,
-  remarks: item.remarks,
-  latitude: item.latitude,
-  longitude: item.longitude,
-  completedAt: item.completedAt,
-  files: (item.files || []).map((f) => ({
-    fileKey: `existing-file-${f.id}`,
-    id: f.id,
-    file: null,
-    imagePath: f.imagePath,
-    name: f.fileName || f.name || f.fileUrl || f.imagePath || `File #${f.id}`,
-  })),
-}));
+      const rows = (Array.isArray(assignedData) ? assignedData : []).map((item) => ({
+        rowKey: `existing-${item.id}`,
+        id: item.id,
+        managerTaskId: item.managerTaskId,
+        managerId: item.managerId ?? selectedManagerId,
+        status: item.status || "PENDING",
+        type: item.type,
+        priority: item.priority,
+        description: item.description,
+        remarks: item.remarks,
+        latitude: item.latitude,
+        longitude: item.longitude,
+        completedAt: item.completedAt,
+        files: (item.files || []).map((f) => ({
+          fileKey: `existing-file-${f.id}`,
+          id: f.id,
+          file: null,
+          imagePath: f.imagePath,
+          name: f.fileName || f.name || f.fileUrl || f.imagePath || `File #${f.id}`,
+        })),
+      }));
       setTaskRows(rows);
       setDirty(false);
     } catch (err) {
@@ -598,22 +596,40 @@ const EventAssignManagerTask = () => {
         });
       });
 
-      await AssignEventFunctionManagerTask(formData);
+      const res = await AssignEventFunctionManagerTask(formData);
+      const apiMsg = res?.data?.msg || res?.data?.message;
 
-      Swal.fire({
-        title: "Success",
-        text: "Tasks assigned successfully!",
-        icon: "success",
-        timer: 1500,
-        showConfirmButton: false,
-      });
+      if (res?.data?.success === true) {
+        Swal.fire({
+          title: "Success",
+          text: apiMsg || "Saved successfully.",
+          icon: "success",
+          timer: 1500,
+          showConfirmButton: false,
+        });
 
-      // Stay on the page and refresh so the table shows what was saved
-      setDirty(false);
-      await loadAssignedTasks();
+        // Stay on the page and refresh so the table shows what was saved
+        setDirty(false);
+        await loadAssignedTasks();
+      } else {
+        // success: false → show the API message, keep the unsaved rows on screen
+        Swal.fire({
+          title: "Error",
+          text: apiMsg || "Failed to save. Please try again.",
+          icon: "error",
+        });
+      }
     } catch (err) {
       console.error("Save error:", err);
-      Swal.fire("Error", "Failed to save. Please try again.", "error");
+      Swal.fire({
+        title: "Error",
+        text:
+          err?.response?.data?.msg ||
+          err?.response?.data?.message ||
+          err?.message ||
+          "Failed to save. Please try again.",
+        icon: "error",
+      });
     } finally {
       setIsSaving(false);
     }

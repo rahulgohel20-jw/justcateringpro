@@ -80,7 +80,7 @@ const AddContactCategory = ({
   const handleSubmit = async (values, { setSubmitting, resetForm }) => {
     try {
       if (!Id) {
-        alert("User data not found");
+        Swal.fire("Error", "User data not found", "error");
         return;
       }
 
@@ -94,23 +94,40 @@ const AddContactCategory = ({
         contcatTypeId: matchedType?.id ?? values.contcatTypeId,
       };
 
-      if (contactCategory) {
-        await EditContactCategory(contactCategory.contactid, payload);
-        Swal.fire(
-          "Updated!",
-          "Contact category updated successfully.",
-          "success",
-        );
-      } else {
-        await Addcontactcategory(payload);
-        Swal.fire("Saved!", "Contact category added successfully.", "success");
-      }
+      const res = contactCategory
+        ? await EditContactCategory(contactCategory.contactid, payload)
+        : await Addcontactcategory(payload);
 
-      refreshData();
-      onClose();
-      resetForm();
+      const apiMsg = res?.data?.msg || res?.data?.message;
+
+      if (res?.data?.success === true) {
+        Swal.fire({
+          icon: "success",
+          title: contactCategory ? "Updated!" : "Saved!",
+          text: apiMsg || "Saved successfully.",
+        });
+        refreshData();
+        onClose();
+        resetForm();
+      } else {
+        // e.g. "Contact Category with the name 'party customer ' already exists."
+        Swal.fire({
+          icon: "error",
+          title: "Error",
+          text: apiMsg || "Something went wrong.",
+        });
+      }
     } catch (error) {
       console.error("Error saving category:", error);
+      Swal.fire({
+        icon: "error",
+        title: "Error",
+        text:
+          error?.response?.data?.msg ||
+          error?.response?.data?.message ||
+          error?.message ||
+          "Something went wrong.",
+      });
     } finally {
       setSubmitting(false);
     }
@@ -133,7 +150,7 @@ const AddContactCategory = ({
             ) : (
               <FormattedMessage
                 id="USER.MASTER.NEW_CONTACT_CATEGORY"
-                defaultMessage="Create New Category"
+                defaultMessage="Createss New Category"
               />
             )}
           </h2>
@@ -150,15 +167,15 @@ const AddContactCategory = ({
           initialValues={
             contactCategory
               ? {
-                  nameEnglish: contactCategory.contact_name || "",
-                  nameGujarati: contactCategory.nameGujarati || "",
-                  nameHindi: contactCategory.nameHindi || "",
-                  sequence:
-                    contactCategory.sequence === "-"
-                      ? ""
-                      : contactCategory.sequence || "",
-                  contcatTypeId: contactCategory.contcatTypeId || "",
-                }
+                nameEnglish: contactCategory.contact_name || "",
+                nameGujarati: contactCategory.nameGujarati || "",
+                nameHindi: contactCategory.nameHindi || "",
+                sequence:
+                  contactCategory.sequence === "-"
+                    ? ""
+                    : contactCategory.sequence || "",
+                contcatTypeId: contactCategory.contcatTypeId || "",
+              }
               : initialFormState
           }
           validationSchema={validationSchema}

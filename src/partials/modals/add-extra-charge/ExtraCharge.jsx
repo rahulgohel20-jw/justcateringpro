@@ -1,7 +1,9 @@
 import { useState, useEffect, useRef, useMemo } from "react";
 import { X, Trash2, Plus, FileText, ChevronDown, Save, Pencil, Check, Languages, Loader2 } from "lucide-react";
-import { AddExtraCharges, GetExtraCharges, DeleteExtraChargeRow,
-  DeleteExtraChargeHeading, AddLogs, GetEventMasterById, Translateapi } from "@/services/apiServices";
+import {
+  AddExtraCharges, GetExtraCharges, DeleteExtraChargeRow,
+  DeleteExtraChargeHeading, AddLogs, GetEventMasterById, Translateapi
+} from "@/services/apiServices";
 import Swal from "sweetalert2";
 import { TimePicker } from "antd";
 import dayjs from "dayjs";
@@ -182,7 +184,7 @@ const ExtraCharge = ({
   // 1. STATE + REFS — declared up front so nothing below hits a TDZ error.
   // ────────────────────────────────────────────────────────────────────────
   const userId = localStorage.getItem("userId");
-
+  const [isSaving, setIsSaving] = useState(false);
   const [apiGrandTotal, setApiGrandTotal] = useState(0);
   const [selectedFunctionDateTime, setSelectedFunctionDateTime] = useState({
     date: "",
@@ -193,7 +195,7 @@ const ExtraCharge = ({
   const [selectedFunctionId, setSelectedFunctionId] = useState(selectedFunction || -1);
   const [headings, setHeadings] = useState([]);
   const [isLocalLoading, setIsLocalLoading] = useState(false);
-const [isSetupOpen, setIsSetupOpen] = useState(false);
+  const [isSetupOpen, setIsSetupOpen] = useState(false);
   const initialHeadingsRef = useRef([]);
 
   // Heading rename state
@@ -758,21 +760,21 @@ const [isSetupOpen, setIsSetupOpen] = useState(false);
       prev.map((h) =>
         h.id === hId
           ? {
-              ...h,
-              rows: [
-                ...h.rows,
-                {
-                  id: Date.now(),
-                  _isNew: true,
-                  date: selectedFunctionDateTime.date,
-                  startTime: selectedFunctionDateTime.startTime,
-                  endTime: selectedFunctionDateTime.endTime,
-                  session: getFunctionShiftName(selectedFunctionId),
-                  person: "",
-                  rate: 0,
-                },
-              ],
-            }
+            ...h,
+            rows: [
+              ...h.rows,
+              {
+                id: Date.now(),
+                _isNew: true,
+                date: selectedFunctionDateTime.date,
+                startTime: selectedFunctionDateTime.startTime,
+                endTime: selectedFunctionDateTime.endTime,
+                session: getFunctionShiftName(selectedFunctionId),
+                person: "",
+                rate: 0,
+              },
+            ],
+          }
           : h
       )
     );
@@ -845,12 +847,12 @@ const [isSetupOpen, setIsSetupOpen] = useState(false);
       prev.map((h) =>
         h.id === hId
           ? {
-              ...h,
-              subHeadingName: text,
-              // Gate on translation status, not panel visibility.
-              subHeadingNameHindi: subHeadingTranslated ? subHeadingHindiDraft : "",
-              subHeadingNameGujarati: subHeadingTranslated ? subHeadingGujaratiDraft : "",
-            }
+            ...h,
+            subHeadingName: text,
+            // Gate on translation status, not panel visibility.
+            subHeadingNameHindi: subHeadingTranslated ? subHeadingHindiDraft : "",
+            subHeadingNameGujarati: subHeadingTranslated ? subHeadingGujaratiDraft : "",
+          }
           : h
       )
     );
@@ -890,12 +892,12 @@ const [isSetupOpen, setIsSetupOpen] = useState(false);
       prev.map((h) =>
         h.id === hId
           ? {
-              ...h,
-              subHeadingName: text,
-              // Gate on translation status, not panel visibility.
-              subHeadingNameHindi: editSubHeadingTranslated ? editSubHeadingHindiDraft : "",
-              subHeadingNameGujarati: editSubHeadingTranslated ? editSubHeadingGujaratiDraft : "",
-            }
+            ...h,
+            subHeadingName: text,
+            // Gate on translation status, not panel visibility.
+            subHeadingNameHindi: editSubHeadingTranslated ? editSubHeadingHindiDraft : "",
+            subHeadingNameGujarati: editSubHeadingTranslated ? editSubHeadingGujaratiDraft : "",
+          }
           : h
       )
     );
@@ -1061,13 +1063,39 @@ const [isSetupOpen, setIsSetupOpen] = useState(false);
         });
         return;
       }
+      // Commit a heading that is still being renamed, and translate it if needed
+      let workingHeadings = headings;
+      if (renamingHeadingId !== null) {
+        if (!getPlainTextFromHtml(renameDraft)) {
+          Swal.fire({ icon: "warning", title: "Incomplete Entry", text: "Heading name cannot be empty." });
+          return;
+        }
 
+        let hindi = renameHindiDraft;
+        let gujarati = renameGujaratiDraft;
+
+        if (!renameTranslated) {
+          setIsSaving(true);
+          const result = await translateHeadingText(renameDraft);
+          setIsSaving(false);
+          if (!result) return; // translateHeadingText already shows the error popup
+          hindi = result.hindi;
+          gujarati = result.gujarati;
+        }
+
+        workingHeadings = headings.map((h) =>
+          h.id === renamingHeadingId
+            ? { ...h, name: renameDraft, headingNameHindi: hindi, headingNameGujarati: gujarati }
+            : h
+        );
+      }
       const payload = {
+
         eventFunctionId: selectedFunctionId ? parseInt(selectedFunctionId) : -1,
         eventId: parseInt(eventId) || 0,
         userId: parseInt(userId) || 0,
         grandTotal: grandTotal,
-        headings: headings.map((h) => ({
+        headings: workingHeadings.map((h) => ({
           id: h._isNew ? 0 : h.id || 0,
           headingName: cleanHtmlForBackend(h.name),
           headingNameHindi: cleanHtmlForBackend(h.headingNameHindi) || "",
@@ -1093,22 +1121,21 @@ const [isSetupOpen, setIsSetupOpen] = useState(false);
 
       // ── Non-blocking activity log ──
       try {
-        const changeSummary = buildExtraChargeChangeSummary(initialHeadingsRef.current, headings);
+        const changeSummary = buildExtraChargeChangeSummary(initialHeadingsRef.current, workingHeadings);
 
         const functionName =
           selectedFunctionId == -1
             ? "All Function"
             : eventFunctions.find((f) => String(f.id) === String(selectedFunctionId))?.name ||
-              eventFunctions.find((f) => String(f.id) === String(selectedFunctionId))?.function
-                ?.nameEnglish ||
-              "-";
+            eventFunctions.find((f) => String(f.id) === String(selectedFunctionId))?.function
+              ?.nameEnglish ||
+            "-";
 
         await AddLogs({
           id: 0,
           eventId: parseInt(eventId) || 0,
-          description: `Extra Charges saved | Function: ${functionName} | Saved By: ${
-            userEmail || "Unknown User"
-          } | Grand Total: ₹${grandTotal.toFixed(2)} | Changes: ${changeSummary}`,
+          description: `Extra Charges saved | Function: ${functionName} | Saved By: ${userEmail || "Unknown User"
+            } | Grand Total: ₹${grandTotal.toFixed(2)} | Changes: ${changeSummary}`,
           eventType: "Extra Charges Save",
           user: userEmail,
         });
@@ -1127,6 +1154,7 @@ const [isSetupOpen, setIsSetupOpen] = useState(false);
         showConfirmButton: false,
       });
       onClose();
+      cancelRenameHeading();
     } catch (error) {
       console.error("Error saving extra charges:", error);
       Swal.fire({
@@ -1198,13 +1226,13 @@ const [isSetupOpen, setIsSetupOpen] = useState(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [newHeadingDraft]);
 
-  useEffect(() => {
-    const text = getPlainTextFromHtml(renameDraft);
-    if (!text || renameTranslated) return;
-    const timer = setTimeout(handleTranslateRename, TRANSLATE_DEBOUNCE_MS);
-    return () => clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [renameDraft]);
+  // useEffect(() => {
+  //   const text = getPlainTextFromHtml(renameDraft);
+  //   if (!text || renameTranslated) return;
+  //   const timer = setTimeout(handleTranslateRename, TRANSLATE_DEBOUNCE_MS);
+  //   return () => clearTimeout(timer);
+  //   // eslint-disable-next-line react-hooks/exhaustive-deps
+  // }, [renameDraft]);
 
   useEffect(() => {
     const text = subHeadingDraft.trim();
@@ -1258,980 +1286,952 @@ const [isSetupOpen, setIsSetupOpen] = useState(false);
           text-decoration: underline !important;
         }
       `}</style>
-    <div className="fixed inset-0 z-20 flex items-center justify-center">
-      {/* Backdrop */}
-      <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={onClose} />
+      <div className="fixed inset-0 z-20 flex items-center justify-center">
+        {/* Backdrop */}
+        <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={onClose} />
 
-      {/* Modal */}
-      <div
-        className="relative bg-white rounded-2xl shadow-2xl w-full max-w-5xl mx-4 flex flex-col"
-        style={{ maxHeight: "90vh" }}
-      >
-        {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
-          <h2 className="text-xl font-bold text-gray-900 tracking-tight"><FormattedMessage id="USER.EXTRA_CHARGES.MODAL_TITLE" defaultMessage="Extra Charges" /></h2>
-          <button
-            onClick={onClose}
-            className="w-8 h-8 flex items-center justify-center rounded-full hover:bg-gray-100 transition-colors text-gray-400 hover:text-gray-600"
-          >
-            <X size={18} />
-          </button>
-        </div>
-
-        {/* Body */}
-        <div className="overflow-y-auto flex-1 px-6 pb-4">
-
-          {/* Function selector — sticky */}
-          <div className="sticky top-0 z-20 bg-white border-b border-gray-100 py-3">
-            <label className="text-xs font-semibold text-gray-500 uppercase tracking-widest mb-1.5 block">
-               <FormattedMessage id="USER.EXTRA_CHARGES.SELECT_FUNCTION_LABEL" defaultMessage="Select Function" />
-            </label>
-            <div className="flex items-center gap-3 flex-wrap">
-              <div className="relative w-64">
-                <select
-  className="w-full appearance-none border border-gray-200 rounded-lg px-3 py-2 pr-8 text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-primary bg-white"
-  value={selectedFunctionId}
-  onChange={(e) => handleFunctionChange(e.target.value)}
-  disabled={eventFunctions.length === 0}
->
-  <option value={-1}>
-    {intl.formatMessage({ id: "USER.EXTRA_CHARGES.ALL_FUNCTION", defaultMessage: "All Function" })}
-  </option>
-  {eventFunctions.map((f) => (
-    <option key={f.id} value={f.id}>
-      {f.name || f.function?.nameEnglish}
-    </option>
-  ))}
-</select>
-                <ChevronDown
-                  size={14}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
-                />
-              </div>
-
-              <button
-                onClick={() => setShowNewHeadingRow(true)}
-                className="ml-auto flex items-center gap-1.5 px-4 py-2 border border-primary text-primary text-sm rounded-lg hover:bg-blue-50 transition-colors font-medium"
-              >
-                <Plus size={15} />
-                <FormattedMessage id="USER.EXTRA_CHARGES.ADD_HEADING_BTN" defaultMessage="Add Heading" />
-              </button>
-            </div>
+        {/* Modal */}
+        <div
+          className="relative bg-white rounded-2xl shadow-2xl w-full max-w-5xl mx-4 flex flex-col"
+          style={{ maxHeight: "90vh" }}
+        >
+          {/* Header */}
+          <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
+            <h2 className="text-xl font-bold text-gray-900 tracking-tight"><FormattedMessage id="USER.EXTRA_CHARGES.MODAL_TITLE" defaultMessage="Extra Charges" /></h2>
+            <button
+              onClick={onClose}
+              className="w-8 h-8 flex items-center justify-center rounded-full hover:bg-gray-100 transition-colors text-gray-400 hover:text-gray-600"
+            >
+              <X size={18} />
+            </button>
           </div>
 
-          {/* Loading spinner */}
-          {(extraChargesLoading || isLocalLoading) && (
-            <div className="flex items-center justify-center py-12">
-              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
-              <span className="ml-3 text-sm text-gray-500"><FormattedMessage id="USER.EXTRA_CHARGES.LOADING_CHARGES" defaultMessage="Loading charges..." /></span>
-            </div>
-          )}
+          {/* Body */}
+          <div className="overflow-y-auto flex-1 px-6 pb-4">
 
-          {/* Headings */}
-          {!extraChargesLoading && !isLocalLoading && (
-            <div className="space-y-5 mt-4">
-              {headings.map((heading) => (
-                <div
-                  key={heading.id}
-                  className="border border-gray-200 rounded-xl overflow-hidden"
+            {/* Function selector — sticky */}
+            <div className="sticky top-0 z-20 bg-white border-b border-gray-100 py-3">
+              <label className="text-xs font-semibold text-gray-500 uppercase tracking-widest mb-1.5 block">
+                <FormattedMessage id="USER.EXTRA_CHARGES.SELECT_FUNCTION_LABEL" defaultMessage="Select Function" />
+              </label>
+              <div className="flex items-center gap-3 flex-wrap">
+                <div className="relative w-64">
+                  <select
+                    className="w-full appearance-none border border-gray-200 rounded-lg px-3 py-2 pr-8 text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-primary bg-white"
+                    value={selectedFunctionId}
+                    onChange={(e) => handleFunctionChange(e.target.value)}
+                    disabled={eventFunctions.length === 0}
+                  >
+                    <option value={-1}>
+                      {intl.formatMessage({ id: "USER.EXTRA_CHARGES.ALL_FUNCTION", defaultMessage: "All Function" })}
+                    </option>
+                    {eventFunctions.map((f) => (
+                      <option key={f.id} value={f.id}>
+                        {f.name || f.function?.nameEnglish}
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown
+                    size={14}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
+                  />
+                </div>
+
+                <button
+                  onClick={() => setShowNewHeadingRow(true)}
+                  className="ml-auto flex items-center gap-1.5 px-4 py-2 border border-primary text-primary text-sm rounded-lg hover:bg-blue-50 transition-colors font-medium"
                 >
-                  {/* Heading title bar */}
-                  <div className="flex items-center justify-between px-4 py-2.5 bg-gray-50 border-b border-gray-200">
-                    <div className="flex items-center gap-2">
-                      <FileText size={14} className="text-gray-500 flex-shrink-0" />
-                      {renamingHeadingId === heading.id ? (
-                        <>
-                          <div
-                            ref={(el) => {
-                              renameInputRef.current = el;
-                              if (el && renamingHeadingId === heading.id) {
-                                if (el.innerHTML !== renameDraft) {
-                                  const selection = window.getSelection();
-                                  const range = selection.rangeCount > 0 ? selection.getRangeAt(0) : null;
-                                  const cursorOffset = range ? range.startOffset : 0;
-                                  const focusNode = range ? range.startContainer : null;
+                  <Plus size={15} />
+                  <FormattedMessage id="USER.EXTRA_CHARGES.ADD_HEADING_BTN" defaultMessage="Add Heading" />
+                </button>
+              </div>
+            </div>
 
-                                  el.innerHTML = renameDraft;
+            {/* Loading spinner */}
+            {(extraChargesLoading || isLocalLoading) && (
+              <div className="flex items-center justify-center py-12">
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
+                <span className="ml-3 text-sm text-gray-500"><FormattedMessage id="USER.EXTRA_CHARGES.LOADING_CHARGES" defaultMessage="Loading charges..." /></span>
+              </div>
+            )}
 
-                                  if (focusNode && el.contains(focusNode)) {
-                                    try {
-                                      const newRange = document.createRange();
-                                      newRange.setStart(focusNode, Math.min(cursorOffset, focusNode.length || 0));
-                                      newRange.collapse(true);
-                                      selection.removeAllRanges();
-                                      selection.addRange(newRange);
-                                    } catch (e) {
-                                      el.focus();
-                                    }
-                                  } else {
-                                    el.focus();
-                                    const range = document.createRange();
-                                    const sel = window.getSelection();
-                                    range.selectNodeContents(el);
-                                    sel.removeAllRanges();
-                                    sel.addRange(range);
-                                  }
-                                }
-                              }
-                            }}
-                            contentEditable
-                            suppressContentEditableWarning
-                            aria-label="Rename heading"
-                            className="heading-editor font-normal text-gray-800 bg-white border border-blue-300 rounded text-sm w-52 px-2 py-1 focus:outline-none focus:ring-2 focus:ring-blue-400"
-                            style={{ minHeight: '28px' }}
-                            onFocus={() => {
-                              setIsRenameFocused(true);
-                              setTimeout(updateRenameBoldState, 20);
-                            }}
-                            onBlur={() => {
-                              setIsRenameFocused(false);
-                              setIsRenameBold(false);
-                              setRenameToast(null);
-                            }}
-                            onKeyUp={updateRenameBoldState}
-                            onMouseUp={updateRenameBoldState}
-                            onInput={(e) => {
-                              const selection = window.getSelection();
-                              if (selection.rangeCount > 0) {
-                                const range = selection.getRangeAt(0);
-                                const cursorOffset = range.startOffset;
-                                const focusNode = range.startContainer;
-
-                                setRenameDraft(e.currentTarget.innerHTML);
-
-                                requestAnimationFrame(() => {
-                                  try {
-                                    if (focusNode && e.currentTarget.contains(focusNode)) {
-                                      const newRange = document.createRange();
-                                      newRange.setStart(focusNode, Math.min(cursorOffset, focusNode.length || 0));
-                                      newRange.collapse(true);
-                                      selection.removeAllRanges();
-                                      selection.addRange(newRange);
-                                    }
-                                  } catch (err) {
-                                    // Silently fail if cursor restoration doesn't work
-                                  }
-                                });
-                              } else {
-                                setRenameDraft(e.currentTarget.innerHTML);
-                              }
-                              updateRenameBoldState();
-                              setRenameTranslated(false);
-                            }}
-                            onKeyDown={(e) => {
-                              if (e.key === "Enter" && !e.shiftKey) {
-                                e.preventDefault();
-                                confirmRenameHeading();
-                              }
-                              if (e.key === "Escape") {
-                                e.preventDefault();
-                                cancelRenameHeading();
-                              }
-                              if ((e.key === "b" || e.key === "B") && (e.ctrlKey || e.metaKey)) {
-                                e.preventDefault();
-                                try {
-                                  document.execCommand("bold", false, null);
-                                } catch (err) {
-                                  console.error("Bold command failed:", err);
-                                }
-                                const active = updateRenameBoldState();
-                                showRenameToast(active ? "Bold Active" : "Bold Inactive", active ? "active" : "inactive");
-                              }
-                              if ((e.key === "i" || e.key === "I") && (e.ctrlKey || e.metaKey)) {
-                                e.preventDefault();
-                                try {
-                                  document.execCommand("italic", false, null);
-                                } catch (err) {
-                                  console.error("Italic command failed:", err);
-                                }
-                              }
-                              if ((e.key === "u" || e.key === "U") && (e.ctrlKey || e.metaKey)) {
-                                e.preventDefault();
-                                try {
-                                  document.execCommand("underline", false, null);
-                                } catch (err) {
-                                  console.error("Underline command failed:", err);
-                                }
-                              }
-                            }}
-                          />
-
-                          {renameToast && (
-                            <div
-                              className={`flex items-center gap-1.5 px-2 py-0.5 rounded-md text-xs font-semibold shadow-xs pointer-events-none select-none transition-all duration-200 shrink-0 ${
-                                renameToast.type === "active"
-                                  ? "bg-primary/10 text-primary border border-primary/30"
-                                  : "bg-gray-100 text-gray-500 border border-gray-300"
-                              }`}
-                            >
-                              <span className={`font-black text-xs ${renameToast.type === "active" ? "text-primary" : "text-gray-400 line-through"}`}>
-                                B
-                              </span>
-                              <span>{renameToast.message}</span>
-                            </div>
-                          )}
-
-                          {!renameToast && isRenameBold && isRenameFocused && (
-                            <button
-                              type="button"
-                              onMouseDown={toggleRenameBold}
-                              title="Bold is active. Click or press Ctrl+B to turn off."
-                              className="flex items-center gap-1.5 px-2 py-0.5 rounded-md text-xs font-semibold shrink-0 bg-primary/10 text-primary border border-primary/30 cursor-pointer select-none hover:bg-primary/20 transition-all"
-                            >
-                              <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
-                              <span className="font-black text-xs">B</span>
-                              <span>Bold Active</span>
-                            </button>
-                          )}
-
-                          <button
-                            type="button"
-                            onClick={toggleRenameRegional}
-                            className={`w-6 h-6 flex items-center justify-center rounded transition-colors shrink-0 ${
-                              renameShowRegional
-                                ? "bg-primary/10 text-primary"
-                                : "text-gray-400 hover:text-primary hover:bg-blue-50"
-                            }`}
-                            title="Show Hindi/Gujarati fields"
-                          >
-                            <Languages size={13} />
-                          </button>
-
-                          <button
-                            onClick={confirmRenameHeading}
-                            disabled={
-                              !renameDraft.trim() ||
-                              isTranslatingRename ||
-                              (renameShowRegional && !renameTranslated)
-                            }
-                            className="w-6 h-6 flex items-center justify-center text-primary hover:bg-blue-50 rounded disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-                            title={isTranslatingRename ? "Translating..." : "Confirm rename"}
-                          >
-                            {isTranslatingRename ? (
-                              <Loader2 size={14} className="animate-spin" />
-                            ) : (
-                              <Check size={14} />
-                            )}
-                          </button>
-                          <button
-                            onClick={cancelRenameHeading}
-                            className="w-6 h-6 flex items-center justify-center text-gray-400 hover:text-gray-600 hover:bg-gray-200 rounded transition-colors"
-                            title="Cancel rename"
-                          >
-                            <X size={14} />
-                          </button>
-                        </>
-                      ) : (
-                      <>
-                        <span
-                          className="heading-display font-normal text-gray-800 text-sm"
-                          dangerouslySetInnerHTML={{ __html: heading.name }}
-                        />
-                        <button
-                          onClick={() => startRenameHeading(heading)}
-                          className="w-6 h-6 flex items-center justify-center text-gray-400 hover:text-primary hover:bg-blue-50 rounded transition-colors"
-                          title="Rename heading"
-                        >
-                          <Pencil size={13} />
-                        </button>
-                      </>
-                    )}
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <button
-                        onClick={() => openSubHeadingInput(heading.id)}
-                        className="flex items-center gap-1 text-xs text-primary border border-primary px-2.5 py-1 rounded-lg hover:bg-blue-50 transition-colors font-medium"
-                        title="Add Remarks"
-                      >
-                        <Plus size={13} />
-                        <FormattedMessage id="USER.EXTRA_CHARGES.ADD_SUB_HEADING_BTN" defaultMessage="Add Remarks" />
-                      </button>
-                    <button
-                      onClick={() => {
-  Swal.fire({
-    title: intl.formatMessage({
-      id: "USER.EXTRA_CHARGES.DELETE_HEADING_TITLE",
-      defaultMessage: "Delete heading?",
-    }),
-    text: intl.formatMessage({
-      id: "USER.EXTRA_CHARGES.DELETE_HEADING_TEXT",
-      defaultMessage: "This will remove all rows inside it.",
-    }),
-    icon: "warning",
-    showCancelButton: true,
-    confirmButtonText: intl.formatMessage({
-      id: "USER.EXTRA_CHARGES.DELETE_HEADING_CONFIRM_BTN",
-      defaultMessage: "Yes, delete",
-    }),
-  }).then((result) => {
-    if (result.isConfirmed) {
-      deleteHeading(heading.id);
-    }
-  });
-}}
-                      className="w-7 h-7 flex items-center justify-center text-red-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
-                      title="Delete heading"
-                    >
-                      <Trash2 size={14} />
-                    </button>
-                    </div>
-                  </div>
-
-                  {/* Rename mode: Hindi / Gujarati regional fields */}
-                  {renamingHeadingId === heading.id && renameShowRegional && (
-                    <div className="px-4 py-2.5 bg-blue-50/50 border-b border-gray-200">
-                      <RegionalLanguageFields
-                        hindiValue={renameHindiDraft}
-                        gujaratiValue={renameGujaratiDraft}
-                        onHindiChange={(v) => {
-                          setRenameHindiDraft(v);
-                          setRenameTranslated(false);
-                        }}
-                        onGujaratiChange={(v) => {
-                          setRenameGujaratiDraft(v);
-                          setRenameTranslated(false);
-                        }}
-                        onTranslate={handleTranslateRename}
-                        isTranslating={isTranslatingRename}
-                        isTranslated={renameTranslated}
-                      />
-                    </div>
-                  )}
-
-                  {/* Display mode: show stored Hindi / Gujarati heading names, if any */}
-                  {renamingHeadingId !== heading.id &&
-                    (heading.headingNameHindi || heading.headingNameGujarati) && (
-                      <div className="flex gap-4 px-4 py-1.5 bg-gray-50/60 border-b border-gray-100 text-xs text-gray-600">
-                        {heading.headingNameHindi && <span>Hindi: {heading.headingNameHindi}</span>}
-                        {heading.headingNameGujarati && <span>Gujarati: {heading.headingNameGujarati}</span>}
-                      </div>
-                    )}
-
-                  {/* Sub-heading: inline add input */}
-                  {showSubHeadingInputFor === heading.id && (
-                    <div className="px-4 py-2.5 bg-indigo-50 border-b border-indigo-100">
+            {/* Headings */}
+            {!extraChargesLoading && !isLocalLoading && (
+              <div className="space-y-5 mt-4">
+                {headings.map((heading) => (
+                  <div
+                    key={heading.id}
+                    className="border border-gray-200 rounded-xl overflow-hidden"
+                  >
+                    {/* Heading title bar */}
+                    <div className="flex items-center justify-between px-4 py-2.5 bg-gray-50 border-b border-gray-200">
                       <div className="flex items-center gap-2">
-                        <span className="text-xs text-indigo-400 font-semibold shrink-0">Remarks:</span>
-                        <input
-                          type="text"
-                          autoFocus
-                          className="flex-1 text-xs border border-indigo-300 rounded-md px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-indigo-400 bg-white"
-                          placeholder="Enter remark name..."
-                          value={subHeadingDraft}
-                          onChange={(e) => {
-                            setSubHeadingDraft(e.target.value);
-                            setSubHeadingTranslated(false);
-                          }}
-                          onKeyDown={(e) => {
-                            if (e.key === "Enter") { e.preventDefault(); confirmAddSubHeading(heading.id); }
-                            if (e.key === "Escape") cancelAddSubHeading();
-                          }}
-                        />
-                        <button
-                          type="button"
-                          onClick={toggleSubHeadingRegional}
-                          className={`w-7 h-7 flex items-center justify-center rounded-lg transition-colors shrink-0 ${
-                            subHeadingShowRegional
-                              ? "bg-indigo-100 text-indigo-600"
-                              : "text-gray-400 hover:text-indigo-600 hover:bg-indigo-100"
-                          }`}
-                          title="Show Hindi/Gujarati fields"
-                        >
-                          <Languages size={14} />
-                        </button>
-                        <button
-                          onClick={() => confirmAddSubHeading(heading.id)}
-                          disabled={
-                            !subHeadingDraft.trim() ||
-                            isTranslatingSubHeading ||
-                            (subHeadingShowRegional && !subHeadingTranslated)
-                          }
-                          className="flex items-center gap-1 px-3 py-1.5 bg-indigo-600 text-white text-xs font-semibold rounded-lg hover:bg-indigo-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-                        >
-                          {isTranslatingSubHeading ? (
-                            <Loader2 size={13} className="animate-spin" />
-                          ) : (
-                            <Check size={13} />
-                          )}
-                          {isTranslatingSubHeading ? "Translating..." : "Add"}
-                        </button>
-                        <button
-                          onClick={cancelAddSubHeading}
-                          className="w-7 h-7 flex items-center justify-center text-gray-400 hover:text-gray-600 hover:bg-gray-200 rounded-lg transition-colors"
-                        >
-                          <X size={14} />
-                        </button>
-                      </div>
-                      {subHeadingShowRegional && (
-                        <RegionalLanguageFields
-                          hindiValue={subHeadingHindiDraft}
-                          gujaratiValue={subHeadingGujaratiDraft}
-                          onHindiChange={(v) => {
-                            setSubHeadingHindiDraft(v);
-                            setSubHeadingTranslated(false);
-                          }}
-                          onGujaratiChange={(v) => {
-                            setSubHeadingGujaratiDraft(v);
-                            setSubHeadingTranslated(false);
-                          }}
-                          onTranslate={handleTranslateSubHeading}
-                          isTranslating={isTranslatingSubHeading}
-                          isTranslated={subHeadingTranslated}
-                        />
-                      )}
-                    </div>
-                  )}
-
-                  {/* Sub-heading: display / edit / delete */}
-                  {heading.subHeadingName && showSubHeadingInputFor !== heading.id && (
-                    <div className="px-4 py-2 bg-indigo-50 border-b border-indigo-100">
-                      <div className="flex items-center gap-2">
-                        <span className="text-xs text-indigo-400 font-semibold shrink-0">Remarks:</span>
-                        {editingSubHeadingFor === heading.id ? (
+                        <FileText size={14} className="text-gray-500 flex-shrink-0" />
+                        {renamingHeadingId === heading.id ? (
                           <>
-                            <input
-                              type="text"
-                              autoFocus
-                              className="flex-1 text-xs border border-indigo-300 rounded-md px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-indigo-400 bg-white"
-                              value={editSubHeadingDraft}
-                              onChange={(e) => {
-                                setEditSubHeadingDraft(e.target.value);
-                                setEditSubHeadingTranslated(false);
+                            <div
+                              ref={(el) => {
+                                renameInputRef.current = el;
+                                if (el && renamingHeadingId === heading.id) {
+                                  if (el.innerHTML !== renameDraft) {
+                                    const selection = window.getSelection();
+                                    const range = selection.rangeCount > 0 ? selection.getRangeAt(0) : null;
+                                    const cursorOffset = range ? range.startOffset : 0;
+                                    const focusNode = range ? range.startContainer : null;
+
+                                    el.innerHTML = renameDraft;
+
+                                    if (focusNode && el.contains(focusNode)) {
+                                      try {
+                                        const newRange = document.createRange();
+                                        newRange.setStart(focusNode, Math.min(cursorOffset, focusNode.length || 0));
+                                        newRange.collapse(true);
+                                        selection.removeAllRanges();
+                                        selection.addRange(newRange);
+                                      } catch (e) {
+                                        el.focus();
+                                      }
+                                    } else {
+                                      el.focus();
+                                      const range = document.createRange();
+                                      const sel = window.getSelection();
+                                      range.selectNodeContents(el);
+                                      sel.removeAllRanges();
+                                      sel.addRange(range);
+                                    }
+                                  }
+                                }
+                              }}
+                              contentEditable
+                              suppressContentEditableWarning
+                              aria-label="Rename heading"
+                              className="heading-editor font-normal text-gray-800 bg-white border border-blue-300 rounded text-sm w-52 px-2 py-1 focus:outline-none focus:ring-2 focus:ring-blue-400"
+                              style={{ minHeight: '28px' }}
+                              onFocus={() => {
+                                setIsRenameFocused(true);
+                                setTimeout(updateRenameBoldState, 20);
+                              }}
+                              onBlur={() => {
+                                setIsRenameFocused(false);
+                                setIsRenameBold(false);
+                                setRenameToast(null);
+                              }}
+                              onKeyUp={updateRenameBoldState}
+                              onMouseUp={updateRenameBoldState}
+                              onInput={(e) => {
+                                const selection = window.getSelection();
+                                if (selection.rangeCount > 0) {
+                                  const range = selection.getRangeAt(0);
+                                  const cursorOffset = range.startOffset;
+                                  const focusNode = range.startContainer;
+
+                                  setRenameDraft(e.currentTarget.innerHTML);
+
+                                  requestAnimationFrame(() => {
+                                    try {
+                                      if (focusNode && e.currentTarget.contains(focusNode)) {
+                                        const newRange = document.createRange();
+                                        newRange.setStart(focusNode, Math.min(cursorOffset, focusNode.length || 0));
+                                        newRange.collapse(true);
+                                        selection.removeAllRanges();
+                                        selection.addRange(newRange);
+                                      }
+                                    } catch (err) {
+                                      // Silently fail if cursor restoration doesn't work
+                                    }
+                                  });
+                                } else {
+                                  setRenameDraft(e.currentTarget.innerHTML);
+                                }
+                                updateRenameBoldState();
+                                setRenameTranslated(false);
                               }}
                               onKeyDown={(e) => {
-                                if (e.key === "Enter") { e.preventDefault(); confirmEditSubHeading(heading.id); }
-                                if (e.key === "Escape") cancelEditSubHeading();
+                                if (e.key === "Enter" && !e.shiftKey) {
+                                  e.preventDefault();
+                                  confirmRenameHeading();
+                                }
+                                if (e.key === "Escape") {
+                                  e.preventDefault();
+                                  cancelRenameHeading();
+                                }
+                                if ((e.key === "b" || e.key === "B") && (e.ctrlKey || e.metaKey)) {
+                                  e.preventDefault();
+                                  try {
+                                    document.execCommand("bold", false, null);
+                                  } catch (err) {
+                                    console.error("Bold command failed:", err);
+                                  }
+                                  const active = updateRenameBoldState();
+                                  showRenameToast(active ? "Bold Active" : "Bold Inactive", active ? "active" : "inactive");
+                                }
+                                if ((e.key === "i" || e.key === "I") && (e.ctrlKey || e.metaKey)) {
+                                  e.preventDefault();
+                                  try {
+                                    document.execCommand("italic", false, null);
+                                  } catch (err) {
+                                    console.error("Italic command failed:", err);
+                                  }
+                                }
+                                if ((e.key === "u" || e.key === "U") && (e.ctrlKey || e.metaKey)) {
+                                  e.preventDefault();
+                                  try {
+                                    document.execCommand("underline", false, null);
+                                  } catch (err) {
+                                    console.error("Underline command failed:", err);
+                                  }
+                                }
                               }}
                             />
+
+                            {renameToast && (
+                              <div
+                                className={`flex items-center gap-1.5 px-2 py-0.5 rounded-md text-xs font-semibold shadow-xs pointer-events-none select-none transition-all duration-200 shrink-0 ${renameToast.type === "active"
+                                  ? "bg-primary/10 text-primary border border-primary/30"
+                                  : "bg-gray-100 text-gray-500 border border-gray-300"
+                                  }`}
+                              >
+                                <span className={`font-black text-xs ${renameToast.type === "active" ? "text-primary" : "text-gray-400 line-through"}`}>
+                                  B
+                                </span>
+                                <span>{renameToast.message}</span>
+                              </div>
+                            )}
+
+                            {!renameToast && isRenameBold && isRenameFocused && (
+                              <button
+                                type="button"
+                                onMouseDown={toggleRenameBold}
+                                title="Bold is active. Click or press Ctrl+B to turn off."
+                                className="flex items-center gap-1.5 px-2 py-0.5 rounded-md text-xs font-semibold shrink-0 bg-primary/10 text-primary border border-primary/30 cursor-pointer select-none hover:bg-primary/20 transition-all"
+                              >
+                                <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
+                                <span className="font-black text-xs">B</span>
+                                <span>Bold Active</span>
+                              </button>
+                            )}
+
                             <button
                               type="button"
-                              onClick={toggleEditSubHeadingRegional}
-                              className={`w-6 h-6 flex items-center justify-center rounded transition-colors shrink-0 ${
-                                editSubHeadingShowRegional
-                                  ? "bg-indigo-100 text-indigo-600"
-                                  : "text-gray-400 hover:text-indigo-600 hover:bg-indigo-100"
-                              }`}
+                              onClick={toggleRenameRegional}
+                              className={`w-6 h-6 flex items-center justify-center rounded transition-colors shrink-0 ${renameShowRegional
+                                ? "bg-primary/10 text-primary"
+                                : "text-gray-400 hover:text-primary hover:bg-blue-50"
+                                }`}
                               title="Show Hindi/Gujarati fields"
                             >
                               <Languages size={13} />
                             </button>
-                            <button
-                              onClick={() => confirmEditSubHeading(heading.id)}
-                              disabled={
-                                !editSubHeadingDraft.trim() ||
-                                isTranslatingEditSubHeading ||
-                                (editSubHeadingShowRegional && !editSubHeadingTranslated)
-                              }
-                              className="w-6 h-6 flex items-center justify-center text-indigo-600 hover:bg-indigo-100 rounded disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-                              title={isTranslatingEditSubHeading ? "Translating..." : "Confirm"}
-                            >
-                              {isTranslatingEditSubHeading ? (
-                                <Loader2 size={13} className="animate-spin" />
-                              ) : (
-                                <Check size={13} />
-                              )}
-                            </button>
-                            <button
-                              onClick={cancelEditSubHeading}
-                              className="w-6 h-6 flex items-center justify-center text-gray-400 hover:text-gray-600 hover:bg-gray-200 rounded transition-colors"
-                              title="Cancel"
-                            >
-                              <X size={13} />
-                            </button>
+
                           </>
                         ) : (
                           <>
-                            <span className="text-xs text-indigo-700 font-medium flex-1">
-                              {heading.subHeadingName}
-                            </span>
+                            <span
+                              className="heading-display font-normal text-gray-800 text-sm"
+                              dangerouslySetInnerHTML={{ __html: heading.name }}
+                            />
                             <button
-                              onClick={() =>
-                                startEditSubHeading(
-                                  heading.id,
-                                  heading.subHeadingName,
-                                  heading.subHeadingNameHindi,
-                                  heading.subHeadingNameGujarati
-                                )
-                              }
-                              className="w-6 h-6 flex items-center justify-center text-gray-400 hover:text-indigo-600 hover:bg-indigo-100 rounded transition-colors"
-                              title="Edit Remarks"
+                              onClick={() => startRenameHeading(heading)}
+                              className="w-6 h-6 flex items-center justify-center text-gray-400 hover:text-primary hover:bg-blue-50 rounded transition-colors"
+                              title="Rename heading"
                             >
-                              <Pencil size={12} />
-                            </button>
-                            <button
-                              onClick={() => deleteSubHeading(heading.id)}
-                              className="w-6 h-6 flex items-center justify-center text-red-400 hover:text-red-500 hover:bg-red-50 rounded transition-colors"
-                              title="Remove Remarks"
-                            >
-                              <Trash2 size={12} />
+                              <Pencil size={13} />
                             </button>
                           </>
                         )}
                       </div>
+                      <div className="flex items-center gap-2">
+                        <button
+                          onClick={() => openSubHeadingInput(heading.id)}
+                          className="flex items-center gap-1 text-xs text-primary border border-primary px-2.5 py-1 rounded-lg hover:bg-blue-50 transition-colors font-medium"
+                          title="Add Remarks"
+                        >
+                          <Plus size={13} />
+                          <FormattedMessage id="USER.EXTRA_CHARGES.ADD_SUB_HEADING_BTN" defaultMessage="Add Remarks" />
+                        </button>
+                        <button
+                          onClick={() => {
+                            Swal.fire({
+                              title: intl.formatMessage({
+                                id: "USER.EXTRA_CHARGES.DELETE_HEADING_TITLE",
+                                defaultMessage: "Delete heading?",
+                              }),
+                              text: intl.formatMessage({
+                                id: "USER.EXTRA_CHARGES.DELETE_HEADING_TEXT",
+                                defaultMessage: "This will remove all rows inside it.",
+                              }),
+                              icon: "warning",
+                              showCancelButton: true,
+                              confirmButtonText: intl.formatMessage({
+                                id: "USER.EXTRA_CHARGES.DELETE_HEADING_CONFIRM_BTN",
+                                defaultMessage: "Yes, delete",
+                              }),
+                            }).then((result) => {
+                              if (result.isConfirmed) {
+                                deleteHeading(heading.id);
+                              }
+                            });
+                          }}
+                          className="w-7 h-7 flex items-center justify-center text-red-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
+                          title="Delete heading"
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      </div>
+                    </div>
 
-                      {editingSubHeadingFor === heading.id && editSubHeadingShowRegional && (
+                    {/* Rename mode: Hindi / Gujarati regional fields */}
+                    {renamingHeadingId === heading.id && renameShowRegional && (
+                      <div className="px-4 py-2.5 bg-blue-50/50 border-b border-gray-200">
                         <RegionalLanguageFields
-                          hindiValue={editSubHeadingHindiDraft}
-                          gujaratiValue={editSubHeadingGujaratiDraft}
+                          hindiValue={renameHindiDraft}
+                          gujaratiValue={renameGujaratiDraft}
                           onHindiChange={(v) => {
-                            setEditSubHeadingHindiDraft(v);
-                            setEditSubHeadingTranslated(false);
+                            setRenameHindiDraft(v);
+                            setRenameTranslated(false);
                           }}
                           onGujaratiChange={(v) => {
-                            setEditSubHeadingGujaratiDraft(v);
-                            setEditSubHeadingTranslated(false);
+                            setRenameGujaratiDraft(v);
+                            setRenameTranslated(false);
                           }}
-                          onTranslate={handleTranslateEditSubHeading}
-                          isTranslating={isTranslatingEditSubHeading}
-                          isTranslated={editSubHeadingTranslated}
+                          onTranslate={handleTranslateRename}
+                          isTranslating={isTranslatingRename}
+                          isTranslated={renameTranslated}
                         />
-                      )}
-
-                      {editingSubHeadingFor !== heading.id &&
-                        (heading.subHeadingNameHindi || heading.subHeadingNameGujarati) && (
-                          <div className="flex gap-4 mt-1 text-xs text-gray-600">
-                            {heading.subHeadingNameHindi && <span>Hindi: {heading.subHeadingNameHindi}</span>}
-                            {heading.subHeadingNameGujarati && <span>Gujarati: {heading.subHeadingNameGujarati}</span>}
-                          </div>
-                        )}
-                    </div>
-                  )}
-
-                  {/* Table */}
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-sm">
-                      <thead>
-                        <tr className="bg-gray-50 border-b border-gray-200">
-                          <th className="text-xs font-semibold text-gray-500 uppercase tracking-wide text-center px-3 py-2.5 w-36">
-  <FormattedMessage id="USER.EXTRA_CHARGES.TABLE.DATE" defaultMessage="Date" />
-</th>
-<th className="text-xs font-semibold text-gray-500 uppercase tracking-wide text-center px-3 py-2.5 w-36">
-  <FormattedMessage id="USER.EXTRA_CHARGES.TABLE.START_TIME" defaultMessage="Start Time" />
-</th>
-<th className="text-xs font-semibold text-gray-500 uppercase tracking-wide text-center px-3 py-2.5 w-36">
-  <FormattedMessage id="USER.EXTRA_CHARGES.TABLE.END_TIME" defaultMessage="End Time" />
-</th>
-<th className="text-xs font-semibold text-gray-500 uppercase tracking-wide text-center px-3 py-2.5 w-36">
-  <FormattedMessage id="USER.EXTRA_CHARGES.TABLE.SESSION" defaultMessage="Session" />
-</th>
-<th className="text-xs font-semibold text-gray-500 uppercase tracking-wide text-center px-3 py-2.5 w-24">
-  <FormattedMessage id="USER.EXTRA_CHARGES.TABLE.QTY" defaultMessage="Qty" />
-</th>
-<th className="text-xs font-semibold text-gray-500 uppercase tracking-wide text-center px-3 py-2.5 w-28">
-  <FormattedMessage id="USER.EXTRA_CHARGES.TABLE.RATE" defaultMessage="Rate (₹)" />
-</th>
-<th className="text-xs font-semibold text-gray-500 uppercase tracking-wide text-center px-3 py-2.5 w-28">
-  <FormattedMessage id="USER.EXTRA_CHARGES.TABLE.TOTAL" defaultMessage="Total" />
-</th>
-                          <th className="w-10" />
-                        </tr>
-                      </thead>
-
-                      <tbody className="divide-y divide-gray-100">
-                        {heading.rows.length === 0 && (
-                          <tr>
-                            <td colSpan={8} className="text-xs text-gray-400 text-center py-5">
-  <FormattedMessage
-    id="USER.EXTRA_CHARGES.NO_ROWS"
-    defaultMessage='No rows yet. Click "+ Add Row" to begin.'
-  />
-</td>
-                          </tr>
-                        )}
-
-                        {heading.rows.map((row) => (
-                          <tr key={row.id} className="hover:bg-gray-50 transition-colors">
-                            {/* Date */}
-                            <td className="px-3 py-2">
-                              <input
-                                type="date"
-                                className="w-full text-xs border border-gray-200 rounded-md px-2 py-1.5 focus:outline-none focus:ring-1 focus:ring-blue-400 bg-white"
-                                value={
-                                  row.date ? row.date.split("/").reverse().join("-") : ""
-                                }
-                                onChange={(e) => {
-                                  const d = e.target.value;
-                                  updateRow(
-                                    heading.id,
-                                    row.id,
-                                    "date",
-                                    d ? d.split("-").reverse().join("/") : ""
-                                  );
-                                }}
-                              />
-                            </td>
-
-                            {/* Start Time */}
-                            <td className="px-3 py-2">
-                              <TimePicker
-                                use12Hours
-                                format="hh:mm A"
-                                className="w-full text-xs"
-                                value={row.startTime ? dayjs(row.startTime, "hh:mm A") : null}
-                                onChange={(_, timeString) =>
-                                  updateRow(heading.id, row.id, "startTime", timeString)
-                                }
-                                allowClear
-                              />
-                            </td>
-
-                            {/* End Time */}
-                            <td className="px-3 py-2">
-                              <TimePicker
-                                use12Hours
-                                format="hh:mm A"
-                                className="w-full text-xs"
-                                value={row.endTime ? dayjs(row.endTime, "hh:mm A") : null}
-                                onChange={(_, timeString) =>
-                                  updateRow(heading.id, row.id, "endTime", timeString)
-                                }
-                                allowClear
-                              />
-                            </td>
-
-                            {/* Session */}
-                            <td className="px-3 py-2">
-                              <div className="relative">
-                                <select
-                                  className="w-full appearance-none text-xs border border-gray-200 rounded-md px-2 py-1.5 pr-6 focus:outline-none focus:ring-1 focus:ring-blue-400 bg-white"
-                                  value={row.session}
-                                  onChange={(e) =>
-                                    updateRow(heading.id, row.id, "session", e.target.value)
-                                  }
-                                >
-                                  <option value="">
-  {intl.formatMessage({ id: "USER.EXTRA_CHARGES.SESSION_PLACEHOLDER", defaultMessage: "Session" })}
-</option>
-                                  {SESSION_OPTIONS.map((s) => (
-                                    <option key={s} value={s}>
-                                      {s}
-                                    </option>
-                                  ))}
-                                </select>
-                                <ChevronDown
-                                  size={11}
-                                  className="absolute right-1.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
-                                />
-                              </div>
-                            </td>
-
-                            {/* Qty */}
-                            <td className="px-3 py-2">
-                              <input
-                                type="tel"
-                                min={0}
-                                className="w-full text-xs border border-gray-200 rounded-md px-2 py-1.5 focus:outline-none focus:ring-1 focus:ring-blue-400 bg-white text-center"
-                                placeholder="0"
-                                value={row.person}
-                                onChange={(e) =>
-                                  updateRow(heading.id, row.id, "person", e.target.value)
-                                }
-                              />
-                            </td>
-
-                            {/* Rate */}
-                            <td className="px-3 py-2">
-                              <input
-                                type="tel"
-                                min={0}
-                                className="w-full text-xs border border-gray-200 rounded-md px-2 py-1.5 focus:outline-none focus:ring-1 focus:ring-blue-400 bg-white text-center"
-                                placeholder="0"
-                                value={row.rate}
-                                onChange={(e) =>
-                                  updateRow(heading.id, row.id, "rate", e.target.value)
-                                }
-                              />
-                            </td>
-
-                            {/* Total */}
-                            <td className="px-3 py-2 text-center">
-                              <span className="text-xs font-bold text-blue-700">
-                                {formatCurrency(calcTotal(row.rate, row.person))}
-                              </span>
-                            </td>
-
-                            {/* Remove */}
-                            <td className="px-2 py-2 text-center">
-                              <button
-                                onClick={() => {
-  Swal.fire({
-    title: intl.formatMessage({
-      id: "USER.EXTRA_CHARGES.DELETE_ROW_TITLE",
-      defaultMessage: "Delete row?",
-    }),
-    icon: "warning",
-    showCancelButton: true,
-    confirmButtonText: intl.formatMessage({
-      id: "USER.EXTRA_CHARGES.DELETE_ROW_CONFIRM_BTN",
-      defaultMessage: "Yes",
-    }),
-  }).then((result) => {
-    if (result.isConfirmed) {
-      removeRow(heading.id, row.id);
-    }
-  });
-}}
-                                className="w-6 h-6 flex items-center justify-center mx-auto text-gray-400 hover:text-red-400 hover:bg-red-50 rounded transition-colors"
-                              >
-                                <X size={14} />
-                              </button>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-
-                  {/* Footer: Add Row + Heading Total */}
-                  <div className="flex items-center justify-between px-4 py-2.5 bg-white border-t border-gray-100">
-                    <button
-  onClick={() => addRow(heading.id)}
-  className="flex items-center gap-1 text-xs text-primary hover:text-blue-800 font-semibold px-2 py-1 rounded hover:bg-blue-50 transition-colors"
->
-  <Plus size={13} />
-  <FormattedMessage id="USER.EXTRA_CHARGES.ADD_ROW_BTN" defaultMessage="ADD ROW" />
-</button>
-                    <div className="text-sm">
-  <span className="text-gray-500 font-medium">
-    <FormattedMessage id="USER.EXTRA_CHARGES.TOTAL_LABEL" defaultMessage="Total: " />
-  </span>
-  <span className="font-bold text-blue-700">
-    {formatCurrency(getHeadingTotal(heading))}
-  </span>
-</div>
-                  </div>
-                </div>
-              ))}
-
-              {/* New heading inline input */}
-              {showNewHeadingRow && (
-                <div className="border-2 border-blue-300 border-dashed rounded-xl overflow-hidden">
-                  <div className="flex items-center gap-2 px-4 py-3 bg-blue-50">
-                    <FileText size={15} className="text-blue-400 flex-shrink-0" />
-                    <div
-                      ref={(el) => {
-                        newHeadingInputRef.current = el;
-                        if (el && showNewHeadingRow && !newHeadingDraft) {
-                          el.focus();
-                        }
-                      }}
-                      contentEditable
-                      suppressContentEditableWarning
-                      aria-label={intl.formatMessage({
-                        id: "USER.EXTRA_CHARGES.HEADING_NAME_PLACEHOLDER",
-                        defaultMessage: "Enter heading name...",
-                      })}
-                      data-placeholder={intl.formatMessage({
-                        id: "USER.EXTRA_CHARGES.HEADING_NAME_PLACEHOLDER",
-                        defaultMessage: "Enter heading name...",
-                      })}
-                      className="heading-editor flex-1 text-sm font-normal text-gray-800 bg-white border border-blue-300 rounded px-2 py-1 focus:outline-none focus:ring-2 focus:ring-blue-400 empty:before:content-[attr(data-placeholder)] empty:before:text-gray-400"
-                      style={{ minHeight: '32px' }}
-                      onFocus={() => {
-                        setIsNewHeadingFocused(true);
-                        setTimeout(updateNewHeadingBoldState, 20);
-                      }}
-                      onBlur={() => {
-                        setIsNewHeadingFocused(false);
-                        setIsNewHeadingBold(false);
-                        setNewHeadingToast(null);
-                      }}
-                      onKeyUp={updateNewHeadingBoldState}
-                      onMouseUp={updateNewHeadingBoldState}
-                      onInput={(e) => {
-                        const selection = window.getSelection();
-                        if (selection.rangeCount > 0) {
-                          const range = selection.getRangeAt(0);
-                          const cursorOffset = range.startOffset;
-                          const focusNode = range.startContainer;
-
-                          setNewHeadingDraft(e.currentTarget.innerHTML);
-
-                          requestAnimationFrame(() => {
-                            try {
-                              if (focusNode && e.currentTarget.contains(focusNode)) {
-                                const newRange = document.createRange();
-                                newRange.setStart(focusNode, Math.min(cursorOffset, focusNode.length || 0));
-                                newRange.collapse(true);
-                                selection.removeAllRanges();
-                                selection.addRange(newRange);
-                              }
-                            } catch (err) {
-                              // Silently fail
-                            }
-                          });
-                        } else {
-                          setNewHeadingDraft(e.currentTarget.innerHTML);
-                        }
-                        updateNewHeadingBoldState();
-                        setNewHeadingTranslated(false);
-                      }}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter" && !e.shiftKey) {
-                          e.preventDefault();
-                          confirmAddHeading();
-                        }
-                        if (e.key === "Escape") {
-                          e.preventDefault();
-                          cancelAddHeading();
-                        }
-                        if ((e.key === "b" || e.key === "B") && (e.ctrlKey || e.metaKey)) {
-                          e.preventDefault();
-                          try {
-                            document.execCommand("bold", false, null);
-                          } catch (err) {
-                            console.error("Bold command failed:", err);
-                          }
-                          const active = updateNewHeadingBoldState();
-                          showNewHeadingToast(active ? "Bold Active" : "Bold Inactive", active ? "active" : "inactive");
-                        }
-                        if ((e.key === "i" || e.key === "I") && (e.ctrlKey || e.metaKey)) {
-                          e.preventDefault();
-                          try {
-                            document.execCommand("italic", false, null);
-                          } catch (err) {
-                            console.error("Italic command failed:", err);
-                          }
-                        }
-                        if ((e.key === "u" || e.key === "U") && (e.ctrlKey || e.metaKey)) {
-                          e.preventDefault();
-                          try {
-                            document.execCommand("underline", false, null);
-                          } catch (err) {
-                            console.error("Underline command failed:", err);
-                          }
-                        }
-                      }}
-                    />
-
-                    {newHeadingToast && (
-                      <div
-                        className={`flex items-center gap-1.5 px-2 py-1 rounded-md text-xs font-semibold shadow-xs pointer-events-none select-none transition-all duration-200 shrink-0 ${
-                          newHeadingToast.type === "active"
-                            ? "bg-primary/10 text-primary border border-primary/30"
-                            : "bg-gray-100 text-gray-500 border border-gray-300"
-                        }`}
-                      >
-                        <span className={`font-black text-xs ${newHeadingToast.type === "active" ? "text-primary" : "text-gray-400 line-through"}`}>
-                          B
-                        </span>
-                        <span>{newHeadingToast.message}</span>
                       </div>
                     )}
 
-                    {!newHeadingToast && isNewHeadingBold && isNewHeadingFocused && (
+                    {/* Display mode: show stored Hindi / Gujarati heading names, if any */}
+                    {renamingHeadingId !== heading.id &&
+                      (heading.headingNameHindi || heading.headingNameGujarati) && (
+                        <div className="flex gap-4 px-4 py-1.5 bg-gray-50/60 border-b border-gray-100 text-xs text-gray-600">
+                          {heading.headingNameHindi && <span>Hindi: {heading.headingNameHindi}</span>}
+                          {heading.headingNameGujarati && <span>Gujarati: {heading.headingNameGujarati}</span>}
+                        </div>
+                      )}
+
+                    {/* Sub-heading: inline add input */}
+                    {showSubHeadingInputFor === heading.id && (
+                      <div className="px-4 py-2.5 bg-indigo-50 border-b border-indigo-100">
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs text-indigo-400 font-semibold shrink-0">Remarks:</span>
+                          <input
+                            type="text"
+                            autoFocus
+                            className="flex-1 text-xs border border-indigo-300 rounded-md px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-indigo-400 bg-white"
+                            placeholder="Enter remark name..."
+                            value={subHeadingDraft}
+                            onChange={(e) => {
+                              setSubHeadingDraft(e.target.value);
+                              setSubHeadingTranslated(false);
+                            }}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter") { e.preventDefault(); confirmAddSubHeading(heading.id); }
+                              if (e.key === "Escape") cancelAddSubHeading();
+                            }}
+                          />
+                          <button
+                            type="button"
+                            onClick={toggleSubHeadingRegional}
+                            className={`w-7 h-7 flex items-center justify-center rounded-lg transition-colors shrink-0 ${subHeadingShowRegional
+                              ? "bg-indigo-100 text-indigo-600"
+                              : "text-gray-400 hover:text-indigo-600 hover:bg-indigo-100"
+                              }`}
+                            title="Show Hindi/Gujarati fields"
+                          >
+                            <Languages size={14} />
+                          </button>
+                          <button
+                            onClick={() => confirmAddSubHeading(heading.id)}
+                            disabled={
+                              !subHeadingDraft.trim() ||
+                              isTranslatingSubHeading ||
+                              (subHeadingShowRegional && !subHeadingTranslated)
+                            }
+                            className="flex items-center gap-1 px-3 py-1.5 bg-indigo-600 text-white text-xs font-semibold rounded-lg hover:bg-indigo-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                          >
+                            {isTranslatingSubHeading ? (
+                              <Loader2 size={13} className="animate-spin" />
+                            ) : (
+                              <Check size={13} />
+                            )}
+                            {isTranslatingSubHeading ? "Translating..." : "Add"}
+                          </button>
+                          <button
+                            onClick={cancelAddSubHeading}
+                            className="w-7 h-7 flex items-center justify-center text-gray-400 hover:text-gray-600 hover:bg-gray-200 rounded-lg transition-colors"
+                          >
+                            <X size={14} />
+                          </button>
+                        </div>
+                        {subHeadingShowRegional && (
+                          <RegionalLanguageFields
+                            hindiValue={subHeadingHindiDraft}
+                            gujaratiValue={subHeadingGujaratiDraft}
+                            onHindiChange={(v) => {
+                              setSubHeadingHindiDraft(v);
+                              setSubHeadingTranslated(false);
+                            }}
+                            onGujaratiChange={(v) => {
+                              setSubHeadingGujaratiDraft(v);
+                              setSubHeadingTranslated(false);
+                            }}
+                            onTranslate={handleTranslateSubHeading}
+                            isTranslating={isTranslatingSubHeading}
+                            isTranslated={subHeadingTranslated}
+                          />
+                        )}
+                      </div>
+                    )}
+
+                    {/* Sub-heading: display / edit / delete */}
+                    {heading.subHeadingName && showSubHeadingInputFor !== heading.id && (
+                      <div className="px-4 py-2 bg-indigo-50 border-b border-indigo-100">
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs text-indigo-400 font-semibold shrink-0">Remarks:</span>
+                          {editingSubHeadingFor === heading.id ? (
+                            <>
+                              <input
+                                type="text"
+                                autoFocus
+                                className="flex-1 text-xs border border-indigo-300 rounded-md px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-indigo-400 bg-white"
+                                value={editSubHeadingDraft}
+                                onChange={(e) => {
+                                  setEditSubHeadingDraft(e.target.value);
+                                  setEditSubHeadingTranslated(false);
+                                }}
+                                onKeyDown={(e) => {
+                                  if (e.key === "Enter") { e.preventDefault(); confirmEditSubHeading(heading.id); }
+                                  if (e.key === "Escape") cancelEditSubHeading();
+                                }}
+                              />
+                              <button
+                                type="button"
+                                onClick={toggleEditSubHeadingRegional}
+                                className={`w-6 h-6 flex items-center justify-center rounded transition-colors shrink-0 ${editSubHeadingShowRegional
+                                  ? "bg-indigo-100 text-indigo-600"
+                                  : "text-gray-400 hover:text-indigo-600 hover:bg-indigo-100"
+                                  }`}
+                                title="Show Hindi/Gujarati fields"
+                              >
+                                <Languages size={13} />
+                              </button>
+                              <button
+                                onClick={() => confirmEditSubHeading(heading.id)}
+                                disabled={
+                                  !editSubHeadingDraft.trim() ||
+                                  isTranslatingEditSubHeading ||
+                                  (editSubHeadingShowRegional && !editSubHeadingTranslated)
+                                }
+                                className="w-6 h-6 flex items-center justify-center text-indigo-600 hover:bg-indigo-100 rounded disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                                title={isTranslatingEditSubHeading ? "Translating..." : "Confirm"}
+                              >
+                                {isTranslatingEditSubHeading ? (
+                                  <Loader2 size={13} className="animate-spin" />
+                                ) : (
+                                  <Check size={13} />
+                                )}
+                              </button>
+                              <button
+                                onClick={cancelEditSubHeading}
+                                className="w-6 h-6 flex items-center justify-center text-gray-400 hover:text-gray-600 hover:bg-gray-200 rounded transition-colors"
+                                title="Cancel"
+                              >
+                                <X size={13} />
+                              </button>
+                            </>
+                          ) : (
+                            <>
+                              <span className="text-xs text-indigo-700 font-medium flex-1">
+                                {heading.subHeadingName}
+                              </span>
+                              <button
+                                onClick={() =>
+                                  startEditSubHeading(
+                                    heading.id,
+                                    heading.subHeadingName,
+                                    heading.subHeadingNameHindi,
+                                    heading.subHeadingNameGujarati
+                                  )
+                                }
+                                className="w-6 h-6 flex items-center justify-center text-gray-400 hover:text-indigo-600 hover:bg-indigo-100 rounded transition-colors"
+                                title="Edit Remarks"
+                              >
+                                <Pencil size={12} />
+                              </button>
+                              <button
+                                onClick={() => deleteSubHeading(heading.id)}
+                                className="w-6 h-6 flex items-center justify-center text-red-400 hover:text-red-500 hover:bg-red-50 rounded transition-colors"
+                                title="Remove Remarks"
+                              >
+                                <Trash2 size={12} />
+                              </button>
+                            </>
+                          )}
+                        </div>
+
+                        {editingSubHeadingFor === heading.id && editSubHeadingShowRegional && (
+                          <RegionalLanguageFields
+                            hindiValue={editSubHeadingHindiDraft}
+                            gujaratiValue={editSubHeadingGujaratiDraft}
+                            onHindiChange={(v) => {
+                              setEditSubHeadingHindiDraft(v);
+                              setEditSubHeadingTranslated(false);
+                            }}
+                            onGujaratiChange={(v) => {
+                              setEditSubHeadingGujaratiDraft(v);
+                              setEditSubHeadingTranslated(false);
+                            }}
+                            onTranslate={handleTranslateEditSubHeading}
+                            isTranslating={isTranslatingEditSubHeading}
+                            isTranslated={editSubHeadingTranslated}
+                          />
+                        )}
+
+                        {editingSubHeadingFor !== heading.id &&
+                          (heading.subHeadingNameHindi || heading.subHeadingNameGujarati) && (
+                            <div className="flex gap-4 mt-1 text-xs text-gray-600">
+                              {heading.subHeadingNameHindi && <span>Hindi: {heading.subHeadingNameHindi}</span>}
+                              {heading.subHeadingNameGujarati && <span>Gujarati: {heading.subHeadingNameGujarati}</span>}
+                            </div>
+                          )}
+                      </div>
+                    )}
+
+                    {/* Table */}
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-sm">
+                        <thead>
+                          <tr className="bg-gray-50 border-b border-gray-200">
+                            <th className="text-xs font-semibold text-gray-500 uppercase tracking-wide text-center px-3 py-2.5 w-36">
+                              <FormattedMessage id="USER.EXTRA_CHARGES.TABLE.DATE" defaultMessage="Date" />
+                            </th>
+                            <th className="text-xs font-semibold text-gray-500 uppercase tracking-wide text-center px-3 py-2.5 w-36">
+                              <FormattedMessage id="USER.EXTRA_CHARGES.TABLE.START_TIME" defaultMessage="Start Time" />
+                            </th>
+                            <th className="text-xs font-semibold text-gray-500 uppercase tracking-wide text-center px-3 py-2.5 w-36">
+                              <FormattedMessage id="USER.EXTRA_CHARGES.TABLE.END_TIME" defaultMessage="End Time" />
+                            </th>
+                            <th className="text-xs font-semibold text-gray-500 uppercase tracking-wide text-center px-3 py-2.5 w-36">
+                              <FormattedMessage id="USER.EXTRA_CHARGES.TABLE.SESSION" defaultMessage="Session" />
+                            </th>
+                            <th className="text-xs font-semibold text-gray-500 uppercase tracking-wide text-center px-3 py-2.5 w-24">
+                              <FormattedMessage id="USER.EXTRA_CHARGES.TABLE.QTY" defaultMessage="Qty" />
+                            </th>
+                            <th className="text-xs font-semibold text-gray-500 uppercase tracking-wide text-center px-3 py-2.5 w-28">
+                              <FormattedMessage id="USER.EXTRA_CHARGES.TABLE.RATE" defaultMessage="Rate (₹)" />
+                            </th>
+                            <th className="text-xs font-semibold text-gray-500 uppercase tracking-wide text-center px-3 py-2.5 w-28">
+                              <FormattedMessage id="USER.EXTRA_CHARGES.TABLE.TOTAL" defaultMessage="Total" />
+                            </th>
+                            <th className="w-10" />
+                          </tr>
+                        </thead>
+
+                        <tbody className="divide-y divide-gray-100">
+                          {heading.rows.length === 0 && (
+                            <tr>
+                              <td colSpan={8} className="text-xs text-gray-400 text-center py-5">
+                                <FormattedMessage
+                                  id="USER.EXTRA_CHARGES.NO_ROWS"
+                                  defaultMessage='No rows yet. Click "+ Add Row" to begin.'
+                                />
+                              </td>
+                            </tr>
+                          )}
+
+                          {heading.rows.map((row) => (
+                            <tr key={row.id} className="hover:bg-gray-50 transition-colors">
+                              {/* Date */}
+                              <td className="px-3 py-2">
+                                <input
+                                  type="date"
+                                  className="w-full text-xs border border-gray-200 rounded-md px-2 py-1.5 focus:outline-none focus:ring-1 focus:ring-blue-400 bg-white"
+                                  value={
+                                    row.date ? row.date.split("/").reverse().join("-") : ""
+                                  }
+                                  onChange={(e) => {
+                                    const d = e.target.value;
+                                    updateRow(
+                                      heading.id,
+                                      row.id,
+                                      "date",
+                                      d ? d.split("-").reverse().join("/") : ""
+                                    );
+                                  }}
+                                />
+                              </td>
+
+                              {/* Start Time */}
+                              <td className="px-3 py-2">
+                                <TimePicker
+                                  use12Hours
+                                  format="hh:mm A"
+                                  className="w-full text-xs"
+                                  value={row.startTime ? dayjs(row.startTime, "hh:mm A") : null}
+                                  onChange={(_, timeString) =>
+                                    updateRow(heading.id, row.id, "startTime", timeString)
+                                  }
+                                  allowClear
+                                />
+                              </td>
+
+                              {/* End Time */}
+                              <td className="px-3 py-2">
+                                <TimePicker
+                                  use12Hours
+                                  format="hh:mm A"
+                                  className="w-full text-xs"
+                                  value={row.endTime ? dayjs(row.endTime, "hh:mm A") : null}
+                                  onChange={(_, timeString) =>
+                                    updateRow(heading.id, row.id, "endTime", timeString)
+                                  }
+                                  allowClear
+                                />
+                              </td>
+
+                              {/* Session */}
+                              <td className="px-3 py-2">
+                                <div className="relative">
+                                  <select
+                                    className="w-full appearance-none text-xs border border-gray-200 rounded-md px-2 py-1.5 pr-6 focus:outline-none focus:ring-1 focus:ring-blue-400 bg-white"
+                                    value={row.session}
+                                    onChange={(e) =>
+                                      updateRow(heading.id, row.id, "session", e.target.value)
+                                    }
+                                  >
+                                    <option value="">
+                                      {intl.formatMessage({ id: "USER.EXTRA_CHARGES.SESSION_PLACEHOLDER", defaultMessage: "Session" })}
+                                    </option>
+                                    {SESSION_OPTIONS.map((s) => (
+                                      <option key={s} value={s}>
+                                        {s}
+                                      </option>
+                                    ))}
+                                  </select>
+                                  <ChevronDown
+                                    size={11}
+                                    className="absolute right-1.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
+                                  />
+                                </div>
+                              </td>
+
+                              {/* Qty */}
+                              <td className="px-3 py-2">
+                                <input
+                                  type="tel"
+                                  min={0}
+                                  className="w-full text-xs border border-gray-200 rounded-md px-2 py-1.5 focus:outline-none focus:ring-1 focus:ring-blue-400 bg-white text-center"
+                                  placeholder="0"
+                                  value={row.person}
+                                  onChange={(e) =>
+                                    updateRow(heading.id, row.id, "person", e.target.value)
+                                  }
+                                />
+                              </td>
+
+                              {/* Rate */}
+                              <td className="px-3 py-2">
+                                <input
+                                  type="tel"
+                                  min={0}
+                                  className="w-full text-xs border border-gray-200 rounded-md px-2 py-1.5 focus:outline-none focus:ring-1 focus:ring-blue-400 bg-white text-center"
+                                  placeholder="0"
+                                  value={row.rate}
+                                  onChange={(e) =>
+                                    updateRow(heading.id, row.id, "rate", e.target.value)
+                                  }
+                                />
+                              </td>
+
+                              {/* Total */}
+                              <td className="px-3 py-2 text-center">
+                                <span className="text-xs font-bold text-blue-700">
+                                  {formatCurrency(calcTotal(row.rate, row.person))}
+                                </span>
+                              </td>
+
+                              {/* Remove */}
+                              <td className="px-2 py-2 text-center">
+                                <button
+                                  onClick={() => {
+                                    Swal.fire({
+                                      title: intl.formatMessage({
+                                        id: "USER.EXTRA_CHARGES.DELETE_ROW_TITLE",
+                                        defaultMessage: "Delete row?",
+                                      }),
+                                      icon: "warning",
+                                      showCancelButton: true,
+                                      confirmButtonText: intl.formatMessage({
+                                        id: "USER.EXTRA_CHARGES.DELETE_ROW_CONFIRM_BTN",
+                                        defaultMessage: "Yes",
+                                      }),
+                                    }).then((result) => {
+                                      if (result.isConfirmed) {
+                                        removeRow(heading.id, row.id);
+                                      }
+                                    });
+                                  }}
+                                  className="w-6 h-6 flex items-center justify-center mx-auto text-gray-400 hover:text-red-400 hover:bg-red-50 rounded transition-colors"
+                                >
+                                  <X size={14} />
+                                </button>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+
+                    {/* Footer: Add Row + Heading Total */}
+                    <div className="flex items-center justify-between px-4 py-2.5 bg-white border-t border-gray-100">
+                      <button
+                        onClick={() => addRow(heading.id)}
+                        className="flex items-center gap-1 text-xs text-primary hover:text-blue-800 font-semibold px-2 py-1 rounded hover:bg-blue-50 transition-colors"
+                      >
+                        <Plus size={13} />
+                        <FormattedMessage id="USER.EXTRA_CHARGES.ADD_ROW_BTN" defaultMessage="ADD ROW" />
+                      </button>
+                      <div className="text-sm">
+                        <span className="text-gray-500 font-medium">
+                          <FormattedMessage id="USER.EXTRA_CHARGES.TOTAL_LABEL" defaultMessage="Total: " />
+                        </span>
+                        <span className="font-bold text-blue-700">
+                          {formatCurrency(getHeadingTotal(heading))}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+
+                {/* New heading inline input */}
+                {showNewHeadingRow && (
+                  <div className="border-2 border-blue-300 border-dashed rounded-xl overflow-hidden">
+                    <div className="flex items-center gap-2 px-4 py-3 bg-blue-50">
+                      <FileText size={15} className="text-blue-400 flex-shrink-0" />
+                      <div
+                        ref={(el) => {
+                          newHeadingInputRef.current = el;
+                          if (el && showNewHeadingRow && !newHeadingDraft) {
+                            el.focus();
+                          }
+                        }}
+                        contentEditable
+                        suppressContentEditableWarning
+                        aria-label={intl.formatMessage({
+                          id: "USER.EXTRA_CHARGES.HEADING_NAME_PLACEHOLDER",
+                          defaultMessage: "Enter heading name...",
+                        })}
+                        data-placeholder={intl.formatMessage({
+                          id: "USER.EXTRA_CHARGES.HEADING_NAME_PLACEHOLDER",
+                          defaultMessage: "Enter heading name...",
+                        })}
+                        className="heading-editor flex-1 text-sm font-normal text-gray-800 bg-white border border-blue-300 rounded px-2 py-1 focus:outline-none focus:ring-2 focus:ring-blue-400 empty:before:content-[attr(data-placeholder)] empty:before:text-gray-400"
+                        style={{ minHeight: '32px' }}
+                        onFocus={() => {
+                          setIsNewHeadingFocused(true);
+                          setTimeout(updateNewHeadingBoldState, 20);
+                        }}
+                        onBlur={() => {
+                          setIsNewHeadingFocused(false);
+                          setIsNewHeadingBold(false);
+                          setNewHeadingToast(null);
+                        }}
+                        onKeyUp={updateNewHeadingBoldState}
+                        onMouseUp={updateNewHeadingBoldState}
+                        onInput={(e) => {
+                          const selection = window.getSelection();
+                          if (selection.rangeCount > 0) {
+                            const range = selection.getRangeAt(0);
+                            const cursorOffset = range.startOffset;
+                            const focusNode = range.startContainer;
+
+                            setNewHeadingDraft(e.currentTarget.innerHTML);
+
+                            requestAnimationFrame(() => {
+                              try {
+                                if (focusNode && e.currentTarget.contains(focusNode)) {
+                                  const newRange = document.createRange();
+                                  newRange.setStart(focusNode, Math.min(cursorOffset, focusNode.length || 0));
+                                  newRange.collapse(true);
+                                  selection.removeAllRanges();
+                                  selection.addRange(newRange);
+                                }
+                              } catch (err) {
+                                // Silently fail
+                              }
+                            });
+                          } else {
+                            setNewHeadingDraft(e.currentTarget.innerHTML);
+                          }
+                          updateNewHeadingBoldState();
+                          setNewHeadingTranslated(false);
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" && !e.shiftKey) {
+                            e.preventDefault();
+                            confirmAddHeading();
+                          }
+                          if (e.key === "Escape") {
+                            e.preventDefault();
+                            cancelAddHeading();
+                          }
+                          if ((e.key === "b" || e.key === "B") && (e.ctrlKey || e.metaKey)) {
+                            e.preventDefault();
+                            try {
+                              document.execCommand("bold", false, null);
+                            } catch (err) {
+                              console.error("Bold command failed:", err);
+                            }
+                            const active = updateNewHeadingBoldState();
+                            showNewHeadingToast(active ? "Bold Active" : "Bold Inactive", active ? "active" : "inactive");
+                          }
+                          if ((e.key === "i" || e.key === "I") && (e.ctrlKey || e.metaKey)) {
+                            e.preventDefault();
+                            try {
+                              document.execCommand("italic", false, null);
+                            } catch (err) {
+                              console.error("Italic command failed:", err);
+                            }
+                          }
+                          if ((e.key === "u" || e.key === "U") && (e.ctrlKey || e.metaKey)) {
+                            e.preventDefault();
+                            try {
+                              document.execCommand("underline", false, null);
+                            } catch (err) {
+                              console.error("Underline command failed:", err);
+                            }
+                          }
+                        }}
+                      />
+
+                      {newHeadingToast && (
+                        <div
+                          className={`flex items-center gap-1.5 px-2 py-1 rounded-md text-xs font-semibold shadow-xs pointer-events-none select-none transition-all duration-200 shrink-0 ${newHeadingToast.type === "active"
+                            ? "bg-primary/10 text-primary border border-primary/30"
+                            : "bg-gray-100 text-gray-500 border border-gray-300"
+                            }`}
+                        >
+                          <span className={`font-black text-xs ${newHeadingToast.type === "active" ? "text-primary" : "text-gray-400 line-through"}`}>
+                            B
+                          </span>
+                          <span>{newHeadingToast.message}</span>
+                        </div>
+                      )}
+
+                      {!newHeadingToast && isNewHeadingBold && isNewHeadingFocused && (
+                        <button
+                          type="button"
+                          onMouseDown={toggleNewHeadingBold}
+                          title="Bold is active. Click or press Ctrl+B to turn off."
+                          className="flex items-center gap-1.5 px-2 py-1 rounded-md text-xs font-semibold shrink-0 bg-primary/10 text-primary border border-primary/30 cursor-pointer select-none hover:bg-primary/20 transition-all"
+                        >
+                          <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
+                          <span className="font-black text-xs">B</span>
+                          <span>Bold Active</span>
+                        </button>
+                      )}
                       <button
                         type="button"
-                        onMouseDown={toggleNewHeadingBold}
-                        title="Bold is active. Click or press Ctrl+B to turn off."
-                        className="flex items-center gap-1.5 px-2 py-1 rounded-md text-xs font-semibold shrink-0 bg-primary/10 text-primary border border-primary/30 cursor-pointer select-none hover:bg-primary/20 transition-all"
-                      >
-                        <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
-                        <span className="font-black text-xs">B</span>
-                        <span>Bold Active</span>
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={toggleNewHeadingRegional}
-                      className={`w-7 h-7 flex items-center justify-center rounded-lg transition-colors shrink-0 ${
-                        showNewHeadingRegional
+                        onClick={toggleNewHeadingRegional}
+                        className={`w-7 h-7 flex items-center justify-center rounded-lg transition-colors shrink-0 ${showNewHeadingRegional
                           ? "bg-primary/10 text-primary"
                           : "text-gray-400 hover:text-primary hover:bg-blue-50"
-                      }`}
-                      title="Show Hindi/Gujarati fields"
-                    >
-                      <Languages size={14} />
-                    </button>
-<button
-  onClick={confirmAddHeading}
-  disabled={!getPlainTextFromHtml(newHeadingDraft).trim() || (showNewHeadingRegional && !newHeadingTranslated)}
-  className="flex items-center gap-1 px-3 py-1.5 bg-primary text-white text-xs font-semibold rounded-lg hover:bg-blue-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
->
-  <Check size={13} />
-  <FormattedMessage id="USER.EXTRA_CHARGES.ADD_BTN" defaultMessage="Save" />
-</button>
-                    <button
-                      onClick={cancelAddHeading}
-                      className="flex items-center justify-center w-7 h-7 text-gray-400 hover:text-gray-600 hover:bg-gray-200 rounded-lg transition-colors"
-                    >
-                      <X size={14} />
-                    </button>
-                  </div>
-
-                  {showNewHeadingRegional && (
-                    <div className="px-4 pb-3 bg-blue-50">
-                      <RegionalLanguageFields
-                        hindiValue={newHeadingHindi}
-                        gujaratiValue={newHeadingGujarati}
-                        onHindiChange={(v) => {
-                          setNewHeadingHindi(v);
-                          setNewHeadingTranslated(false);
-                        }}
-                        onGujaratiChange={(v) => {
-                          setNewHeadingGujarati(v);
-                          setNewHeadingTranslated(false);
-                        }}
-                        onTranslate={handleTranslateNewHeading}
-                        isTranslating={isTranslatingNewHeading}
-                        isTranslated={newHeadingTranslated}
-                      />
+                          }`}
+                        title="Show Hindi/Gujarati fields"
+                      >
+                        <Languages size={14} />
+                      </button>
+                      <button
+                        onClick={confirmAddHeading}
+                        disabled={!getPlainTextFromHtml(newHeadingDraft).trim() || (showNewHeadingRegional && !newHeadingTranslated)}
+                        className="flex items-center gap-1 px-3 py-1.5 bg-primary text-white text-xs font-semibold rounded-lg hover:bg-blue-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                      >
+                        <Check size={13} />
+                        <FormattedMessage id="USER.EXTRA_CHARGES.ADD_BTN" defaultMessage="Save" />
+                      </button>
+                      <button
+                        onClick={cancelAddHeading}
+                        className="flex items-center justify-center w-7 h-7 text-gray-400 hover:text-gray-600 hover:bg-gray-200 rounded-lg transition-colors"
+                      >
+                        <X size={14} />
+                      </button>
                     </div>
-                  )}
 
-                  <div className="px-4 py-2 bg-white">
-                    <p className="text-xs text-gray-400">
-  <FormattedMessage
-    id="USER.EXTRA_CHARGES.ENTER_ESC_HINT"
-    defaultMessage="Press Enter to confirm or Esc to cancel."
-  />
-</p>
+                    {showNewHeadingRegional && (
+                      <div className="px-4 pb-3 bg-blue-50">
+                        <RegionalLanguageFields
+                          hindiValue={newHeadingHindi}
+                          gujaratiValue={newHeadingGujarati}
+                          onHindiChange={(v) => {
+                            setNewHeadingHindi(v);
+                            setNewHeadingTranslated(false);
+                          }}
+                          onGujaratiChange={(v) => {
+                            setNewHeadingGujarati(v);
+                            setNewHeadingTranslated(false);
+                          }}
+                          onTranslate={handleTranslateNewHeading}
+                          isTranslating={isTranslatingNewHeading}
+                          isTranslated={newHeadingTranslated}
+                        />
+                      </div>
+                    )}
+
+                    <div className="px-4 py-2 bg-white">
+                      <p className="text-xs text-gray-400">
+                        <FormattedMessage
+                          id="USER.EXTRA_CHARGES.ENTER_ESC_HINT"
+                          defaultMessage="Press Enter to confirm or Esc to cancel."
+                        />
+                      </p>
+                    </div>
                   </div>
-                </div>
-              )}
+                )}
 
-              {/* Empty state */}
-              {headings.length === 0 && !showNewHeadingRow && (
-                <div className="border-2 border-dashed border-gray-200 rounded-xl p-10 text-center">
-                  <FileText size={30} className="text-gray-300 mx-auto mb-2" />
-                 <p className="text-sm text-gray-400">
-  <FormattedMessage
-    id="USER.EXTRA_CHARGES.NO_HEADINGS"
-    defaultMessage='No headings added. Use "Add Heading" to group charges.'
-  />
-</p>
-                </div>
-              )}
-            </div>
-          )}
-        </div>
-
-        {/* Footer */}
-        <div className="px-6 py-4 border-t border-gray-100 bg-gray-50 rounded-b-2xl flex items-center justify-between">
-          <div>
-            <span className="text-sm text-gray-500 font-medium">
-  <FormattedMessage id="USER.EXTRA_CHARGES.GRAND_TOTAL_LABEL" defaultMessage="Grand Total: " />
-</span>
-<span className="text-xl font-bold text-primary">{formatCurrency(grandTotal)}</span>
+                {/* Empty state */}
+                {headings.length === 0 && !showNewHeadingRow && (
+                  <div className="border-2 border-dashed border-gray-200 rounded-xl p-10 text-center">
+                    <FileText size={30} className="text-gray-300 mx-auto mb-2" />
+                    <p className="text-sm text-gray-400">
+                      <FormattedMessage
+                        id="USER.EXTRA_CHARGES.NO_HEADINGS"
+                        defaultMessage='No headings added. Use "Add Heading" to group charges.'
+                      />
+                    </p>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
-          <div className="flex gap-2">
-            <button
-  onClick={onClose}
-  className="px-5 py-2 text-sm font-semibold text-gray-600 bg-white border border-gray-200 rounded-lg hover:bg-gray-100 transition-colors"
->
-  <FormattedMessage id="USER.EXTRA_CHARGES.CANCEL_BTN" defaultMessage="Cancel" />
-</button>
-<button
-  className="flex items-center gap-2 px-5 py-2 text-sm font-semibold text-white bg-primary rounded-lg  transition-colors shadow-sm"
-  onClick={handleSave}
->
-  <Save size={15} />
-  <FormattedMessage id="USER.EXTRA_CHARGES.SAVE_BTN" defaultMessage="Save Extra Charges" />
-</button>
+
+          {/* Footer */}
+          <div className="px-6 py-4 border-t border-gray-100 bg-gray-50 rounded-b-2xl flex items-center justify-between">
+            <div>
+              <span className="text-sm text-gray-500 font-medium">
+                <FormattedMessage id="USER.EXTRA_CHARGES.GRAND_TOTAL_LABEL" defaultMessage="Grand Total: " />
+              </span>
+              <span className="text-xl font-bold text-primary">{formatCurrency(grandTotal)}</span>
+            </div>
+            <div className="flex gap-2">
+              <button
+                onClick={onClose}
+                className="px-5 py-2 text-sm font-semibold text-gray-600 bg-white border border-gray-200 rounded-lg hover:bg-gray-100 transition-colors"
+              >
+                <FormattedMessage id="USER.EXTRA_CHARGES.CANCEL_BTN" defaultMessage="Cancel" />
+              </button>
+              <button
+                className="flex items-center gap-2 px-5 py-2 text-sm font-semibold text-white bg-primary rounded-lg transition-colors shadow-sm disabled:opacity-60"
+                onClick={handleSave}
+                disabled={isSaving}
+              >
+                {isSaving ? <Loader2 size={15} className="animate-spin" /> : <Save size={15} />}
+                <FormattedMessage id="USER.EXTRA_CHARGES.SAVE_BTN" defaultMessage="Save Extra Charges" />
+              </button>
+            </div>
           </div>
         </div>
       </div>
-    </div>
     </>
   );
 };

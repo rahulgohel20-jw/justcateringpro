@@ -41,6 +41,8 @@ const INVOICE_TYPE_LABELS = {
 
 const AddInvoicePage = ({
   isAdditional = false,
+  isBlank = false,
+  prefetched = null,
   invoiceId = null,
   quotationInfo = null, // 👈 NEW: one entry of the quotation list (Catering / Decor / Hall Rent)
   eventInfo = null, // 👈 NEW: fallback event info (party / venue / dates)
@@ -52,6 +54,9 @@ const AddInvoicePage = ({
   onGroupIdChange,
   isDecor = false,
   onDecorChange,
+  uid,
+  onInvoiceCodeChange,
+  getOtherInvoiceCodes,
 }) => {
   const getUserHsn = () => {
     try {
@@ -412,8 +417,8 @@ const AddInvoicePage = ({
   const finalRemainingAmount = finalGrandTotal - totalAdvancePaid;
 
   useEffect(() => {
-    fetchInvoiceCode();
-  }, []);
+    onInvoiceCodeChange?.(uid, invoiceCode);
+  }, [invoiceCode, uid]);
 
   const fetchCashAccounts = async () => {
     try {
@@ -484,13 +489,16 @@ const AddInvoicePage = ({
 
   // 👇 CHANGED: quotation data now arrives as a prop (the parent fetched the list)
   useEffect(() => {
-    if (!eventId) return;
+    if (!eventId) {
+      fetchInvoiceCode();
+      return;
+    }
 
     if (invoiceId) {
-      fetchInvoiceData(invoiceId);
+      fetchInvoiceData(invoiceId, false, prefetched);
     } else if (quotationInfo) {
       applyQuotation(quotationInfo);
-    } else if (isAdditional) {
+    } else if (isAdditional || isBlank) {
       fetchBlankInvoice();
     } else {
       fetchInvoiceData();
@@ -618,6 +626,7 @@ const AddInvoicePage = ({
       setDueDate(null);
       setInvoiceDate(dayjs().format("YYYY-MM-DD"));
       initialInvoiceSnapshotRef.current = null;
+      fetchInvoiceCode();
     } finally {
       setLoading(false);
     }
@@ -841,6 +850,7 @@ const AddInvoicePage = ({
         vatTaxAmount: formatAmount(qInfo.vatTaxAmount || 0),
         payments: JSON.parse(JSON.stringify(mappedPayments)),
       }; // ← baseline for a brand-new invoice copied from quotation
+      fetchInvoiceCode();
     } catch (error) {
       console.error("Error applying quotation to invoice:", error);
       message.error("Failed to load quotation data");
@@ -897,6 +907,8 @@ const AddInvoicePage = ({
           setHsnSac(invoiceDetails.hsnSac || getUserHsn());
           if (invoiceDetails.invoiceCode) {
             setInvoiceCode(invoiceDetails.invoiceCode);
+          } else {
+            fetchInvoiceCode();
           }
           setPayments(
             invoiceDetails?.eventInvoicePayments?.length > 0
@@ -1320,6 +1332,18 @@ const AddInvoicePage = ({
       message.warning("Please save the main invoice first");
       return false;
     }
+    const code = String(invoiceCode || "").trim();
+    if (!code) {
+      message.error("Please enter an invoice code");
+      return false;
+    }
+    const otherCodes = getOtherInvoiceCodes?.(uid) || [];
+    if (otherCodes.some((c) => c.toLowerCase() === code.toLowerCase())) {
+      message.error(
+        `Invoice code "${code}" is already used in another invoice. Please change the invoice code.`,
+      );
+      return false;
+    }
     const UserId = localStorage.getItem("userId");
 
     try {
@@ -1397,9 +1421,9 @@ const AddInvoicePage = ({
         vatTaxTotalAmt;
       const combinedRemaining = combinedGrandTotal - totalAdvancePaid;
 
-      const effectiveGroupId = isAdditional
-        ? groupId || ""
-        : invoiceData?.invoiceGroupId || "";
+      // const effectiveGroupId = isAdditional
+      //   ? groupId || ""
+      //   : invoiceData?.invoiceGroupId || "";
 
       const payload = {
         bankId: Number(selectedBankId) || null,
@@ -2597,6 +2621,7 @@ const AddInvoiceMultiple = () => {
   } = location.state || {};
   const [isDecor, setIsDecor] = useState(!!stateIsDecor);
   const nextId = useRef(1);
+  const codesRef = useRef({});
   const [invoices, setInvoices] = useState([]);
   const [groupId, setGroupId] = useState("");
   const [ready, setReady] = useState(!eventId); // 👈 CHANGED: was `!eventId || !!fromQuotation`
@@ -2608,8 +2633,8 @@ const AddInvoiceMultiple = () => {
     invoiceId: null,
     quotationInfo: null,
     eventInfo: null,
+    blank: true,
   });
-
   useEffect(() => {
     // a new uid remounts the page, so it re-fetches with the new isDecor
     if (!eventId) {
@@ -2625,8 +2650,13 @@ const AddInvoiceMultiple = () => {
         if (fromQuotation) {
           const res = await GetQuotation(eventId, 1, isDecor);
           if (cancelled) return;
+
+          console.log("QUOTATION RES", res?.data);
+
+          const d = res?.data?.data;
           const list =
-            res?.data?.data?.["Event Functions Quotation Details"] || [];
+            d?.["Event Functions Quotation Details"] ||
+            (Array.isArray(d) ? d : []);
 
           if (!list.length) {
             message.warning("No quotation data found");
@@ -2639,9 +2669,9 @@ const AddInvoiceMultiple = () => {
           let eventInfo = list.find((q) => q.event)?.event || null;
           if (!eventInfo) {
             try {
-              const r = await GetInvoiceByEventId(eventId, isDecor);
-              eventInfo =
-                r?.data?.data?.["Event Invoice Details"]?.[0]?.event || null;
+              // const r = await GetInvoiceByEventId(eventId, isDecor);
+              // eventInfo =
+              //   r?.data?.data?.["Event Invoice Details"]?.[0]?.event || null;
             } catch (e) { }
           }
           if (cancelled) return;
@@ -2671,6 +2701,7 @@ const AddInvoiceMultiple = () => {
             [main, ...others].map((inv) => ({
               uid: nextId.current++,
               invoiceId: inv.id,
+              prefetchedResponse: res,
               quotationInfo: null,
               eventInfo: null,
             })),
@@ -2696,7 +2727,18 @@ const AddInvoiceMultiple = () => {
     setInvoices((prev) => [...prev, makeBlank()]);
   };
 
+  const onInvoiceCodeChange = (uid, code) => {
+    codesRef.current[uid] = code;
+  };
+
+  const getOtherInvoiceCodes = (uid) =>
+    Object.entries(codesRef.current)
+      .filter(([k]) => String(k) !== String(uid))
+      .map(([, v]) => String(v || "").trim())
+      .filter(Boolean);
+
   const removeInvoice = (uid) => {
+    delete codesRef.current[uid];
     setInvoices((prev) => prev.filter((inv) => inv.uid !== uid));
   };
 
@@ -2719,7 +2761,7 @@ const AddInvoiceMultiple = () => {
 
   return (
     <Fragment>
-      {invoices.map(({ uid, invoiceId, quotationInfo, eventInfo }, i) => (
+      {invoices.map(({ uid, invoiceId, quotationInfo, eventInfo, blank, prefetchedResponse }, i) => (
         <div
           key={uid}
           ref={i === invoices.length - 1 ? lastRef : null}
@@ -2743,6 +2785,11 @@ const AddInvoiceMultiple = () => {
             onGroupIdChange={setGroupId}
             isDecor={isDecor}
             onDecorChange={setIsDecor}
+            isBlank={blank}
+            prefetched={prefetchedResponse}
+            uid={uid}
+            onInvoiceCodeChange={onInvoiceCodeChange}
+            getOtherInvoiceCodes={getOtherInvoiceCodes}
           />
         </div>
       ))}

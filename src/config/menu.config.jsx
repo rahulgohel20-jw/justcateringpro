@@ -417,7 +417,7 @@ export const allMenuItems = (navigate) => {
       ),
       icon: "  text-lg ki-filled ki-people  text-primary",
       path: "/master/addlabourhelper",
-      pageName: "labour helper",
+      pageName: "kyc",
       moduleName: "labour helper",
     },
 
@@ -431,7 +431,7 @@ export const allMenuItems = (navigate) => {
       icon: "  text-lg ki-filled ki-home-2 text-primary",
       pageName: "Banquet",
       moduleName: "Banquet",
-      
+
       children: [
         {
           title: (
@@ -742,7 +742,7 @@ export const allMenuItems = (navigate) => {
       ),
       icon: "ki-filled ki-book text-primary",
       path: "/captainrecipe",
-      
+
       pageName: "Captain Recipe",
       moduleName: "Captain Recipe",
     },
@@ -982,7 +982,7 @@ export const allMenuItems = (navigate) => {
       path: "#",
       pageName: "POS",
       moduleName: "POS",
-     
+
     },
     {
       title: (
