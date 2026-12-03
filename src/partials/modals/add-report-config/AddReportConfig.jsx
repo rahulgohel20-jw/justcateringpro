@@ -48,7 +48,7 @@ const defaultOptions = {
   isOnePage: false,
   isShowEventRemarks: false,
   isShowPaxs: false,
-  isShowManagerDetails: false , 
+  isShowManagerDetails: false,
   showAdditional: false,
   isAgencyNextPage: false,
   isItemShow: false,
@@ -56,6 +56,7 @@ const defaultOptions = {
   storeIssueWise: false,
   isAddStoreIssue: false,
   is5Column: false,
+  isTermsConditionNextPage: false,
   isContactNoVisible: false,
   isSignatureVisible: false,
   isShowChequeAmount: false,
@@ -83,6 +84,7 @@ const optionLabels = {
   isShowCashAmount: "Show Cash Amount",
   isAddStoreIssue: "Add Store Issue",
   is5Column: "is 5 Column",
+  isTermsConditionNextPage: "Terms condition Next Page",
   advancepay: " Advance Pay",
   categoryImage: "Category Image",
   categorySlogan: "Category Slogan",
@@ -161,7 +163,7 @@ const AddReportConfig = ({
   const [isSaving, setIsSaving] = useState(false);
   const [options, setOptions] = useState(defaultOptions);
   const [labourType, setLabourType] = useState("");
-const [searchTerm, setSearchTerm] = useState("");
+  const [searchTerm, setSearchTerm] = useState("");
   useEffect(() => {
     if (!isModalOpen) {
       setTemplateId("");
@@ -290,6 +292,7 @@ const [searchTerm, setSearchTerm] = useState("");
             isShowCashAmount: !!data.isShowCashAmount,
             isAddStoreIssue: !!data.isAddStoreIssue,
             is5Column: !!data.is5Column,
+            isTermsConditionNextPage: !!data.isTermsConditionNextPage,
             isContactNoVisible: !!data.isContactNoVisible,
             isSignatureVisible: !!data.isSignatureVisible,
             isShowPackageLabel: !!data.isShowPackageLabel,
@@ -319,10 +322,10 @@ const [searchTerm, setSearchTerm] = useState("");
 
   const optionKeys = Object.keys(options);
   const filteredKeys = optionKeys.filter((key) =>
-  (optionLabels[key] || key)
-    .toLowerCase()
-    .includes(searchTerm.trim().toLowerCase()),
-);
+    (optionLabels[key] || key)
+      .toLowerCase()
+      .includes(searchTerm.trim().toLowerCase()),
+  );
 
   const isCheckAll = optionKeys.every((key) => options[key]);
   const toggleAll = (checked) => {
@@ -442,6 +445,7 @@ const [searchTerm, setSearchTerm] = useState("");
       isShowCashAmount: booleanToNumber(options.isShowCashAmount),
       isAddStoreIssue: booleanToNumber(options.isAddStoreIssue),
       is5Column: booleanToNumber(options.is5Column),
+      isTermsConditionNextPage: booleanToNumber(options.isTermsConditionNextPage),
       isContactNoVisible: booleanToNumber(options.isContactNoVisible),
       isSignatureVisible: booleanToNumber(options.isSignatureVisible),
       isShowPackageLabel: booleanToNumber(options.isShowPackageLabel),
@@ -577,26 +581,26 @@ const [searchTerm, setSearchTerm] = useState("");
           </select>
         </div>
       </div>
-<div className="relative mb-3">
-  <i className="ki-filled ki-magnifier absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm" />
-  <input
-    type="text"
-    value={searchTerm}
-    onChange={(e) => setSearchTerm(e.target.value)}
-    placeholder="Search options..."
-    className="w-full border rounded px-3 py-2 ps-9 text-sm focus:outline-none focus:border-[#005BA8]"
-  />
-  {searchTerm && (
-    <button
-      type="button"
-      onClick={() => setSearchTerm("")}
-      className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700"
-      aria-label="Clear search"
-    >
-      &times;
-    </button>
-  )}
-</div>
+      <div className="relative mb-3">
+        <i className="ki-filled ki-magnifier absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm" />
+        <input
+          type="text"
+          value={searchTerm}
+          onChange={(e) => setSearchTerm(e.target.value)}
+          placeholder="Search options..."
+          className="w-full border rounded px-3 py-2 ps-9 text-sm focus:outline-none focus:border-[#005BA8]"
+        />
+        {searchTerm && (
+          <button
+            type="button"
+            onClick={() => setSearchTerm("")}
+            className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700"
+            aria-label="Clear search"
+          >
+            &times;
+          </button>
+        )}
+      </div>
       <div className="flex justify-between border-b pb-3 mb-3">
         <span className="font-semibold">Check All</span>
         <Toggle checked={isCheckAll} onChange={() => toggleAll(!isCheckAll)} />
@@ -604,13 +608,13 @@ const [searchTerm, setSearchTerm] = useState("");
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
         {filteredKeys.length === 0 && (
-    <p className="col-span-full text-center text-sm text-gray-400 py-6">
-      No options match "{searchTerm}"
-    </p>
-  )}
-       {filteredKeys.map((key) => (
-    <div
-      key={key}
+          <p className="col-span-full text-center text-sm text-gray-400 py-6">
+            No options match "{searchTerm}"
+          </p>
+        )}
+        {filteredKeys.map((key) => (
+          <div
+            key={key}
             className="flex justify-between items-center p-3 border rounded-lg bg-gray-50 hover:bg-gray-100 transition"
           >
             <span className="text-sm font-medium text-gray-700">

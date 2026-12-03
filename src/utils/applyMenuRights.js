@@ -22,7 +22,7 @@
 // };
 
 
-const RIGHTS_REQUIRED_MODULES = ["Preparation Master" , "Exhibition Quotation" , "Captain Recipe" ,"Food Taste Festival" , "followup"];
+const RIGHTS_REQUIRED_MODULES = ["Preparation Master", "Exhibition Quotation", "Captain Recipe", "Food Taste Festival", "followup", "kyc"];
 export const applyMenuRights = (menuItems, rights, activeModuleNames = []) => {
   const hasPageRight = (name) => {
     if (!name) return true;
@@ -70,7 +70,7 @@ export const applyMenuRights = (menuItems, rights, activeModuleNames = []) => {
         const canView = hasSpecifiedRights(item.rightsKeys);
         if (!canView) return null;
       } else if (item.pageName) {
-               const isUpgradedModule =
+        const isUpgradedModule =
           item.moduleName &&
           activeModuleNames.includes(item.moduleName) &&
           !RIGHTS_REQUIRED_MODULES.includes(item.moduleName);

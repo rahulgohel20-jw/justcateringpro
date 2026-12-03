@@ -69,7 +69,7 @@ const getCompanyAuthInfo = () => {
     const parsed = JSON.parse(authStorage);
     const user = parsed?.state?.user || {};
     return {
-       companyMobileNo:
+      companyMobileNo:
         user.userBasicDetails?.officeNo ||
         user.company?.mobileNo ||
         user.mobileNo ||
@@ -107,11 +107,11 @@ export default function SummaryItemModalOutsideAgency({
   eventId,
   type,
   eventFunctionsFromParent = [],
-   eventVenueName = "",    
-  mealType,          
-  mealNotes,         
-  mealNotesHindi,    
-  mealNotesGujarati, 
+  eventVenueName = "",
+  mealType,
+  mealNotes,
+  mealNotesHindi,
+  mealNotesGujarati,
 }) {
   const [expandedItems, setExpandedItems] = useState({});
   const [apiData, setApiData] = useState(null);
@@ -130,17 +130,17 @@ export default function SummaryItemModalOutsideAgency({
   const [selectedItemForLang, setSelectedItemForLang] = useState(null);
   const [selectedIndexForLang, setSelectedIndexForLang] = useState(null);
   const [successMessage, setSuccessMessage] = useState("");
-const [shareTarget, setShareTarget] = useState(null);   // { item, index } -> share modal
-const [pendingShare, setPendingShare] = useState(null); // { method, name, mobile } -> carried through lang modal
+  const [shareTarget, setShareTarget] = useState(null);   // { item, index } -> share modal
+  const [pendingShare, setPendingShare] = useState(null); // { method, name, mobile } -> carried through lang modal
   const userId = localStorage.getItem("userId");
   const { hasModuleAccess } = useModuleAccess();
-    const candirectsharewhatapp = hasModuleAccess("Direct Share on Whatsapp");
+  const candirectsharewhatapp = hasModuleAccess("Direct Share on Whatsapp");
 
   useEffect(() => {
-  if (!successMessage) return;
-  const timer = setTimeout(() => setSuccessMessage(""), 3000);
-  return () => clearTimeout(timer);
-}, [successMessage]);
+    if (!successMessage) return;
+    const timer = setTimeout(() => setSuccessMessage(""), 3000);
+    return () => clearTimeout(timer);
+  }, [successMessage]);
 
   useEffect(() => {
     if (!open) return;
@@ -149,68 +149,68 @@ const [pendingShare, setPendingShare] = useState(null); // { method, name, mobil
     return () => window.removeEventListener("keydown", handleEscape);
   }, [open, onClose]);
 
-useEffect(() => {
-  if (!open) return;
+  useEffect(() => {
+    if (!open) return;
 
-  let cancelled = false;
+    let cancelled = false;
 
-  setApiData(null);
-  setExpandedItems({});
-  setError(null);
+    setApiData(null);
+    setExpandedItems({});
+    setError(null);
 
-  const fetchData = async () => {
-    setLoading(true);
-    try {
-      const response = await GetOutsideSummary(eventFunctionId, eventId, type);
-      if (cancelled) return;
+    const fetchData = async () => {
+      setLoading(true);
+      try {
+        const response = await GetOutsideSummary(eventFunctionId, eventId, type);
+        if (cancelled) return;
 
-      const details = response?.data?.data?.["Menu Allocation Details"];
-      setApiData(Array.isArray(details) && details.length > 0 ? details : []);
-    } catch (err) {
-      if (cancelled) return;
-      console.error("Error fetching summary data:", err);
-      setApiData([]);
-      setError("Failed to load data");
-    } finally {
-      if (!cancelled) setLoading(false);
-    }
+        const details = response?.data?.data?.["Menu Allocation Details"];
+        setApiData(Array.isArray(details) && details.length > 0 ? details : []);
+      } catch (err) {
+        if (cancelled) return;
+        console.error("Error fetching summary data:", err);
+        setApiData([]);
+        setError("Failed to load data");
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    };
+
+    fetchData();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [open, eventFunctionId, eventId, type]);
+
+  const pickName = (f) => {
+    if (!f) return "";
+    const shift = f.banquetHallShifts?.[0];
+    return (
+      f.banquetHallName ||
+      shift?.banquetHallName ||
+      f.banquetHall?.nameEnglish ||
+      f.venue?.nameEnglish ||
+      f.function_venue ||
+      ""
+    );
   };
 
-  fetchData();
+  const getFunctionVenue = (eventFunction) => {
+    const own = pickName(eventFunction);
+    if (own) return own;
 
-  return () => {
-    cancelled = true;
+    // use the API's id if present, otherwise the prop id
+    const id = eventFunction?.id ?? eventFunctionId;
+    const parentMatch = eventFunctionsFromParent.find(
+      (f) => String(f.id) === String(id),
+    );
+    return pickName(parentMatch) || eventVenueName || "N/A";
   };
-}, [open, eventFunctionId, eventId, type]);
 
-const pickName = (f) => {
-  if (!f) return "";
-  const shift = f.banquetHallShifts?.[0];
-  return (
-    f.banquetHallName ||
-    shift?.banquetHallName ||
-    f.banquetHall?.nameEnglish ||
-    f.venue?.nameEnglish ||
-    f.function_venue ||
-    ""
-  );
-};
-
-const getFunctionVenue = (eventFunction) => {
-  const own = pickName(eventFunction);
-  if (own) return own;
-
-  // use the API's id if present, otherwise the prop id
-  const id = eventFunction?.id ?? eventFunctionId;
-  const parentMatch = eventFunctionsFromParent.find(
-    (f) => String(f.id) === String(id),
-  );
-  return pickName(parentMatch) || eventVenueName || "N/A";
-};
-
-const displayData = apiData
-  ? isShowingAllFunctions
-    ? apiData.flatMap((functionData) =>
+  const displayData = apiData
+    ? isShowingAllFunctions
+      ? apiData.flatMap((functionData) =>
         functionData.agencyResponse.map((agency) => ({
           ...agency,
           functionName: functionData.eventFunction?.function?.nameEnglish || "N/A",
@@ -218,126 +218,127 @@ const displayData = apiData
           venue: getFunctionVenue(functionData.eventFunction), // ⬅ changed
         }))
       )
-    : apiData[0]?.agencyResponse || []
-  : [];
+      : apiData[0]?.agencyResponse || []
+    : [];
 
-const singleFunctionInfo =
-  !isShowingAllFunctions && apiData?.[0]
-    ? {
+  const singleFunctionInfo =
+    !isShowingAllFunctions && apiData?.[0]
+      ? {
         functionName: apiData[0].eventFunction?.function?.nameEnglish || "N/A",
         functionDateTime: apiData[0].eventFunction?.functionStartDateTime || "N/A",
         venue: getFunctionVenue(apiData[0].eventFunction), // ⬅ changed
       }
-    : null;
+      : null;
 
   const toggleItems = (index) => {
     setExpandedItems((prev) => ({ ...prev, [index]: !prev[index] }));
   };
 
   const buildFormData = async (item, lang) => {
- const agencyId = item.contactId || item.agencyId || item.agency?.id || null;
+    const agencyId = item.contactId || item.agencyId || item.agency?.id || null;
 
-let allItemIds = [];
-if (agencyId) {
-  const itemsRes = await GetSelectedItemsForReportFilter(eventFunctionId, eventId, [agencyId]);
-  allItemIds = itemsRes?.data?.data?.map((i) => i.id) || [];
-}
+    let allItemIds = [];
+    if (agencyId) {
+      const itemsRes = await GetSelectedItemsForReportFilter(eventFunctionId, eventId, [agencyId]);
+      allItemIds = itemsRes?.data?.data?.map((i) => i.id) || [];
+    }
 
-const categoryRes = await GetAllRawMaterialAllocationCategory(eventId);
-const allCategoryIds =
-  categoryRes?.data?.data?.["Raw Material Category Details"]?.map((c) => c.id) || [];
+    const categoryRes = await GetAllRawMaterialAllocationCategory(eventId);
+    const allCategoryIds =
+      categoryRes?.data?.data?.["Raw Material Category Details"]?.map((c) => c.id) || [];
 
-  const formData = new FormData();
-  formData.append("eventId", eventId);
-  formData.append("partyId", -1);
-  formData.append("eventFunctionId", eventFunctionId ?? -1);
-  formData.append("adminTemplateModuleId", 10);
-  formData.append("type", "outside");
-  formData.append("userId", userId);
-  formData.append("lang", lang);
-  formData.append("isCategoryImage", 1);
-  formData.append("isCategoryInstruction", 0);
-  formData.append("isCategorySlogan", 1);
-  formData.append("isItemImage", 1);
-  formData.append("isCombo", 0);
-  formData.append("isItemInstruction", 0);
-  formData.append("isItemSlogan", 1);
-  formData.append("isCompanyDetails", 1);
-  formData.append("isCompanyLogo", 0);
-  formData.append("isPartyDetails", 0);
-  formData.append("isWithQty", 0);
-  formData.append("isFunctionWise", 0);
-  formData.append("isContinuous",0);
-  formData.append("pageSize", "");
-  formData.append("isWithPrice", 1);
-  formData.append("isContactNoVisible", 1); 
-  formData.append("isAddMenu", 0);
-  formData.append("isNotes", 0);
-  formData.append("isAdvancePayment",0);
-  formData.append("withOutBg",0);
- formData.append("withVendor",0);
- formData.append("isAllItemTogether",0);
- formData.append("isShowRoomDetails",0);
- formData.append("headingFontColor", "rgba(0,0,0,1)");
-formData.append("descriptionFontColor", "rgba(0,0,0,1)");
-formData.append("contentFontColor", "rgba(0,0,0,1)");
- formData.append("isShowFunctionDetails",0);
- formData.append("isShowFunctionImg",0);
-  formData.append("showAddOnLabel",0);
-  formData.append("showLastPage",0);
-  formData.append("isSignatureVisible" ,0);
-  formData.append("isShowPackageLabel",0);
-  formData.append("isDoc", 0);
-  formData.append("isExtraCharges", 0);
-  formData.append("isExcel", 0);
-  formData.append("isTermsCond", 0);
-  formData.append("isHalfPax", 0);
-  formData.append("is3Column", 0);
-  formData.append("isFunctionNextPage", 0);
-  formData.append("isShowFunctionNotes",0);
-  formData.append("isShowMultiFunction", 0);
-  formData.append("isAddDecoration", 0);
-  formData.append("isOnePage", 0);
-  formData.append("isShowEventRemarks", 0);
-  formData.append("isShowManagerDetails",0);
-formData.append("isShowPaxs",0);
-  formData.append("showAdditional", 0);
-  formData.append("isAgencyNextPage", 1);
-  formData.append("isItemShow",1);
-  formData.append("storeIssueWise" , 0);
-  formData.append("isAddStoreIssue",0);
-  formData.append("is5Column" , 0);
-  formData.append("leadAssignId", 0);
-  formData.append("priority", "");
-  formData.append("sourceId", 0);
-  formData.append("statusId", 0);
+    const formData = new FormData();
+    formData.append("eventId", eventId);
+    formData.append("partyId", -1);
+    formData.append("eventFunctionId", eventFunctionId ?? -1);
+    formData.append("adminTemplateModuleId", 10);
+    formData.append("type", "outside");
+    formData.append("userId", userId);
+    formData.append("lang", lang);
+    formData.append("isCategoryImage", 1);
+    formData.append("isCategoryInstruction", 0);
+    formData.append("isCategorySlogan", 1);
+    formData.append("isItemImage", 1);
+    formData.append("isCombo", 0);
+    formData.append("isItemInstruction", 0);
+    formData.append("isItemSlogan", 1);
+    formData.append("isCompanyDetails", 1);
+    formData.append("isCompanyLogo", 0);
+    formData.append("isPartyDetails", 0);
+    formData.append("isWithQty", 0);
+    formData.append("isFunctionWise", 0);
+    formData.append("isContinuous", 0);
+    formData.append("pageSize", "");
+    formData.append("isWithPrice", 1);
+    formData.append("isContactNoVisible", 1);
+    formData.append("isAddMenu", 0);
+    formData.append("isNotes", 0);
+    formData.append("isAdvancePayment", 0);
+    formData.append("withOutBg", 0);
+    formData.append("withVendor", 0);
+    formData.append("isAllItemTogether", 0);
+    formData.append("isShowRoomDetails", 0);
+    formData.append("headingFontColor", "rgba(0,0,0,1)");
+    formData.append("descriptionFontColor", "rgba(0,0,0,1)");
+    formData.append("contentFontColor", "rgba(0,0,0,1)");
+    formData.append("isShowFunctionDetails", 0);
+    formData.append("isShowFunctionImg", 0);
+    formData.append("showAddOnLabel", 0);
+    formData.append("showLastPage", 0);
+    formData.append("isSignatureVisible", 0);
+    formData.append("isShowPackageLabel", 0);
+    formData.append("isDoc", 0);
+    formData.append("isExtraCharges", 0);
+    formData.append("isExcel", 0);
+    formData.append("isTermsCond", 0);
+    formData.append("isHalfPax", 0);
+    formData.append("is3Column", 0);
+    formData.append("isFunctionNextPage", 0);
+    formData.append("isShowFunctionNotes", 0);
+    formData.append("isShowMultiFunction", 0);
+    formData.append("isAddDecoration", 0);
+    formData.append("isOnePage", 0);
+    formData.append("isShowEventRemarks", 0);
+    formData.append("isShowManagerDetails", 0);
+    formData.append("isShowPaxs", 0);
+    formData.append("showAdditional", 0);
+    formData.append("isAgencyNextPage", 1);
+    formData.append("isItemShow", 1);
+    formData.append("storeIssueWise", 0);
+    formData.append("isAddStoreIssue", 0);
+    formData.append("is5Column", 0);
+    formData.append("isTermsConditionNextPage", 0);
+    formData.append("leadAssignId", 0);
+    formData.append("priority", "");
+    formData.append("sourceId", 0);
+    formData.append("statusId", 0);
 
-  if (agencyId) formData.append("agencyId[]", agencyId);
-  allItemIds.forEach((id) => formData.append("itemId[]", id));
-  allCategoryIds.forEach((id) => formData.append("rawMaterialCatIds[]", id));
+    if (agencyId) formData.append("agencyId[]", agencyId);
+    allItemIds.forEach((id) => formData.append("itemId[]", id));
+    allCategoryIds.forEach((id) => formData.append("rawMaterialCatIds[]", id));
 
-  if (eventFunctionId != null && eventFunctionId !== -1) {
-    formData.append("eventFunctionIds[]", eventFunctionId);
-  }
-  // managerIds[] intentionally omitted (no manager selector in this modal)
+    if (eventFunctionId != null && eventFunctionId !== -1) {
+      formData.append("eventFunctionIds[]", eventFunctionId);
+    }
+    // managerIds[] intentionally omitted (no manager selector in this modal)
 
-  formData.append("catFontId", -1);
-  formData.append("itemFontId", -1);
-  formData.append("sloganFontId", -1);
-  formData.append("catFontSize", -1);
-  formData.append("itemFontSize", -1);
-  formData.append("sloganFontSize", -1);
+    formData.append("catFontId", -1);
+    formData.append("itemFontId", -1);
+    formData.append("sloganFontId", -1);
+    formData.append("catFontSize", -1);
+    formData.append("itemFontSize", -1);
+    formData.append("sloganFontSize", -1);
 
-  return formData;
-};
+    return formData;
+  };
 
 
-const handleWhatsAppWebClick = (item, index) => {
-  setSelectedItemForLang(item);
-  setSelectedIndexForLang(index);
-  setGeneratingType("whatsapp-web");
-  setShowLangSelect(true);
-};
+  const handleWhatsAppWebClick = (item, index) => {
+    setSelectedItemForLang(item);
+    setSelectedIndexForLang(index);
+    setGeneratingType("whatsapp-web");
+    setShowLangSelect(true);
+  };
 
   // ── WhatsApp: open lang modal ─────────────────────────────────────────────
   // const handleWhatsAppClick = (item, index) => {
@@ -348,30 +349,30 @@ const handleWhatsAppWebClick = (item, index) => {
   // };
 
   // WhatsApp button now opens the share modal
-const handleWhatsAppClick = (item, index) => {
-  setShareTarget({ item, index });
-};
+  const handleWhatsAppClick = (item, index) => {
+    setShareTarget({ item, index });
+  };
 
-// Share modal -> remember choice -> open language modal
-const handleShareSubmit = async ({ method, name, mobile }) => {
-  const { item, index } = shareTarget || {};
-  if (!item) return;
+  // Share modal -> remember choice -> open language modal
+  const handleShareSubmit = async ({ method, name, mobile }) => {
+    const { item, index } = shareTarget || {};
+    if (!item) return;
 
-  if (method === "direct") {
-    const direct = (item.number || item.mobile || item.contactNumber || "").replace(/\D/g, "");
-    if (direct.length < 10) {
-      errorMsgPopup("No valid WhatsApp number found for this contact.");
-      return;
+    if (method === "direct") {
+      const direct = (item.number || item.mobile || item.contactNumber || "").replace(/\D/g, "");
+      if (direct.length < 10) {
+        errorMsgPopup("No valid WhatsApp number found for this contact.");
+        return;
+      }
     }
-  }
 
-  setPendingShare({ method, name, mobile });
-  setSelectedItemForLang(item);
-  setSelectedIndexForLang(index);
-  setGeneratingType("whatsapp");
-  setShareTarget(null);
-  setShowLangSelect(true);
-};
+    setPendingShare({ method, name, mobile });
+    setSelectedItemForLang(item);
+    setSelectedIndexForLang(index);
+    setGeneratingType("whatsapp");
+    setShareTarget(null);
+    setShowLangSelect(true);
+  };
 
   // ── PDF: open lang modal ──────────────────────────────────────────────────
   const handlePdfClick = (item, index) => {
@@ -383,137 +384,137 @@ const handleShareSubmit = async ({ method, name, mobile }) => {
 
   // ── Lang selected: generate + act ────────────────────────────────────────
   const handleLangSelect = async (lang) => {
-  setShowLangSelect(false);
-  const item = selectedItemForLang;
-  const index = selectedIndexForLang;
-  const actionType = generatingType;
+    setShowLangSelect(false);
+    const item = selectedItemForLang;
+    const index = selectedIndexForLang;
+    const actionType = generatingType;
 
 
-const notifyWhatsApp = async (url) => {
-  try {
-    const { companyMobileNo, companyName } = getCompanyAuthInfo();
-    const share = pendingShare;
+    const notifyWhatsApp = async (url) => {
+      try {
+        const { companyMobileNo, companyName } = getCompanyAuthInfo();
+        const share = pendingShare;
 
-    const phoneRaw =
-      share?.method === "details"
-        ? share.mobile
-        : item.number || item.mobile || item.contactNumber || "";
+        const phoneRaw =
+          share?.method === "details"
+            ? share.mobile
+            : item.number || item.mobile || item.contactNumber || "";
 
-    const wres = await WhatsAppPdf({
-      companyMobileNo,
-      companyName,
-      mobileNo: phoneRaw.replace(/\D/g, ""),
-      moduleName: "Order Report",
-      partyName:
-        share?.method === "details" ? share.name || "" : item.contactName || "",
-      url,
-      userId: Number(userId) || 0,
-    });
+        const wres = await WhatsAppPdf({
+          companyMobileNo,
+          companyName,
+          mobileNo: phoneRaw.replace(/\D/g, ""),
+          moduleName: "Order Report",
+          partyName:
+            share?.method === "details" ? share.name || "" : item.contactName || "",
+          url,
+          userId: Number(userId) || 0,
+        });
 
-    setSuccessMessage(
-      wres?.data?.success ? "Report sent successfully!" : "Report not sent!"
-    );
-  } catch (err) {
-    console.error("WhatsAppPdf notify failed:", err);
-    setSuccessMessage("Report not sent!");
-  }
-};
+        setSuccessMessage(
+          wres?.data?.success ? "Report sent successfully!" : "Report not sent!"
+        );
+      } catch (err) {
+        console.error("WhatsAppPdf notify failed:", err);
+        setSuccessMessage("Report not sent!");
+      }
+    };
 
-  // if (item._cachedPdfUrl) {
-  //   if (actionType === "whatsapp") {
-  //     await notifyWhatsApp(item._cachedPdfUrl);
-  //     const phone = item.number || item.mobile || item.contactNumber || "";
-  //     const greeting = item.contactName || "there";
-  //     const message = `Hi ${greeting},\nPlease find the attached PDF.\n\n${item._cachedPdfUrl}`;
-  //     window.open(`https://wa.me/${phone.replace(/\D/g, "")}?text=${encodeURIComponent(message)}`, "_blank");
-  //   } else {
-  //     window.open(item._cachedPdfUrl, "_blank");
-  //   }
-  //   return;
-  // }
+    // if (item._cachedPdfUrl) {
+    //   if (actionType === "whatsapp") {
+    //     await notifyWhatsApp(item._cachedPdfUrl);
+    //     const phone = item.number || item.mobile || item.contactNumber || "";
+    //     const greeting = item.contactName || "there";
+    //     const message = `Hi ${greeting},\nPlease find the attached PDF.\n\n${item._cachedPdfUrl}`;
+    //     window.open(`https://wa.me/${phone.replace(/\D/g, "")}?text=${encodeURIComponent(message)}`, "_blank");
+    //   } else {
+    //     window.open(item._cachedPdfUrl, "_blank");
+    //   }
+    //   return;
+    // }
 
-  setGeneratingPdf(true);
-  setGeneratingRowIndex(index);
+    setGeneratingPdf(true);
+    setGeneratingRowIndex(index);
 
-  try {
-    const formData = await buildFormData(item, lang);
-    const data = await AddExclusiveReport(formData);
-    console.log("AddExclusiveReport:", data?.data);   // add this
-    if (data?.data?.success) {
-  item._cachedPdfUrl = data?.data?.report_path;
+    try {
+      const formData = await buildFormData(item, lang);
+      const data = await AddExclusiveReport(formData);
+      console.log("AddExclusiveReport:", data?.data);   // add this
+      if (data?.data?.success) {
+        item._cachedPdfUrl = data?.data?.report_path;
 
-  if (actionType === "whatsapp") {
-    await notifyWhatsApp(data?.data?.report_path);
- } else if (actionType === "whatsapp-web") {
-  const phone = item.number || item.mobile || item.contactNumber || "";
-  const greeting = (item.contactName || "THERE").toUpperCase();
-  const functionName = item.functionName || singleFunctionInfo?.functionName || "";
-  const functionDateTime = item.functionDateTime || singleFunctionInfo?.functionDateTime || "";
-const venueName =
-  item.venue ||
-  singleFunctionInfo?.venue ||
-  getFunctionVenue({ id: eventFunctionId });  const dateStr = formatWaDate(functionDateTime);
-  const timeStr = item.time || formatWaTime(functionDateTime);
+        if (actionType === "whatsapp") {
+          await notifyWhatsApp(data?.data?.report_path);
+        } else if (actionType === "whatsapp-web") {
+          const phone = item.number || item.mobile || item.contactNumber || "";
+          const greeting = (item.contactName || "THERE").toUpperCase();
+          const functionName = item.functionName || singleFunctionInfo?.functionName || "";
+          const functionDateTime = item.functionDateTime || singleFunctionInfo?.functionDateTime || "";
+          const venueName =
+            item.venue ||
+            singleFunctionInfo?.venue ||
+            getFunctionVenue({ id: eventFunctionId }); const dateStr = formatWaDate(functionDateTime);
+          const timeStr = item.time || formatWaTime(functionDateTime);
 
-  const mealTypeName = (
-    lang === 1 ? mealType?.nameHindi :
-    lang === 2 ? mealType?.nameGujarati :
-    mealType?.nameEnglish
-  )?.trim() || mealType?.nameEnglish || "";
+          const mealTypeName = (
+            lang === 1 ? mealType?.nameHindi :
+              lang === 2 ? mealType?.nameGujarati :
+                mealType?.nameEnglish
+          )?.trim() || mealType?.nameEnglish || "";
 
-  const mealNotesText = (
-    lang === 1 ? mealNotesHindi :
-    lang === 2 ? mealNotesGujarati :
-    mealNotes
-  ) || mealNotes || "";
+          const mealNotesText = (
+            lang === 1 ? mealNotesHindi :
+              lang === 2 ? mealNotesGujarati :
+                mealNotes
+          ) || mealNotes || "";
 
-  const itemLines = (item.allocationItems || [])
-    .map((ai) => {
-      const qty = Number(ai.qty || 0);
-      const unit = (ai.unitName || "").toUpperCase();
-      const instruction = ai.notes || ai.remarks || "";
-      let line = `${(ai.itemName || "").toUpperCase()} for ${qty}${unit ? ` ${unit}` : ""}`;
-      if (instruction) line += `\n  - ${instruction}`;
-      return line;
-    })
-    .join("\n");
+          const itemLines = (item.allocationItems || [])
+            .map((ai) => {
+              const qty = Number(ai.qty || 0);
+              const unit = (ai.unitName || "").toUpperCase();
+              const instruction = ai.notes || ai.remarks || "";
+              let line = `${(ai.itemName || "").toUpperCase()} for ${qty}${unit ? ` ${unit}` : ""}`;
+              if (instruction) line += `\n  - ${instruction}`;
+              return line;
+            })
+            .join("\n");
 
-  const messageLines = [
-    `TO ${greeting},`,
-    dateStr ? ` Date : ${dateStr} ` : null,
-    venueName && venueName !== "N/A" ? ` At Venue : ${venueName}` : null,
-    functionName
-      ? `${functionName.toUpperCase()} Ready${timeStr ? ` at ${timeStr}` : ""},Requirement :`
-      : null,
-    mealTypeName ? ` Meal Type : ${mealTypeName}` : null,
-    itemLines || null,
-    mealNotesText ? ` Notes : ${mealNotesText}` : null,
-  ].filter((line) => line !== null);
+          const messageLines = [
+            `TO ${greeting},`,
+            dateStr ? ` Date : ${dateStr} ` : null,
+            venueName && venueName !== "N/A" ? ` At Venue : ${venueName}` : null,
+            functionName
+              ? `${functionName.toUpperCase()} Ready${timeStr ? ` at ${timeStr}` : ""},Requirement :`
+              : null,
+            mealTypeName ? ` Meal Type : ${mealTypeName}` : null,
+            itemLines || null,
+            mealNotesText ? ` Notes : ${mealNotesText}` : null,
+          ].filter((line) => line !== null);
 
-  console.log("message", messageLines);
+          console.log("message", messageLines);
 
-  const message = messageLines.join("\n");
+          const message = messageLines.join("\n");
 
-  window.open(
-    `https://wa.me/${phone.replace(/\D/g, "")}?text=${encodeURIComponent(message)}`,
-    "_blank"
-  );
-} else {
-    window.open(data?.data?.report_path, "_blank");
-  }
-} else {
-  errorMsgPopup(data?.data?.msg || "Failed to generate report");
-}
-  } catch (err) {
-  console.error("handleWhatsAppClick failed:", err, err?.response);
-  setSuccessMessage(err?.response?.data?.msg || "Something went wrong");
-} finally {
-  setGeneratingPdf(false);
-  setGeneratingRowIndex(null);
-  setGeneratingType(null);
-  setPendingShare(null);
-}
-};
+          window.open(
+            `https://wa.me/${phone.replace(/\D/g, "")}?text=${encodeURIComponent(message)}`,
+            "_blank"
+          );
+        } else {
+          window.open(data?.data?.report_path, "_blank");
+        }
+      } else {
+        errorMsgPopup(data?.data?.msg || "Failed to generate report");
+      }
+    } catch (err) {
+      console.error("handleWhatsAppClick failed:", err, err?.response);
+      setSuccessMessage(err?.response?.data?.msg || "Something went wrong");
+    } finally {
+      setGeneratingPdf(false);
+      setGeneratingRowIndex(null);
+      setGeneratingType(null);
+      setPendingShare(null);
+    }
+  };
 
   return (
     <AnimatePresence>
@@ -536,22 +537,22 @@ const venueName =
               <div className="bg-white border-b border-gray-200 px-6 py-4 flex-shrink-0">
                 <div className="flex items-center justify-between">
                   <h2 className="text-xl font-semibold text-gray-800">
-  <FormattedMessage
-    id="COMMON.SUMMARY_ITEM_OUTSIDE_AGENCY"
-    defaultMessage="Summary Item - Outside Agency"
-  />
-  {isShowingAllFunctions && (
-    <>
-      {" "}
-      (
-      <FormattedMessage
-        id="COMMON.ALL_FUNCTIONS"
-        defaultMessage="All Functions"
-      />
-      )
-    </>
-  )}
-</h2>
+                    <FormattedMessage
+                      id="COMMON.SUMMARY_ITEM_OUTSIDE_AGENCY"
+                      defaultMessage="Summary Item - Outside Agency"
+                    />
+                    {isShowingAllFunctions && (
+                      <>
+                        {" "}
+                        (
+                        <FormattedMessage
+                          id="COMMON.ALL_FUNCTIONS"
+                          defaultMessage="All Functions"
+                        />
+                        )
+                      </>
+                    )}
+                  </h2>
 
                   <button onClick={onClose} className="text-gray-400 hover:text-gray-600 transition-colors">
                     <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -584,18 +585,18 @@ const venueName =
                           </div>
                           <div className="flex flex-col">
                             <div className="text-xs text-gray-600 mb-1">  <FormattedMessage
-    id="COMMON.DATE_AND_TIME"
-    defaultMessage="Date and Time"
-  /></div>
+                              id="COMMON.DATE_AND_TIME"
+                              defaultMessage="Date and Time"
+                            /></div>
                             <div className="text-sm font-medium text-gray-800 bg-gray-50 px-4 py-2 rounded-lg border border-gray-200">
                               {singleFunctionInfo.functionDateTime}
                             </div>
                           </div>
                           <div className="flex flex-col">
                             <div className="text-xs text-gray-600 mb-1">  <FormattedMessage
-    id="COMMON.VENUE"
-    defaultMessage="Venue"
-  /></div>
+                              id="COMMON.VENUE"
+                              defaultMessage="Venue"
+                            /></div>
                             <div className="text-sm font-medium text-gray-800 bg-gray-50 px-4 py-2 rounded-lg border border-gray-200">
                               {singleFunctionInfo.venue}
                             </div>
@@ -608,56 +609,56 @@ const venueName =
                         <div className={`grid ${isShowingAllFunctions ? "grid-cols-7" : "grid-cols-6"} gap-4 mb-3 pb-3 border-b border-gray-300`}>
                           <div className="text-sm font-semibold text-gray-700">#</div>
                           {isShowingAllFunctions && <div className="text-sm font-semibold text-gray-700">Function</div>}
-                       <div className="text-sm font-semibold text-gray-700">
-  <FormattedMessage
-    id="COMMON.SR_NO_SYMBOL"
-    defaultMessage="#"
-  />
-</div>
+                          <div className="text-sm font-semibold text-gray-700">
+                            <FormattedMessage
+                              id="COMMON.SR_NO_SYMBOL"
+                              defaultMessage="#"
+                            />
+                          </div>
 
-{isShowingAllFunctions && (
-  <div className="text-sm font-semibold text-gray-700">
-    <FormattedMessage
-      id="COMMON.FUNCTION"
-      defaultMessage="Function"
-    />
-  </div>
-)}
+                          {isShowingAllFunctions && (
+                            <div className="text-sm font-semibold text-gray-700">
+                              <FormattedMessage
+                                id="COMMON.FUNCTION"
+                                defaultMessage="Function"
+                              />
+                            </div>
+                          )}
 
-<div className="text-sm font-semibold text-gray-700">
-  <FormattedMessage
-    id="COMMON.CONTACT_NAME"
-    defaultMessage="Contact Name"
-  />
-</div>
+                          <div className="text-sm font-semibold text-gray-700">
+                            <FormattedMessage
+                              id="COMMON.CONTACT_NAME"
+                              defaultMessage="Contact Name"
+                            />
+                          </div>
 
-<div className="text-sm font-semibold text-gray-700 text-center">
-  <FormattedMessage
-    id="COMMON.TOTAL_PERSON"
-    defaultMessage="Total Person"
-  />
-</div>
+                          <div className="text-sm font-semibold text-gray-700 text-center">
+                            <FormattedMessage
+                              id="COMMON.TOTAL_PERSON"
+                              defaultMessage="Total Person"
+                            />
+                          </div>
 
-<div className="text-sm font-semibold text-gray-700 text-center">
-  <FormattedMessage
-    id="COMMON.TOTAL_QUANTITY"
-    defaultMessage="Total Quantity"
-  />
-</div>
+                          <div className="text-sm font-semibold text-gray-700 text-center">
+                            <FormattedMessage
+                              id="COMMON.TOTAL_QUANTITY"
+                              defaultMessage="Total Quantity"
+                            />
+                          </div>
 
-<div className="text-sm font-semibold text-gray-700 text-center">
-  <FormattedMessage
-    id="COMMON.TOTAL_PRICE"
-    defaultMessage="Total Price"
-  />
-</div>
+                          <div className="text-sm font-semibold text-gray-700 text-center">
+                            <FormattedMessage
+                              id="COMMON.TOTAL_PRICE"
+                              defaultMessage="Total Price"
+                            />
+                          </div>
 
-<div className="text-sm font-semibold text-gray-700 text-center">
-  <FormattedMessage
-    id="COMMON.ACTIONS"
-    defaultMessage="Actions"
-  />
-</div>
+                          <div className="text-sm font-semibold text-gray-700 text-center">
+                            <FormattedMessage
+                              id="COMMON.ACTIONS"
+                              defaultMessage="Actions"
+                            />
+                          </div>
                         </div>
 
                         {displayData.length === 0 ? (
@@ -681,58 +682,58 @@ const venueName =
                                 {/* Action Buttons */}
                                 <div className="flex justify-center gap-2">
                                   {/* WhatsApp Button */}
-                                   {candirectsharewhatapp && (
-                                 <Tooltip title="Send via WhatsApp">
-  <button
-    onClick={() => handleWhatsAppClick(agency, index)}
-    disabled={generatingPdf}
-    className="p-2 rounded-full bg-green-500 hover:bg-green-600 text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-  >
-    {generatingPdf && generatingRowIndex === index && generatingType === "whatsapp" ? (
-      <svg className="w-5 h-5 animate-spin" fill="none" viewBox="0 0 24 24">
-        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
-      </svg>
-    ) : (
-      <WhatsAppIcon />
-    )}
-  </button>
-</Tooltip>
-                                   )}
+                                  {candirectsharewhatapp && (
+                                    <Tooltip title="Send via WhatsApp">
+                                      <button
+                                        onClick={() => handleWhatsAppClick(agency, index)}
+                                        disabled={generatingPdf}
+                                        className="p-2 rounded-full bg-green-500 hover:bg-green-600 text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                                      >
+                                        {generatingPdf && generatingRowIndex === index && generatingType === "whatsapp" ? (
+                                          <svg className="w-5 h-5 animate-spin" fill="none" viewBox="0 0 24 24">
+                                            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                                            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
+                                          </svg>
+                                        ) : (
+                                          <WhatsAppIcon />
+                                        )}
+                                      </button>
+                                    </Tooltip>
+                                  )}
 
-<Tooltip title="Open in Web WhatsApp">
-  <button
-    onClick={() => handleWhatsAppWebClick(agency, index)}
-    disabled={generatingPdf}
-    className="p-2 rounded-full bg-emerald-400 hover:bg-emerald-500 text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-  >
-    {generatingPdf && generatingRowIndex === index && generatingType === "whatsapp-web" ? (
-      <svg className="w-5 h-5 animate-spin" fill="none" viewBox="0 0 24 24">
-        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
-      </svg>
-    ) : (
-      <WhatsAppIcon />
-    )}
-  </button>
-</Tooltip>
+                                  <Tooltip title="Open in Web WhatsApp">
+                                    <button
+                                      onClick={() => handleWhatsAppWebClick(agency, index)}
+                                      disabled={generatingPdf}
+                                      className="p-2 rounded-full bg-emerald-400 hover:bg-emerald-500 text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                                    >
+                                      {generatingPdf && generatingRowIndex === index && generatingType === "whatsapp-web" ? (
+                                        <svg className="w-5 h-5 animate-spin" fill="none" viewBox="0 0 24 24">
+                                          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                                          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
+                                        </svg>
+                                      ) : (
+                                        <WhatsAppIcon />
+                                      )}
+                                    </button>
+                                  </Tooltip>
 
-<Tooltip title="Download PDF">
-  <button
-    onClick={() => handlePdfClick(agency, index)}
-    disabled={generatingPdf}
-    className="p-2 rounded-full bg-red-500 hover:bg-red-600 text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-  >
-    {generatingPdf && generatingRowIndex === index && generatingType === "pdf" ? (
-      <svg className="w-5 h-5 animate-spin" fill="none" viewBox="0 0 24 24">
-        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
-      </svg>
-    ) : (
-      <DownloadIcon />
-    )}
-  </button>
-</Tooltip>
+                                  <Tooltip title="Download PDF">
+                                    <button
+                                      onClick={() => handlePdfClick(agency, index)}
+                                      disabled={generatingPdf}
+                                      className="p-2 rounded-full bg-red-500 hover:bg-red-600 text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                                    >
+                                      {generatingPdf && generatingRowIndex === index && generatingType === "pdf" ? (
+                                        <svg className="w-5 h-5 animate-spin" fill="none" viewBox="0 0 24 24">
+                                          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                                          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
+                                        </svg>
+                                      ) : (
+                                        <DownloadIcon />
+                                      )}
+                                    </button>
+                                  </Tooltip>
 
                                   {/* Expand Button */}
                                   <button
@@ -793,21 +794,21 @@ const venueName =
                                     </div>
                                   </motion.div>
                                 )}
-                              <AnimatePresence>
-  {successMessage && (
-    <motion.div
-      initial={{ opacity: 0, y: -20 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -20 }}
-      className="fixed top-6 left-1/2 -translate-x-1/2 z-[10000] bg-green-600 text-white px-5 py-3 rounded-lg shadow-lg flex items-center gap-2 text-sm font-medium"
-    >
-      <svg className="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-      </svg>
-      {successMessage}
-    </motion.div>
-  )}
-</AnimatePresence>
+                                <AnimatePresence>
+                                  {successMessage && (
+                                    <motion.div
+                                      initial={{ opacity: 0, y: -20 }}
+                                      animate={{ opacity: 1, y: 0 }}
+                                      exit={{ opacity: 0, y: -20 }}
+                                      className="fixed top-6 left-1/2 -translate-x-1/2 z-[10000] bg-green-600 text-white px-5 py-3 rounded-lg shadow-lg flex items-center gap-2 text-sm font-medium"
+                                    >
+                                      <svg className="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                                      </svg>
+                                      {successMessage}
+                                    </motion.div>
+                                  )}
+                                </AnimatePresence>
                               </AnimatePresence>
 
                             </div>
@@ -832,30 +833,30 @@ const venueName =
           </div>
 
           {/* ── Language Select Modal ── */}
-        <LangSelectModal
-  isOpen={showLangSelect}
-  onClose={() => {
-    setShowLangSelect(false);
-    setPendingShare(null);
-    setGeneratingType(null);
-  }}
-  onSelect={handleLangSelect}
-/>
-<WhatsAppShareModal
-  isOpen={!!shareTarget}
-  onClose={() => setShareTarget(null)}
-  onShare={handleShareSubmit}
-  defaultName={shareTarget?.item?.contactName || ""}
-  defaultMobile={
-    shareTarget?.item?.number ||
-    shareTarget?.item?.mobile ||
-    shareTarget?.item?.contactNumber ||
-    ""
-  }
-  directHint={
-    shareTarget?.item?.number ? `Will be sent to ${shareTarget.item.number}` : ""
-  }
-/>
+          <LangSelectModal
+            isOpen={showLangSelect}
+            onClose={() => {
+              setShowLangSelect(false);
+              setPendingShare(null);
+              setGeneratingType(null);
+            }}
+            onSelect={handleLangSelect}
+          />
+          <WhatsAppShareModal
+            isOpen={!!shareTarget}
+            onClose={() => setShareTarget(null)}
+            onShare={handleShareSubmit}
+            defaultName={shareTarget?.item?.contactName || ""}
+            defaultMobile={
+              shareTarget?.item?.number ||
+              shareTarget?.item?.mobile ||
+              shareTarget?.item?.contactNumber ||
+              ""
+            }
+            directHint={
+              shareTarget?.item?.number ? `Will be sent to ${shareTarget.item.number}` : ""
+            }
+          />
 
         </div>
       )}

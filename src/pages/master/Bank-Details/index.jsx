@@ -36,6 +36,7 @@ const BankDetails = () => {
       bankName: bank.bankName || "-",
       branchName: bank.branchName || "-",
       ifscCode: bank.ifscCode || "-",
+      micrNumber: bank.micrNumber || "-",
       upiId: bank.upiId || "-",
       isPrimary: bank.isPrimary || false,
       openingBalance: bank.openingBalance || 0,
@@ -71,7 +72,7 @@ const BankDetails = () => {
     }
     const q = searchQuery.toLowerCase();
     const filtered = originalData.filter((b) =>
-      [b.bankName, b.accountHolderName, b.branchName, b.accountNo, b.ifscCode, b.upiId]
+      [b.bankName, b.accountHolderName, b.branchName, b.accountNo, b.ifscCode, b.upiId, b.micrNumber,]
         .some((val) => String(val || "").toLowerCase().includes(q))
     );
     setTableData(formatBankData(filtered));
@@ -195,9 +196,8 @@ const BankDetails = () => {
                           applySpellSuggestion(s);
                         }}
                         onMouseEnter={() => setSpellIndex(i)}
-                        className={`px-3 py-2 cursor-pointer text-sm text-primary capitalize ${
-                          i === spellIndex ? "bg-gray-100" : "hover:bg-gray-50"
-                        }`}
+                        className={`px-3 py-2 cursor-pointer text-sm text-primary capitalize ${i === spellIndex ? "bg-gray-100" : "hover:bg-gray-50"
+                          }`}
                       >
                         {s}
                       </li>

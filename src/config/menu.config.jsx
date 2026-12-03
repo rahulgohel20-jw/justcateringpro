@@ -417,8 +417,8 @@ export const allMenuItems = (navigate) => {
       ),
       icon: "  text-lg ki-filled ki-people  text-primary",
       path: "/master/addlabourhelper",
-      pageName: "kyc",
-      moduleName: "labour helper",
+      pageName: "labour helper",
+      moduleName: "kyc",
     },
 
     {

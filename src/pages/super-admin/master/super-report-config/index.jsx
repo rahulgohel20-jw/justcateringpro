@@ -22,7 +22,7 @@ const SuperReportConfig = () => {
     try {
       const res = await GETAllreportconfiguration();
       const list = res?.data?.data || [];
-   
+
 
       const mapped = list.map((item, index) => ({
         sr_no: index + 1,
@@ -38,7 +38,7 @@ const SuperReportConfig = () => {
         isCompanyDetails: item.isCompanyDetails,
         isPartyDetails: item.isPartyDetails,
         isWithQuantity: item.isWithQty,
-        isFunctionWise : item.isFunctionWise,
+        isFunctionWise: item.isFunctionWise,
         isContinuous: item.isContinuous,
         labourType: item.type,
         size1: item.size1,
@@ -57,33 +57,34 @@ const SuperReportConfig = () => {
         isRawMaterialCat: item.isRawMaterialCat,
         isAdvancedPay: item.isAdvancedPay,
         isHalfPax: item.isHalfPax,
-        is3Column:item.is3Column,
-        isFunctionNextPage:item.isFunctionNextPage,
-        isShowFunctionNotes:item.isShowFunctionNotes,
-        isShowMultiFunction:item.isShowMultiFunction,
-        isAddDecoration:item.isAddDecoration,
-        isOnePage:item.isOnePage,
-        isShowEventRemarks:item.isShowEventRemarks , 
+        is3Column: item.is3Column,
+        isFunctionNextPage: item.isFunctionNextPage,
+        isShowFunctionNotes: item.isShowFunctionNotes,
+        isShowMultiFunction: item.isShowMultiFunction,
+        isAddDecoration: item.isAddDecoration,
+        isOnePage: item.isOnePage,
+        isShowEventRemarks: item.isShowEventRemarks,
         isShowPaxs: item.isShowPaxs,
         isShowManagerDetails: item.isShowManagerDetails,
-        showAdditional:item.showAdditional,
-        isAgencyNextPage:item.isAgencyNextPage,
-        isItemShow:item.isItemShow,
-        storeIssueWise:item.storeIssueWise,
-        isAddStoreIssue:item.isAddStoreIssue,
-        is5Column:item.is5Column,
-        isSignatureVisible:item.isSignatureVisible,
-        isShowPackageLabel:item.isShowPackageLabel,
-        showLastPage:item.showLastPage,
-        isAllItemTogether:item.isAllItemTogether,
-        isShowRoomDetails:item.isShowRoomDetails,
-        isShowFunctionDetails:item.isShowFunctionDetails,
-        isShowFunctionImg:item.isShowFunctionImg,
-        isStartDate:item.isStartDate,
-        isEndDate:item.isEndDate,
-            }));
+        showAdditional: item.showAdditional,
+        isAgencyNextPage: item.isAgencyNextPage,
+        isItemShow: item.isItemShow,
+        storeIssueWise: item.storeIssueWise,
+        isAddStoreIssue: item.isAddStoreIssue,
+        is5Column: item.is5Column,
+        isTermsConditionNextPage: item.isTermsConditionNextPage,
+        isSignatureVisible: item.isSignatureVisible,
+        isShowPackageLabel: item.isShowPackageLabel,
+        showLastPage: item.showLastPage,
+        isAllItemTogether: item.isAllItemTogether,
+        isShowRoomDetails: item.isShowRoomDetails,
+        isShowFunctionDetails: item.isShowFunctionDetails,
+        isShowFunctionImg: item.isShowFunctionImg,
+        isStartDate: item.isStartDate,
+        isEndDate: item.isEndDate,
+      }));
 
-     
+
 
       setTableData(mapped);
     } catch (err) {
@@ -112,7 +113,7 @@ const SuperReportConfig = () => {
 
   const filteredData = tableData.filter((item) => {
     const value = searchTerm.toLowerCase();
-  
+
 
     return (
       item.mappingName?.toLowerCase().includes(value) ||

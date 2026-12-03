@@ -21,14 +21,14 @@ const AddBankDetailsModal = ({
   const userId = JSON.parse(localStorage.getItem("userId"));
   const [qrImage, setQrImage] = useState(null);
   const [previewUrl, setPreviewUrl] = useState("");
-const DECOR_USER_IDS = ["757" , "233"];
-const HALL_RENT_USER_IDS = ["757" , "233"];
-const canSetDecor = DECOR_USER_IDS.includes(String(userId));
+  const DECOR_USER_IDS = ["757", "233"];
+  const HALL_RENT_USER_IDS = ["757", "233"];
+  const canSetDecor = DECOR_USER_IDS.includes(String(userId));
   const canSetHallRent = HALL_RENT_USER_IDS.includes(String(userId));
-    useEffect(() => {
+  useEffect(() => {
     if (bankDetails?.qrCodePath || bankDetails?.qrCodeImage) {
-  setPreviewUrl(bankDetails.qrCodePath || bankDetails.qrCodeImage);
-}
+      setPreviewUrl(bankDetails.qrCodePath || bankDetails.qrCodeImage);
+    }
     if (bankDetails && isOpen) {
       form.setFieldsValue({
         id: bankDetails?.id || 0,
@@ -37,11 +37,12 @@ const canSetDecor = DECOR_USER_IDS.includes(String(userId));
         bankName: bankDetails.bankName || "",
         branchName: bankDetails.branchName || "",
         ifscCode: bankDetails.ifscCode || "",
+        micrNumber: bankDetails.micrNumber || "",
         upiId: bankDetails.upiId || "",
-        gstNo :bankDetails.gstNo || "",
+        gstNo: bankDetails.gstNo || "",
         isPrimary: bankDetails.isPrimary || false,
         isDecor: bankDetails.isDecor || false,
-          isHallRent: bankDetails.isHallRent || false,  
+        isHallRent: bankDetails.isHallRent || false,
         openingBalance: bankDetails.openingBalance || 0,
 
         // ✅ convert string "DD/MM/YYYY" → dayjs so DatePicker shows the value
@@ -54,7 +55,7 @@ const canSetDecor = DECOR_USER_IDS.includes(String(userId));
       form.setFieldsValue({
         openingDate: dayjs(),
         isDecor: false,
-         isHallRent: false,
+        isHallRent: false,
       });
     }
   }, [bankDetails, isOpen, form]);
@@ -74,7 +75,7 @@ const canSetDecor = DECOR_USER_IDS.includes(String(userId));
   };
   const handleSubmit = async (values) => {
     const hallRentFinal = canSetHallRent ? !!values.isHallRent : false;
-const decorFinal = hallRentFinal ? false : canSetDecor ? !!values.isDecor : false;
+    const decorFinal = hallRentFinal ? false : canSetDecor ? !!values.isDecor : false;
 
 
     try {
@@ -89,18 +90,18 @@ const decorFinal = hallRentFinal ? false : canSetDecor ? !!values.isDecor : fals
               id: "BANK.PRIMARY_EXISTS",
               defaultMessage: "Primary Account Already Exists",
             }),
- html: intl.formatMessage(
-             {
-               id: "BANK.PRIMARY_EXISTS_DETAIL",
-               defaultMessage:
-                 "Account <b>{name}</b> (A/C: {accountNo}) is already set as primary.<br/><br/>Please remove primary status from that account first before setting this account as primary.",
-             },
-             {
-               name: existingPrimary.accountHolderName,
-               accountNo: existingPrimary.accountNo,
-               b: (chunks) => `<b>${chunks}</b>`,
-             },
-           ),            icon: "warning",
+            html: intl.formatMessage(
+              {
+                id: "BANK.PRIMARY_EXISTS_DETAIL",
+                defaultMessage:
+                  "Account <b>{name}</b> (A/C: {accountNo}) is already set as primary.<br/><br/>Please remove primary status from that account first before setting this account as primary.",
+              },
+              {
+                name: existingPrimary.accountHolderName,
+                accountNo: existingPrimary.accountNo,
+                b: (chunks) => `<b>${chunks}</b>`,
+              },
+            ), icon: "warning",
             confirmButtonColor: "#005BA8",
             confirmButtonText: intl.formatMessage({
               id: "COMMON.OK",
@@ -146,11 +147,12 @@ const decorFinal = hallRentFinal ? false : canSetDecor ? !!values.isDecor : fals
       formData.append("bankName", values.bankName);
       formData.append("branchName", values.branchName);
       formData.append("ifscCode", values.ifscCode);
+      formData.append("micrNumber", values.micrNumber || "");
       formData.append("upiId", values.upiId || "");
-      formData.append("gstNo" , values.gstNo || 0);
+      formData.append("gstNo", values.gstNo || 0);
       formData.append("isPrimary", values.isPrimary || false);
       formData.append("isDecor", decorFinal);
-formData.append("isHallRent", hallRentFinal);
+      formData.append("isHallRent", hallRentFinal);
       formData.append("userId", userId);
       formData.append("id", bankDetails?.id || -1);
       formData.append(
@@ -410,7 +412,24 @@ formData.append("isHallRent", hallRentFinal);
               size="large"
             />
           </Form.Item>
-
+          <Form.Item
+            label={
+              <FormattedMessage
+                id="BANK.MICR_NUMBER"
+                defaultMessage="MICR Number (Optional)"
+              />
+            }
+            name="micrNumber"
+            className="mb-3"
+          >
+            <Input
+              placeholder={intl.formatMessage({
+                id: "BANK.MICR_NUMBER_PLACEHOLDER",
+                defaultMessage: "Enter MICR number",
+              })}
+              size="large"
+            />
+          </Form.Item>
           <Form.Item
             label={
               <FormattedMessage
@@ -423,13 +442,13 @@ formData.append("isHallRent", hallRentFinal);
           >
             <Input
               placeholder={intl.formatMessage({
-      id: "BANK.UPI_ID_PLACEHOLDER",
-     defaultMessage: "Enter UPI ID (e.g., user@bank)",
-     })}
+                id: "BANK.UPI_ID_PLACEHOLDER",
+                defaultMessage: "Enter UPI ID (e.g., user@bank)",
+              })}
               size="large"
             />
           </Form.Item>
-<Form.Item
+          <Form.Item
             label={
               <FormattedMessage
                 id="BANK.UPI_ID"
@@ -441,9 +460,9 @@ formData.append("isHallRent", hallRentFinal);
           >
             <Input
               placeholder={intl.formatMessage({
-      id: "BANK.UPI_ID_PLACEHOLDER",
-     defaultMessage: "Enter Gst",
-     })}
+                id: "BANK.UPI_ID_PLACEHOLDER",
+                defaultMessage: "Enter Gst",
+              })}
               size="large"
             />
           </Form.Item>
@@ -461,7 +480,7 @@ formData.append("isHallRent", hallRentFinal);
             <Input
               placeholder="Enter Balance"
               size="large"
-              // disabled={!!bankDetails?.id} // ✅ disabled in edit mode
+            // disabled={!!bankDetails?.id} // ✅ disabled in edit mode
             />
           </Form.Item>
 
@@ -483,12 +502,12 @@ formData.append("isHallRent", hallRentFinal);
           </Form.Item>
 
           <Form.Item
-   label={
-     <FormattedMessage id="BANK.QR_CODE_IMAGE" defaultMessage="QR Code Image" />
-   }
-   name="qrCodeImage"
-    className="mb-4 col-span-2"
-  >
+            label={
+              <FormattedMessage id="BANK.QR_CODE_IMAGE" defaultMessage="QR Code Image" />
+            }
+            name="qrCodeImage"
+            className="mb-4 col-span-2"
+          >
             <Upload
               beforeUpload={() => false}
               maxCount={1}
@@ -497,9 +516,9 @@ formData.append("isHallRent", hallRentFinal);
               showUploadList={false}
               fileList={[]}
             >
-<Button icon={<UploadOutlined />}>
-       <FormattedMessage id="BANK.UPLOAD_QR_CODE" defaultMessage="Upload QR Code" />
-     </Button>            </Upload>
+              <Button icon={<UploadOutlined />}>
+                <FormattedMessage id="BANK.UPLOAD_QR_CODE" defaultMessage="Upload QR Code" />
+              </Button>            </Upload>
 
             {previewUrl && (
               <div className="mt-3">
@@ -525,35 +544,35 @@ formData.append("isHallRent", hallRentFinal);
           >
             <Switch className="accent-primary" />
           </Form.Item>
-       {canSetDecor && (
-  <Form.Item
-    label={
-      <FormattedMessage id="BANK.IS_DECOR" defaultMessage="Is Decor?" />
-    }
-    name="isDecor"
-    valuePropName="checked"
-    className="mb-4"
-  >
-    <Switch className="accent-primary" disabled={!!isHallRentValue} />
-  </Form.Item>
-)}
-{canSetHallRent && (
-  <Form.Item
-    label={
-      <FormattedMessage id="BANK.IS_HALL_RENT" defaultMessage="Is Hall Rent?" />
-    }
-    name="isHallRent"
-    valuePropName="checked"
-    className="mb-4"
-  >
-    <Switch
-      className="accent-primary"
-      onChange={(checked) => {
-        if (checked) form.setFieldsValue({ isDecor: false });
-      }}
-    />
-  </Form.Item>
-)}
+          {canSetDecor && (
+            <Form.Item
+              label={
+                <FormattedMessage id="BANK.IS_DECOR" defaultMessage="Is Decor?" />
+              }
+              name="isDecor"
+              valuePropName="checked"
+              className="mb-4"
+            >
+              <Switch className="accent-primary" disabled={!!isHallRentValue} />
+            </Form.Item>
+          )}
+          {canSetHallRent && (
+            <Form.Item
+              label={
+                <FormattedMessage id="BANK.IS_HALL_RENT" defaultMessage="Is Hall Rent?" />
+              }
+              name="isHallRent"
+              valuePropName="checked"
+              className="mb-4"
+            >
+              <Switch
+                className="accent-primary"
+                onChange={(checked) => {
+                  if (checked) form.setFieldsValue({ isDecor: false });
+                }}
+              />
+            </Form.Item>
+          )}
 
         </div>
 
