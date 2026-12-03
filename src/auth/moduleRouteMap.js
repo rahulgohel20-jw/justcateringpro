@@ -27,7 +27,7 @@ export const MODULE_ROUTES = {
   ],
   "Captain Recipe": ["/captainrecipe"],
   "Food Taste Festival": ["/master/guest"],
-  "labour helper": ["/master/addlabourhelper"],
+  kyc: ["/master/addlabourhelper"],
   "Notes Management": ["/master/notes-management"],
   "Preparation Master": ["/master/preparation-master"],
   "Exhibition Quotation": ["/exhibition-setup", "/exhibition-quotation"],

@@ -161,8 +161,8 @@ const ConfigModal = ({
   isQuotationFlow,
 }) => {
   const userId = localStorage.getItem("userId");
-   const { hasModuleAccess } = useModuleAccess();            
-  const canAccessDecor = hasModuleAccess("Decor");  
+  const { hasModuleAccess } = useModuleAccess();
+  const canAccessDecor = hasModuleAccess("Decor");
   const canShowRoomDetails = String(userId) === "757";
   const [selectedLanguage, setSelectedLanguage] = useState("english");
   const [isQrcode, setIsQrcode] = useState(false);
@@ -252,7 +252,7 @@ const ConfigModal = ({
             categorySlogan: config.isCategorySlogan,
             categoryInstruction: config.isCategoryInstruction,
             categoryImage: config.isCategoryImage,
-           isAddDecoration: canAccessDecor && config.isAddDecoration,
+            isAddDecoration: canAccessDecor && config.isAddDecoration,
             itemSlogan: config.isItemSlogan,
             itemInstruction: config.isItemInstruction,
             isShowFunctionNotes: config.isShowFunctionNotes,
@@ -284,6 +284,7 @@ const ConfigModal = ({
             isShowChequeAmount: config.isShowChequeAmount,
             isAddStoreIssue: config.isAddStoreIssue,
             is5Column: config.is5Column,
+            isTermsConditionNextPage: config.isTermsConditionNextPage,
             isContactNoVisible: config.isContactNoVisible,
             isSignatureVisible: config.isSignatureVisible,
             isShowPackageLabel: config.isShowPackageLabel,
@@ -298,7 +299,7 @@ const ConfigModal = ({
             isNotes: config.isNotes,
             showAddOnLabel: config.showAddOnLabel,
             isSignature: config.isSignature,
-          
+
           })
             .filter(([, v]) => v)
             .map(([k]) => k);
@@ -334,10 +335,10 @@ const ConfigModal = ({
               isHalfPax: config.isHalfPax === 0,
               isOnePage: config.isOnePage === 0,
               isAdvancedPay: config.isAdvancedPay === 1,
-            isAddDecoration: canAccessDecor && config.isAddDecoration === 0,
+              isAddDecoration: canAccessDecor && config.isAddDecoration === 0,
               isShowEventRemarks: config.isShowEventRemarks === 1,
               isShowPaxs: config.isShowPaxs === 1,
-              isShowManagerDetails: config.isShowManagerDetails === 0 ,
+              isShowManagerDetails: config.isShowManagerDetails === 0,
               showAdditional: config.showAdditional === 0,
               isAgencyNextPage: config.isAgencyNextPage === 0,
               isItemShow: config.isItemShow === 0,
@@ -346,6 +347,7 @@ const ConfigModal = ({
               isShowCashAmount: !isType14 && config.isShowCashAmount === 1,
               isAddStoreIssue: config.isAddStoreIssue === 0,
               is5Column: config.is5Column === 0,
+              isTermsConditionNextPage: config === 0,
               isContactNoVisible: config.isContactNoVisible === 0,
               isSignatureVisible: config.isSignatureVisible === 0,
               isShowPackageLabel: config.isShowPackageLabel === 0,
@@ -459,7 +461,7 @@ const ConfigModal = ({
 
   return (
     <Modal
-     open={open}
+      open={open}
       onCancel={onClose}
       title={
         <span className="text-base font-semibold text-gray-800">
@@ -748,7 +750,8 @@ const getCompanyAuthInfo = () => {
 };
 
 // ─── Main Component ───────────────────────────────────────────────────────────
-const InvoiceTheme = ({ open, onClose, eventId, isinvoice, isDecor = false, mobileNumber, partyName, invoiceId = null, directTheme = null, startDate, endDate, partyId }) => {  const [selectedThemes, setSelectedThemes] = useState({}); // { [moduleId]: themeId }
+const InvoiceTheme = ({ open, onClose, eventId, isinvoice, isDecor = false, mobileNumber, partyName, invoiceId = null, directTheme = null, startDate, endDate, partyId }) => {
+  const [selectedThemes, setSelectedThemes] = useState({}); // { [moduleId]: themeId }
   const [modules, setModules] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
@@ -780,28 +783,28 @@ const InvoiceTheme = ({ open, onClose, eventId, isinvoice, isDecor = false, mobi
 
 
   useEffect(() => {
-  if (!open) return;
-  if (directTheme) {
-    setModules([
-      {
-        id: directTheme.moduleId,
-        name: directTheme.moduleName,
-        nameEnglish: "QUOTATION REPORTS",
-        isExclusive: false,
-        themes: [
-          {
-            id: directTheme.themeId,
-            templateMappingResponseDto: { id: directTheme.mappingId },
-          },
-        ],
-      },
-    ]);
-    setSelectedThemes({ [directTheme.moduleId]: directTheme.themeId });
-    setIsConfigOpen(true); // go straight to configuration
-  } else {
-    fetchAllModulesWithThemes();
-  }
-}, [open, directTheme]);
+    if (!open) return;
+    if (directTheme) {
+      setModules([
+        {
+          id: directTheme.moduleId,
+          name: directTheme.moduleName,
+          nameEnglish: "QUOTATION REPORTS",
+          isExclusive: false,
+          themes: [
+            {
+              id: directTheme.themeId,
+              templateMappingResponseDto: { id: directTheme.mappingId },
+            },
+          ],
+        },
+      ]);
+      setSelectedThemes({ [directTheme.moduleId]: directTheme.themeId });
+      setIsConfigOpen(true); // go straight to configuration
+    } else {
+      fetchAllModulesWithThemes();
+    }
+  }, [open, directTheme]);
 
 
 
@@ -938,7 +941,7 @@ const InvoiceTheme = ({ open, onClose, eventId, isinvoice, isDecor = false, mobi
     isSignature = 0,
     isShowCashAmount = 0,
     isShowChequeAmount = 0,
-    
+
   } = {}) => {
     setLoadingPdf(true);
     try {
@@ -977,8 +980,8 @@ const InvoiceTheme = ({ open, onClose, eventId, isinvoice, isDecor = false, mobi
             isShowChequeAmount,
             isinvoice === 0 ? (invoiceId ?? 0) : 0,
             toDMY(startDate),
-toDMY(endDate),
-partyId || -1,
+            toDMY(endDate),
+            partyId || -1,
           ),
         ),
       );
@@ -1092,7 +1095,7 @@ partyId || -1,
           isShowMultiFunction: opts.isShowMultiFunction ?? false,
           isAddDecoration: opts.isAddDecoration ?? false,
           isShowEventRemarks: opts.isShowEventRemarks ?? false,
-          isShowManagerDetails: opts.isShowManagerDetails ?? false ,
+          isShowManagerDetails: opts.isShowManagerDetails ?? false,
           isShowPaxs: opts.isShowPaxs ?? false,
           showLastPage: String(userId) === "376" ? 0 : 1,
           showAdditional: opts.showAdditional ?? false,
@@ -1101,6 +1104,7 @@ partyId || -1,
           storeIssueWise: opts.storeIssueWise ?? false,
           isAddStoreIssue: opts.isAddStoreIssue ?? false,
           is5Column: opts.is5Column ?? false,
+          isTermsConditionNextPage: opts.isTermsConditionNextPage ?? false,
           startDate: "",
           endDate: "",
           eventStatus: [],
@@ -1112,24 +1116,24 @@ partyId || -1,
 
 
 
-       const formData = new FormData();
-Object.entries(payload).forEach(([key, value]) => {
-  if (Array.isArray(value)) {
-    value.forEach((v) => formData.append(`${key}[]`, v));
-  } else {
-    formData.append(
-      key,
-      value === true ? "1" : value === false ? "0" : (value ?? ""),
-    );
-  }
-});
+        const formData = new FormData();
+        Object.entries(payload).forEach(([key, value]) => {
+          if (Array.isArray(value)) {
+            value.forEach((v) => formData.append(`${key}[]`, v));
+          } else {
+            formData.append(
+              key,
+              value === true ? "1" : value === false ? "0" : (value ?? ""),
+            );
+          }
+        });
 
-// ➕ Font colors
-formData.append("headingFontColor", "rgba(0,0,0,1)");
-formData.append("descriptionFontColor", "rgba(0,0,0,1)");
-formData.append("contentFontColor", "rgba(0,0,0,1)");
+        // ➕ Font colors
+        formData.append("headingFontColor", "rgba(0,0,0,1)");
+        formData.append("descriptionFontColor", "rgba(0,0,0,1)");
+        formData.append("contentFontColor", "rgba(0,0,0,1)");
 
-const { data } = await AddExclusiveReport(formData);
+        const { data } = await AddExclusiveReport(formData);
         if (data?.success && data?.report_path) return data.report_path;
         throw new Error(data?.msg || "Failed");
       }),
@@ -1139,22 +1143,22 @@ const { data } = await AddExclusiveReport(formData);
   };
 
 
-const withBust = (url) =>
-  url.startsWith("blob:") ? url : `${url}${url.includes("?") ? "&" : "?"}_t=${Date.now()}`;
+  const withBust = (url) =>
+    url.startsWith("blob:") ? url : `${url}${url.includes("?") ? "&" : "?"}_t=${Date.now()}`;
 
-const mergePdfUrls = async (urls) => {
-  if (urls.length === 1) return withBust(urls[0]);   // single PDF: bust cache too
+  const mergePdfUrls = async (urls) => {
+    if (urls.length === 1) return withBust(urls[0]);   // single PDF: bust cache too
 
-  const buffers = await Promise.all(
-    urls.map(async (url) => {
-      const res = await fetch(withBust(url), { cache: "no-store" });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      return res.arrayBuffer();
-    }),
-  );
+    const buffers = await Promise.all(
+      urls.map(async (url) => {
+        const res = await fetch(withBust(url), { cache: "no-store" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.arrayBuffer();
+      }),
+    );
 
     console.time("1-download");
-  
+
     console.timeEnd("1-download");
 
     console.time("2-parse");
@@ -1311,94 +1315,94 @@ const mergePdfUrls = async (urls) => {
   };
 
   const handleWhatsAppClick = (mode = "api") => {
-  if (pdfUrl?.startsWith("blob:")) {
-    Swal.fire({
-      title: "Can't share this link",
-      text: "A merged preview only exists in your browser. Select a single theme to share a link.",
-      icon: "warning",
-      confirmButtonColor: "#005BA8",
-    });
-    return;
-  }
-  setWhatsAppSendMode(mode);
-  setShowWhatsAppModal(true);
-};
-
-const handleShareSubmit = async ({ method, name, mobile }) => {
-  let fullNumber;
-  let recipientName;
-
-  if (method === "details") {
-    fullNumber = mobile;                       // "+91XXXXXXXXXX" from the modal
-    recipientName = name;
-  } else {
-    const last10 = normalizeMobile(mobileNumber);
-    if (last10.length !== 10) {
-      setShowWhatsAppModal(false);             // close first so Swal isn't hidden behind it
+    if (pdfUrl?.startsWith("blob:")) {
       Swal.fire({
-        title: "No number found",
-        text: "This party has no valid mobile number. Use 'Share with Details' instead.",
+        title: "Can't share this link",
+        text: "A merged preview only exists in your browser. Select a single theme to share a link.",
         icon: "warning",
         confirmButtonColor: "#005BA8",
       });
       return;
     }
-    fullNumber = `+91${last10}`;
-    recipientName = partyName;
-  }
+    setWhatsAppSendMode(mode);
+    setShowWhatsAppModal(true);
+  };
 
-  if (whatsAppSendMode === "web") {
-    openWebWhatsApp(fullNumber, recipientName);
-  } else {
-    await handleWhatsAppSend(fullNumber, recipientName);
-  }
-};
+  const handleShareSubmit = async ({ method, name, mobile }) => {
+    let fullNumber;
+    let recipientName;
 
-const handleWhatsAppSend = async (mobile, recipientName) => {
-  const cleanedMobile = mobile.replace(/\D/g, "");
-
-  try {
-    const { companyMobileNo, companyName } = getCompanyAuthInfo();
-    const res = await WhatsAppPdf({
-      companyMobileNo,
-      companyName,
-      mobileNo: cleanedMobile,
-      moduleName: isinvoice === 0 ? "Invoice Report" : "Quotation Report",
-      partyName: recipientName || "",
-      url: pdfUrl,
-      userId: Number(userId) || 0,
-    });
-
-    setShowWhatsAppModal(false);
-
-    if (res?.data?.success) {
-      Swal.fire({
-        title: "Success",
-        text: "Report sent successfully!",
-        icon: "success",
-        confirmButtonColor: "#005BA8",
-      });
+    if (method === "details") {
+      fullNumber = mobile;                       // "+91XXXXXXXXXX" from the modal
+      recipientName = name;
     } else {
+      const last10 = normalizeMobile(mobileNumber);
+      if (last10.length !== 10) {
+        setShowWhatsAppModal(false);             // close first so Swal isn't hidden behind it
+        Swal.fire({
+          title: "No number found",
+          text: "This party has no valid mobile number. Use 'Share with Details' instead.",
+          icon: "warning",
+          confirmButtonColor: "#005BA8",
+        });
+        return;
+      }
+      fullNumber = `+91${last10}`;
+      recipientName = partyName;
+    }
+
+    if (whatsAppSendMode === "web") {
+      openWebWhatsApp(fullNumber, recipientName);
+    } else {
+      await handleWhatsAppSend(fullNumber, recipientName);
+    }
+  };
+
+  const handleWhatsAppSend = async (mobile, recipientName) => {
+    const cleanedMobile = mobile.replace(/\D/g, "");
+
+    try {
+      const { companyMobileNo, companyName } = getCompanyAuthInfo();
+      const res = await WhatsAppPdf({
+        companyMobileNo,
+        companyName,
+        mobileNo: cleanedMobile,
+        moduleName: isinvoice === 0 ? "Invoice Report" : "Quotation Report",
+        partyName: recipientName || "",
+        url: pdfUrl,
+        userId: Number(userId) || 0,
+      });
+
+      setShowWhatsAppModal(false);
+
+      if (res?.data?.success) {
+        Swal.fire({
+          title: "Success",
+          text: "Report sent successfully!",
+          icon: "success",
+          confirmButtonColor: "#005BA8",
+        });
+      } else {
+        Swal.fire({
+          title: "Error",
+          text: res?.data?.msg || "Failed to send report",
+          icon: "error",
+          confirmButtonColor: "#d33",
+        });
+      }
+    } catch (err) {
+      console.error("WhatsAppPdf notify failed:", err);
+      setShowWhatsAppModal(false);
       Swal.fire({
         title: "Error",
-        text: res?.data?.msg || "Failed to send report",
+        text: err?.response?.data?.msg || "Failed to send report",
         icon: "error",
         confirmButtonColor: "#d33",
       });
     }
-  } catch (err) {
-    console.error("WhatsAppPdf notify failed:", err);
-    setShowWhatsAppModal(false);
-    Swal.fire({
-      title: "Error",
-      text: err?.response?.data?.msg || "Failed to send report",
-      icon: "error",
-      confirmButtonColor: "#d33",
-    });
-  }
-};
+  };
 
- 
+
 
   const exclusiveModulesSelected = modules
     .filter((m) => selectedThemes[m.id] !== undefined)
@@ -1418,18 +1422,18 @@ const handleWhatsAppSend = async (mobile, recipientName) => {
 
   return (
     <>
-    <WhatsAppShareModal
-  isOpen={showWhatsAppModal}
-  onClose={() => setShowWhatsAppModal(false)}
-  onShare={handleShareSubmit}
-  defaultName={partyName}
-  defaultMobile={mobileNumber}
-  directHint={
-    normalizeMobile(mobileNumber).length === 10
-      ? `Will be sent to +91${normalizeMobile(mobileNumber)}`
-      : "No number on file for this party"
-  }
-/>
+      <WhatsAppShareModal
+        isOpen={showWhatsAppModal}
+        onClose={() => setShowWhatsAppModal(false)}
+        onShare={handleShareSubmit}
+        defaultName={partyName}
+        defaultMobile={mobileNumber}
+        directHint={
+          normalizeMobile(mobileNumber).length === 10
+            ? `Will be sent to +91${normalizeMobile(mobileNumber)}`
+            : "No number on file for this party"
+        }
+      />
       {/* <WhatsAppModal
         isOpen={showWhatsAppModal}
         onClose={() => setShowWhatsAppModal(false)}
@@ -1456,7 +1460,7 @@ const handleWhatsAppSend = async (mobile, recipientName) => {
             />
           </span>
         }
-       open={open && !directTheme}
+        open={open && !directTheme}
         onCancel={onClose}
         width={900}
         style={{ top: 20 }}
@@ -1547,17 +1551,17 @@ const handleWhatsAppSend = async (mobile, recipientName) => {
                 }
 
 
-// Quotation page only: hide QUOTATION REPORTS -> Type 13 for userId 84
-const isQuotationReports =
-  module.nameEnglish?.trim().toUpperCase() === "QUOTATION REPORTS";
-if (
-  String(userId) === "84" &&
-  isinvoice !== 0 &&
-  isQuotationReports &&
-  themeType?.trim() === "Type 13"
-) {
-  return false;
-}
+                // Quotation page only: hide QUOTATION REPORTS -> Type 13 for userId 84
+                const isQuotationReports =
+                  module.nameEnglish?.trim().toUpperCase() === "QUOTATION REPORTS";
+                if (
+                  String(userId) === "84" &&
+                  isinvoice !== 0 &&
+                  isQuotationReports &&
+                  themeType?.trim() === "Type 13"
+                ) {
+                  return false;
+                }
                 return true;
               });
 
@@ -1682,10 +1686,10 @@ if (
       {isConfigOpen && (
         <ConfigModal
           open={isConfigOpen}
-onClose={() => {
-  setIsConfigOpen(false);
-  if (directTheme) onClose();
-}}          onGenerate={handleConfigGenerate}
+          onClose={() => {
+            setIsConfigOpen(false);
+            if (directTheme) onClose();
+          }} onGenerate={handleConfigGenerate}
           selectedModules={exclusiveModulesSelected}
           loading={generatingPdf}
           isExclusiveFlow={hasExclusiveSelected}
@@ -1742,16 +1746,16 @@ onClose={() => {
         }
       >
         <div style={{ height: "70vh" }}>
-        {pdfUrl && (
-  <Worker workerUrl={workerUrl}>
-    <Viewer
-      key={pdfUrl}
-      fileUrl={pdfUrl}
-      plugins={[pdfPlugin]}
-      defaultScale={1.0}
-    />
-  </Worker>
-)}
+          {pdfUrl && (
+            <Worker workerUrl={workerUrl}>
+              <Viewer
+                key={pdfUrl}
+                fileUrl={pdfUrl}
+                plugins={[pdfPlugin]}
+                defaultScale={1.0}
+              />
+            </Worker>
+          )}
         </div>
       </Modal>
     </>

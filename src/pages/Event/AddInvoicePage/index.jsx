@@ -57,6 +57,7 @@ const AddInvoicePage = ({
   uid,
   onInvoiceCodeChange,
   getOtherInvoiceCodes,
+  overallRemaining = null,
 }) => {
   const getUserHsn = () => {
     try {
@@ -69,6 +70,7 @@ const AddInvoicePage = ({
     }
   };
   const [invoiceCode, setInvoiceCode] = useState("");
+  const [poCode, setPoCode] = useState("");
   const location = useLocation();
   const navigate = useNavigate();
   const intl = useIntl();
@@ -110,7 +112,7 @@ const AddInvoicePage = ({
   const isVatUser = VAT_USER.includes(String(invoiceUserId));
 
   const isTaxUser = TAX_USER.includes(String(invoiceUserId));
-  const REMAINING_USER_IDS = ["757"];
+  const REMAINING_USER_IDS = ["757", "233"];
   const showRemaining = REMAINING_USER_IDS.includes(String(invoiceUserId));
   const [savedRemaining, setSavedRemaining] = useState(null);
   const getUserRoleId = () => {
@@ -733,12 +735,13 @@ const AddInvoicePage = ({
           : rawIsDiscountPercent === false
             ? false
             : parseFloat(qInfo.discountPct) > 0;
-
+      const isFirstTime = !String(qInfo.invoiceCode || "").trim();
+      const gstBase = parseFloat(qInfo.chequePayment) || 0;
       setFooterData({
         notes: qInfo.notes || "Thanks for your Business...",
         gst: 0,
-        cgst: parseFloat(qInfo.cgst) || 0,
-        sgst: parseFloat(qInfo.sgst) || 0,
+        cgst: isFirstTime ? 2.5 : parseFloat(qInfo.cgst) || 0,
+        sgst: isFirstTime ? 2.5 : parseFloat(qInfo.sgst) || 0,
         igst: parseFloat(qInfo.igst) || 0,
         discount: parseFloat(qInfo.discount) || 0,
         discountPercentage: Number(parseFloat(qInfo.discountPct) || 0).toFixed(
@@ -748,14 +751,14 @@ const AddInvoicePage = ({
         roundOff: parseFloat(qInfo.roundOff) || 0,
         subTotal: parseFloat(qInfo.subTotal) || 0,
         totalAmount: baseGrandTotal,
-        cgstAmnt: parseFloat(qInfo.cgstAmnt) || 0,
-        sgstAmnt: parseFloat(qInfo.sgstAmnt) || 0,
+        cgstAmnt: isFirstTime ? (gstBase * 2.5) / 100 : parseFloat(qInfo.cgstAmnt) || 0,
+        sgstAmnt: isFirstTime ? (gstBase * 2.5) / 100 : parseFloat(qInfo.sgstAmnt) || 0,
         igstAmnt: parseFloat(qInfo.igstAmnt) || 0,
         grandTotal: baseGrandTotal,
         cashPayment: parseFloat(qInfo.cashPayment) || 0,
         chequePayment: parseFloat(qInfo.chequePayment) || 0,
       });
-
+      console.log("FOOTER SET", isFirstTime, invoiceDetails.invoiceCode);
       setFoodTax(qInfo.foodTax || "0");
       setServiceTax(qInfo.serviceTax || "0");
       setVatTax(qInfo.vatTax || "0");
@@ -823,8 +826,7 @@ const AddInvoicePage = ({
         shipname: qInfo.shipname || "",
         shipaddress: qInfo.shipaddress || "",
         gstnumber: qInfo.gstnumber || "",
-        invoiceCode: invoiceCode || "",
-
+        invoiceCode: qInfo.invoiceCode || "",
         invoiceDate: dayjs().format("YYYY-MM-DD"),
         dueDate: qInfo.duedate || "",
         notes: qInfo.notes || "",
@@ -849,8 +851,15 @@ const AddInvoicePage = ({
         vatTax: qInfo.vatTax || "0",
         vatTaxAmount: formatAmount(qInfo.vatTaxAmount || 0),
         payments: JSON.parse(JSON.stringify(mappedPayments)),
+
       }; // ← baseline for a brand-new invoice copied from quotation
-      fetchInvoiceCode();
+      // AFTER
+      setPoCode(qInfo.poCode || "");
+      if (String(qInfo.invoiceCode || "").trim()) {
+        setInvoiceCode(qInfo.invoiceCode);   // code from copy-to-invoice API
+      } else {
+        fetchInvoiceCode();                  // null → invoice code API
+      }
     } catch (error) {
       console.error("Error applying quotation to invoice:", error);
       message.error("Failed to load quotation data");
@@ -905,11 +914,12 @@ const AddInvoicePage = ({
           if (invoiceDetails.bankId)
             setSelectedBankId(String(invoiceDetails.bankId));
           setHsnSac(invoiceDetails.hsnSac || getUserHsn());
-          if (invoiceDetails.invoiceCode) {
+          if (String(invoiceDetails.invoiceCode || "").trim()) {
             setInvoiceCode(invoiceDetails.invoiceCode);
           } else {
             fetchInvoiceCode();
           }
+          setPoCode(invoiceDetails.poCode || "");
           setPayments(
             invoiceDetails?.eventInvoicePayments?.length > 0
               ? invoiceDetails.eventInvoicePayments.map((p) => ({
@@ -977,20 +987,19 @@ const AddInvoicePage = ({
               },
             );
           } else if (invoiceDetails?.invoiceFunctionItems?.length < 1) {
-            mappedRows = invoiceDetails.event.eventFunctions.map(
-              (func, index) => ({
-                key: `${index + 1}-${Math.random()}`,
-                name: func.function?.nameEnglish || "N/A",
-                date: formatDateForDisplay(func.functionStartDateTime),
-                person: func.pax || 0,
-                extra: 0,
-                rate: func.rate || 0,
-                offeredRate: func.rate || 0,
-                amount: (Number(func.pax || 0) + 0) * Number(func.rate || 0),
-                isCustom: false,
-                isEventFunction: true,
-                id: 0,
-              }),
+            mappedRows = (invoiceDetails.event?.eventFunctions || []).map((func, index) => ({
+              key: `${index + 1}-${Math.random()}`,
+              name: func.function?.nameEnglish || "N/A",
+              date: formatDateForDisplay(func.functionStartDateTime),
+              person: func.pax || 0,
+              extra: 0,
+              rate: func.rate || 0,
+              offeredRate: func.rate || 0,
+              amount: (Number(func.pax || 0) + 0) * Number(func.rate || 0),
+              isCustom: false,
+              isEventFunction: true,
+              id: 0,
+            }),
             );
           }
 
@@ -1018,12 +1027,13 @@ const AddInvoicePage = ({
               : rawIsDiscountPercent === false
                 ? false
                 : parseFloat(invoiceDetails.discountPct) > 0;
-
+          const isFirstTime = !String(invoiceDetails.invoiceCode || "").trim();
+          const gstBase = parseFloat(invoiceDetails.chequePayment) || 0;
           setFooterData({
             notes: invoiceDetails.notes || "Thanks for your Business...",
             gst: 0,
-            cgst: parseFloat(invoiceDetails.cgst) || 0,
-            sgst: parseFloat(invoiceDetails.sgst) || 0,
+            cgst: isFirstTime ? 2.5 : parseFloat(invoiceDetails.cgst) || 0,
+            sgst: isFirstTime ? 2.5 : parseFloat(invoiceDetails.sgst) || 0,
             igst: parseFloat(invoiceDetails.igst) || 0,
             discount: parseFloat(invoiceDetails.discount) || 0,
             discountPercentage: Number(
@@ -1033,14 +1043,14 @@ const AddInvoicePage = ({
             roundOff: parseFloat(invoiceDetails.roundOff) || 0,
             subTotal: parseFloat(invoiceDetails.subTotal) || 0,
             totalAmount: baseGrandTotal,
-            cgstAmnt: parseFloat(invoiceDetails.cgstAmnt) || 0,
-            sgstAmnt: parseFloat(invoiceDetails.sgstAmnt) || 0,
+            cgstAmnt: isFirstTime ? (gstBase * 2.5) / 100 : parseFloat(invoiceDetails.cgstAmnt) || 0,
+            sgstAmnt: isFirstTime ? (gstBase * 2.5) / 100 : parseFloat(invoiceDetails.sgstAmnt) || 0,
             igstAmnt: parseFloat(invoiceDetails.igstAmnt) || 0,
             grandTotal: baseGrandTotal,
             cashPayment: parseFloat(invoiceDetails.cashPayment) || 0,
             chequePayment: parseFloat(invoiceDetails.chequePayment) || 0,
           });
-
+          console.log("FOOTER SET", isFirstTime, invoiceDetails.invoiceCode);
           setFoodTax(invoiceDetails.foodTax || "0");
           setServiceTax(invoiceDetails.serviceTax || "0");
           setVatTax(invoiceDetails.vatTax || "0");
@@ -1337,13 +1347,7 @@ const AddInvoicePage = ({
       message.error("Please enter an invoice code");
       return false;
     }
-    const otherCodes = getOtherInvoiceCodes?.(uid) || [];
-    if (otherCodes.some((c) => c.toLowerCase() === code.toLowerCase())) {
-      message.error(
-        `Invoice code "${code}" is already used in another invoice. Please change the invoice code.`,
-      );
-      return false;
-    }
+
     const UserId = localStorage.getItem("userId");
 
     try {
@@ -1474,6 +1478,7 @@ const AddInvoicePage = ({
         gstnumber: tempValues.gstnumber || "",
         igst: String(footerData.igst),
         invoiceCode: invoiceCode,
+        poCode: poCode || "",
         invoiceGroupId: effectiveGroupId,
         isMainInvoice: !isAdditional,
         isDecor: isDecor,
@@ -1709,21 +1714,23 @@ const AddInvoicePage = ({
           )}
 
           {/* Right */}
-          {showRemaining && !isAdditional && (
-            <div className="flex justify-end">
-              <div className="inline-flex items-center gap-3 rounded-lg border border-orange-200 bg-orange-50 px-4 py-2 shadow-sm">
-                <span className="text-sm font-semibold text-orange-700 uppercase tracking-wide">
-                  Remaining Amount
-                </span>
+          {/* Right */}
+          {showRemaining && (
+            <div className="flex flex-col items-end gap-2">
+              {!isAdditional && overallRemaining != null && (
+                <div className="inline-flex items-center gap-3 rounded-lg border border-red-200 bg-red-50 px-4 py-2 shadow-sm">
+                  <span className="text-sm font-semibold text-red-700 uppercase tracking-wide">
+                    Total Remaining (All Invoices)
+                  </span>
+                  <span className="text-xl font-bold text-red-600">
+                    ₹{Number(overallRemaining).toLocaleString("en-IN", {
+                      minimumFractionDigits: 2,
+                      maximumFractionDigits: 2,
+                    })}
+                  </span>
+                </div>
+              )}
 
-                <span className="text-xl font-bold text-red-600">
-                  ₹
-                  {Number(savedRemaining ?? 0).toLocaleString("en-IN", {
-                    minimumFractionDigits: 2,
-                    maximumFractionDigits: 2,
-                  })}
-                </span>
-              </div>
             </div>
           )}
         </div>
@@ -1756,7 +1763,21 @@ const AddInvoicePage = ({
                       </div>
                     )}
                   </div>
-
+                  <div className="flex items-center gap-2">
+                    <label className="text-sm font-medium text-gray-700 whitespace-nowrap">
+                      PO Code
+                    </label>
+                    <input
+                      type="text"
+                      value={poCode}
+                      onChange={(e) => {
+                        setPoCode(e.target.value);
+                        setIsEdited(true);
+                      }}
+                      className="input input-sm min-w-[180px]"
+                      placeholder="PO Code"
+                    />
+                  </div>
                   <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3">
                     <div className="flex items-center gap-2">
                       <label className="text-sm font-medium text-gray-700 whitespace-nowrap">
@@ -1973,14 +1994,14 @@ const AddInvoicePage = ({
                     :
                     {editStates.billingAddress ? (
                       <>
-                        <Tooltip title={<FormattedMessage id="COMMON.SAVE" />}>
+                        <Tooltip title={<FormattedMessage id="COMMON.SAVE" defaultMessage="Save" />}>
                           <CheckOutlined
                             className="text-green-600 ms-2 cursor-pointer"
                             onClick={() => saveChanges("billingAddress")}
                           />
                         </Tooltip>
                         <Tooltip
-                          title={<FormattedMessage id="COMMON.CANCEL" />}
+                          title={<FormattedMessage id="COMMON.CANCEL" defaultMessage="Cancel" />}
                         >
                           <CloseOutlined
                             className="text-red-600 ms-2 cursor-pointer"
@@ -1989,7 +2010,7 @@ const AddInvoicePage = ({
                         </Tooltip>
                       </>
                     ) : (
-                      <Tooltip title={<FormattedMessage id="COMMON.EDIT" />}>
+                      <Tooltip title={<FormattedMessage id="COMMON.EDIT" defaultMessage="Edit" />}>
                         <EditOutlined
                           className="text-primary ms-2 cursor-pointer"
                           onClick={() => toggleEdit("billingAddress")}
@@ -2034,14 +2055,14 @@ const AddInvoicePage = ({
                     :
                     {editStates.shippingAddress ? (
                       <>
-                        <Tooltip title={<FormattedMessage id="COMMON.SAVE" />}>
+                        <Tooltip title={<FormattedMessage id="COMMON.SAVE" defaultMessage="Save" />}>
                           <CheckOutlined
                             className="text-green-600 ms-2 cursor-pointer"
                             onClick={() => saveChanges("shippingAddress")}
                           />
                         </Tooltip>
                         <Tooltip
-                          title={<FormattedMessage id="COMMON.CANCEL" />}
+                          title={<FormattedMessage id="COMMON.CANCEL" defaultMessage="Cancel" />}
                         >
                           <CloseOutlined
                             className="text-red-600 ms-2 cursor-pointer"
@@ -2050,7 +2071,7 @@ const AddInvoicePage = ({
                         </Tooltip>
                       </>
                     ) : (
-                      <Tooltip title={<FormattedMessage id="COMMON.EDIT" />}>
+                      <Tooltip title={<FormattedMessage id="COMMON.EDIT" defaultMessage="Edit" />}>
                         <EditOutlined
                           className="text-primary ms-2 cursor-pointer"
                           onClick={() => toggleEdit("shippingAddress")}
@@ -2091,13 +2112,8 @@ const AddInvoicePage = ({
                       </p>
                     ) : (
                       <div>
-                        <span className="text-sm text-primary">+</span>
-                        <span className="text-sm text-primary cursor-pointer ms-1 hover:underline">
-                          <FormattedMessage
-                            id="INVOICE.ADD_NEW_ADDRESS"
-                            defaultMessage="Add a New Address"
-                          />
-                        </span>
+                        <span className="text-sm text-primary">-</span>
+
                       </div>
                     )}
                   </div>
@@ -2116,7 +2132,7 @@ const AddInvoicePage = ({
                         />
                       </span>
                       {!editStates.billingName && (
-                        <Tooltip title={<FormattedMessage id="COMMON.EDIT" />}>
+                        <Tooltip title={<FormattedMessage id="COMMON.EDIT" defaultMessage="Edit" />}>
                           <button
                             className="text-primary hover:text-primary-dark p-1"
                             onClick={() => toggleEdit("billingName")}
@@ -2139,7 +2155,7 @@ const AddInvoicePage = ({
                           })}
                           className="flex-1"
                         />
-                        <Tooltip title={<FormattedMessage id="COMMON.SAVE" />}>
+                        <Tooltip title={<FormattedMessage id="COMMON.SAVE" defaultMessage="Save" />}>
                           <button
                             className="text-green-600 hover:text-green-700 p-1"
                             onClick={() => saveChanges("billingName")}
@@ -2148,7 +2164,7 @@ const AddInvoicePage = ({
                           </button>
                         </Tooltip>
                         <Tooltip
-                          title={<FormattedMessage id="COMMON.CANCEL" />}
+                          title={<FormattedMessage id="COMMON.CANCEL" defaultMessage="Cancel" />}
                         >
                           <button
                             className="text-red-600 hover:text-red-700 p-1"
@@ -2178,7 +2194,7 @@ const AddInvoicePage = ({
                         />
                       </span>
                       {!editStates.gstNumber && (
-                        <Tooltip title={<FormattedMessage id="COMMON.EDIT" />}>
+                        <Tooltip title={<FormattedMessage id="COMMON.EDIT" defaultMessage="Edit" />}>
                           <button
                             className="text-primary hover:text-primary-dark p-1"
                             onClick={() => toggleEdit("gstNumber")}
@@ -2201,7 +2217,7 @@ const AddInvoicePage = ({
                           })}
                           className="flex-1"
                         />
-                        <Tooltip title={<FormattedMessage id="COMMON.SAVE" />}>
+                        <Tooltip title={<FormattedMessage id="COMMON.SAVE" defaultMessage="Save" />}>
                           <button
                             className="text-green-600 hover:text-green-700 p-1"
                             onClick={() => saveChanges("gstNumber")}
@@ -2210,7 +2226,7 @@ const AddInvoicePage = ({
                           </button>
                         </Tooltip>
                         <Tooltip
-                          title={<FormattedMessage id="COMMON.CANCEL" />}
+                          title={<FormattedMessage id="COMMON.CANCEL" defaultMessage="Cancel" />}
                         >
                           <button
                             className="text-red-600 hover:text-red-700 p-1"
@@ -2624,6 +2640,7 @@ const AddInvoiceMultiple = () => {
   const codesRef = useRef({});
   const [invoices, setInvoices] = useState([]);
   const [groupId, setGroupId] = useState("");
+  const [overallRemaining, setOverallRemaining] = useState(null);
   const [ready, setReady] = useState(!eventId); // 👈 CHANGED: was `!eventId || !!fromQuotation`
   const lastRef = useRef(null);
   const justAdded = useRef(false);
@@ -2664,6 +2681,16 @@ const AddInvoiceMultiple = () => {
             setInvoices([makeBlank()]);
             return;
           }
+          const calcRemaining = (q) =>
+            [
+              "chequePayment",
+              "cgstAmnt", "cgstAmntDecor", "cgstAmntHallRent",
+              "sgstAmnt", "sgstAmntDecor", "sgstAmntHallRent",
+            ].reduce((sum, k) => sum + (parseFloat(q[k]) || 0), 0);
+
+          setOverallRemaining(
+            list.length > 1 ? list.reduce((s, q) => s + calcRemaining(q), 0) : null,
+          );
 
           // event is null in the new response → fallback so party / venue / date still show
           let eventInfo = list.find((q) => q.event)?.event || null;
@@ -2790,6 +2817,7 @@ const AddInvoiceMultiple = () => {
             uid={uid}
             onInvoiceCodeChange={onInvoiceCodeChange}
             getOtherInvoiceCodes={getOtherInvoiceCodes}
+            overallRemaining={overallRemaining}
           />
         </div>
       ))}

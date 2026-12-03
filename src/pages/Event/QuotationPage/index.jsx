@@ -2840,6 +2840,26 @@ const QuotationPage = () => {
                       />
                     </button>
                   </Link>
+                  {permissionQuotation.add && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        navigate(`/add-invoice/${eventId}`, {
+                          state: {
+                            eventId,
+                            isDecor: isDecor,
+                          },
+                        })
+                      }
+                      className="flex items-center gap-2 px-3.5 py-2 rounded-lg border border-gray-300 bg-white text-gray-700 text-sm font-semibold hover:border-gray-400 transition-colors"
+                    >
+                      <i className="ki-filled ki-plus text-primary text-sm"></i>
+                      <FormattedMessage
+                        id="COMMON.ADD_INVOICE"
+                        defaultMessage=" Invoice"
+                      />
+                    </button>
+                  )}
                   {/* Row 3: Decor Quotation / Menu Quotation toggle */}
                   {canAccessDecor && (
                     <div className="flex flex-col lg:flex-row gap-2">

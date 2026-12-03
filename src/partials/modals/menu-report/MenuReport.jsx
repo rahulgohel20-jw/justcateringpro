@@ -18,7 +18,7 @@ import {
   getallmenuselecteditem,
   GettemplatebyuserId,
   GetAllCustomThemeByUserIdAndModuleId,
-    GetAllfunctioneventbyid,
+  GetAllfunctioneventbyid,
 } from "@/services/apiServices";
 import { successMsgPopup, errorMsgPopup } from "../../../underConstruction";
 import { Worker, Viewer } from "@react-pdf-viewer/core";
@@ -254,7 +254,7 @@ const mergePdfs = async (urls) => {
   const merged = await PDFDocument.create();
 
   for (const url of urls) {
-   const res = await fetch(url, { cache: "no-store" });
+    const res = await fetch(url, { cache: "no-store" });
     if (!res.ok) throw new Error(`Failed to fetch PDF: ${url}`);
     const bytes = await res.arrayBuffer();
     const doc = await PDFDocument.load(bytes, { ignoreEncryption: true });
@@ -272,7 +272,7 @@ const SHORT_MENU_TEMPLATE_NAME = "Short Menu Report";
 
 const isFlagOn = (v) => v === true || v === 1 || v === "1" || v === "true";   // NEW
 
-const buildOptionsFromConfig = (config, { isDefaultHalfPaxOn, canAccessStock, canShowRoomDetails  , canAccessDecor }) => ({
+const buildOptionsFromConfig = (config, { isDefaultHalfPaxOn, canAccessStock, canShowRoomDetails, canAccessDecor }) => ({
   categorySlogan: config.isCategorySlogan === 0,
   categoryInstruction: config.isCategoryInstruction === 1,
   categoryImage: config.isCategoryImage === 0,
@@ -300,7 +300,7 @@ const buildOptionsFromConfig = (config, { isDefaultHalfPaxOn, canAccessStock, ca
   isFunctionNextPage: config.isFunctionNextPage === 1,
   isShowFunctionNotes: config.isShowFunctionNotes === 0,
   isShowMultiFunction: config.isShowMultiFunction === 0,
-   isAddDecoration: canAccessDecor && config.isAddDecoration === 0,
+  isAddDecoration: canAccessDecor && config.isAddDecoration === 0,
   isOnePage: config.isOnePage === 0,
   isShowEventRemarks: config.isShowEventRemarks === 0,
   isShowPaxs: config.isShowPaxs === 1,
@@ -311,6 +311,7 @@ const buildOptionsFromConfig = (config, { isDefaultHalfPaxOn, canAccessStock, ca
   storeIssueWise: canAccessStock ? config.storeIssueWise === 0 : false,
   isAddStoreIssue: canAccessStock ? config.isAddStoreIssue === 0 : false,
   is5Column: config.is5Column === 0,
+  isTermsConditionNextPage: config === 0,
   isContactNoVisible: config.isContactNoVisible === 0,
   isSignatureVisible: config.isSignatureVisible === 0,
   isShowPackageLabel: config.isShowPackageLabel === 0,
@@ -327,7 +328,7 @@ const buildOptionsFromConfig = (config, { isDefaultHalfPaxOn, canAccessStock, ca
   showLastPage: false,
 });
 
-const getVisibleOptionKeys = (config, { isDefaultHalfPaxOn, canAccessStock, canShowRoomDetails ,canAccessDecor  }) =>
+const getVisibleOptionKeys = (config, { isDefaultHalfPaxOn, canAccessStock, canShowRoomDetails, canAccessDecor }) =>
   Object.entries({
     CompanyInfo: config.isCompanyDetails,
     categorySlogan: config.isCategorySlogan,
@@ -355,7 +356,7 @@ const getVisibleOptionKeys = (config, { isDefaultHalfPaxOn, canAccessStock, canS
     isFunctionNextPage: config.isFunctionNextPage,
     isShowFunctionNotes: config.isShowFunctionNotes,
     isShowMultiFunction: config.isShowMultiFunction,
-   isAddDecoration: canAccessDecor && config.isAddDecoration,
+    isAddDecoration: canAccessDecor && config.isAddDecoration,
     isOnePage: config.isOnePage,
     isShowManagerDetails: config.isShowManagerDetails,
     isShowPaxs: config.isShowPaxs,
@@ -366,6 +367,7 @@ const getVisibleOptionKeys = (config, { isDefaultHalfPaxOn, canAccessStock, canS
     storeIssueWise: canAccessStock ? config.storeIssueWise : false,
     isAddStoreIssue: canAccessStock ? config.isAddStoreIssue : false,
     is5Column: config.is5Column,
+    isTermsConditionNextPage: config.isTermsConditionNextPage,
     isContactNoVisible: config.isContactNoVisible,
     isSignatureVisible: config.isSignatureVisible,
     isShowPackageLabel: config.isShowPackageLabel,
@@ -502,8 +504,8 @@ const MenuReport = ({
     return () => clearInterval(t);
   }, [loading]);
   const { hasModuleAccess } = useModuleAccess();
-    const candirectsharewhatapp = hasModuleAccess("Direct Share on Whatsapp");
-    const canAccessDecor = hasModuleAccess("Decor");
+  const candirectsharewhatapp = hasModuleAccess("Direct Share on Whatsapp");
+  const canAccessDecor = hasModuleAccess("Decor");
   const [options, setOptions] = useState({});
   const [showNamePlateUI, setShowNamePlateUI] = useState(false);
   const [isDropdownStatus, setisDropdownStatus] = useState();
@@ -638,7 +640,7 @@ const MenuReport = ({
       isPrintingRef.current = true;
 
       try {
-       const response = await fetch(pdfUrl, { cache: "no-store" });
+        const response = await fetch(pdfUrl, { cache: "no-store" });
         if (!response.ok) throw new Error("Failed to fetch PDF");
 
         const blob = await response.blob();
@@ -755,13 +757,13 @@ const MenuReport = ({
           setShowAgencyDropdown(false);
           setShowItemDropdown(false);
           setShowCategoryDropdown(false);
-                    setShowFunctionDropdown(false);
+          setShowFunctionDropdown(false);
           setisDateStatus(0);
           setShowStatusDropdown(false);
           setSelectedStatus([]);
-              setSelectedFunctions([]);
-    setFunctionOptions([]);
-    setShowFunctionDropdown(false);
+          setSelectedFunctions([]);
+          setFunctionOptions([]);
+          setShowFunctionDropdown(false);
           setOptions({
             categorySlogan: false,
             categoryInstruction: false,
@@ -800,6 +802,7 @@ const MenuReport = ({
             storeIssueWise: false,
             isAddStoreIssue: false,
             is5Column: false,
+            isTermsConditionNextPage: false,
             isContactNoVisible: false,
             isSignatureVisible: false,
             isShowPackageLabel: false,
@@ -814,7 +817,7 @@ const MenuReport = ({
             isShowRoomDetails: false,
             isShowFunctionDetails: false,
             isShowFunctionImg: false,
-            
+
           });
           setVisibleOptions([]);
           return;
@@ -823,9 +826,9 @@ const MenuReport = ({
         setReportType(config.type);
         setMappingType(config.mappingNameEnglish || null);
         setModuleType(config.moduleNameEnglish || null);
-                setShowFunctionDropdown(
+        setShowFunctionDropdown(
           !isAdminModuleReport &&
-            isFlagOn(getConfigFlag(config, MULTI_FUNCTION_CONFIG_KEY)),
+          isFlagOn(getConfigFlag(config, MULTI_FUNCTION_CONFIG_KEY)),
         );
 
 
@@ -836,26 +839,26 @@ const MenuReport = ({
         //   setShowItemDropdown(false);
         // }
 
-       if (isAdminModuleReport) {
-  setisDropdownStatus(0);
-  setShowAgencyDropdown(false);
-  setShowItemDropdown(false);
-  setShowCategoryDropdown(false);
-} else if (config.isRawMaterialCat === 1) {
-  setisDropdownStatus(1);
-  setShowCategoryDropdown(true);
-  // Show Agency too when the template config has isAgency = 1
-  setShowAgencyDropdown(config.isAgency === 1 && agencyType != null);
-  setShowItemDropdown(false);
-} else {
-  const canShowAgency = config.isAgency === 1 && agencyType != null;
-  const canShowItem = config.isItem === 1;
+        if (isAdminModuleReport) {
+          setisDropdownStatus(0);
+          setShowAgencyDropdown(false);
+          setShowItemDropdown(false);
+          setShowCategoryDropdown(false);
+        } else if (config.isRawMaterialCat === 1) {
+          setisDropdownStatus(1);
+          setShowCategoryDropdown(true);
+          // Show Agency too when the template config has isAgency = 1
+          setShowAgencyDropdown(config.isAgency === 1 && agencyType != null);
+          setShowItemDropdown(false);
+        } else {
+          const canShowAgency = config.isAgency === 1 && agencyType != null;
+          const canShowItem = config.isItem === 1;
 
-  setShowAgencyDropdown(canShowAgency);
-  setShowItemDropdown(canShowItem);
-  setShowCategoryDropdown(false);
-  setisDropdownStatus(canShowAgency || canShowItem ? 1 : 0);
-}
+          setShowAgencyDropdown(canShowAgency);
+          setShowItemDropdown(canShowItem);
+          setShowCategoryDropdown(false);
+          setisDropdownStatus(canShowAgency || canShowItem ? 1 : 0);
+        }
 
         if (config.isDate === 1 || config.isStartDate === 1 || config.isEndDate === 1) {
           setisDateStatus(1);
@@ -910,6 +913,7 @@ const MenuReport = ({
           storeIssueWise: canAccessStock ? config.storeIssueWise === 0 : false,
           isAddStoreIssue: canAccessStock ? config.isAddStoreIssue === 0 : false,
           is5Column: config.is5Column === 0,
+          isTermsConditionNextPage: config.isTermsConditionNextPage === 0,
           isContactNoVisible: config.isContactNoVisible === 0,
           isSignatureVisible: config.isSignatureVisible === 0,
           isShowPackageLabel: config.isShowPackageLabel === 0,
@@ -955,9 +959,9 @@ const MenuReport = ({
             isFunctionNextPage: config.isFunctionNextPage,
             isShowFunctionNotes: config.isShowFunctionNotes,
             isShowMultiFunction: config.isShowMultiFunction,
-        isAddDecoration: canAccessDecor && config.isAddDecoration,
-        isShowPaxs:config.isShowPaxs,
-        isShowManagerDetails: config.isShowManagerDetails,
+            isAddDecoration: canAccessDecor && config.isAddDecoration,
+            isShowPaxs: config.isShowPaxs,
+            isShowManagerDetails: config.isShowManagerDetails,
             isOnePage: config.isOnePage,
             isShowEventRemarks: config.isShowEventRemarks,
             showAdditional: config.showAdditional,
@@ -966,6 +970,7 @@ const MenuReport = ({
             storeIssueWise: canAccessStock ? config.storeIssueWise : false,
             isAddStoreIssue: canAccessStock ? config.isAddStoreIssue : false,
             is5Column: config.is5Column,
+            isTermsConditionNextPage: config.isTermsConditionNextPage,
             isContactNoVisible: config.isContactNoVisible,
             isSignatureVisible: config.isSignatureVisible,
             isShowPackageLabel: config.isShowPackageLabel,
@@ -989,7 +994,7 @@ const MenuReport = ({
       }
     };
     fetchConfig();
-  }, [isModalOpen, mappingId, moduleId, isAdminModuleReport, agencyType, isDefaultHalfPaxOn , canAccessDecor]);
+  }, [isModalOpen, mappingId, moduleId, isAdminModuleReport, agencyType, isDefaultHalfPaxOn, canAccessDecor]);
 
   useEffect(() => {
     if (!isModalOpen || isDropdownStatus !== 1 || isAdminModuleReport) return;
@@ -1193,7 +1198,9 @@ const MenuReport = ({
           } else {
             setMenuCategories([]);
             setSelectedMenuCategories([]);
-            setItems(itemsRes.data.data);
+            const list = itemsRes.data.data || [];
+            setItems(list);
+            setSelectedItems(list.map((i) => i.id)); // select all by default
           }
         } else {
           setItems([]);
@@ -1257,7 +1264,7 @@ const MenuReport = ({
         const cfg = cfgRes?.data?.data?.[0];
         if (!cfg || cancelled) return;
 
-        const ctx = { isDefaultHalfPaxOn, canAccessStock, canShowRoomDetails , canAccessDecor  };
+        const ctx = { isDefaultHalfPaxOn, canAccessStock, canShowRoomDetails, canAccessDecor };
         setShortMenuOptions(buildOptionsFromConfig(cfg, ctx));
         setShortMenuVisibleOptions(getVisibleOptionKeys(cfg, ctx));
         setShortMenuHasItems(cfg.isItem === 1);
@@ -1276,7 +1283,7 @@ const MenuReport = ({
     return () => {
       cancelled = true;
     };
-  }, [isModalOpen, addShortMenu, userId, isDefaultHalfPaxOn, canAccessStock, canShowRoomDetails , canAccessDecor]);
+  }, [isModalOpen, addShortMenu, userId, isDefaultHalfPaxOn, canAccessStock, canShowRoomDetails, canAccessDecor]);
 
   // Load items for the Short Menu (its config has isItem = 1)
   useEffect(() => {
@@ -1406,14 +1413,14 @@ const MenuReport = ({
       adminTemplateModuleId: isAdminModuleReport
         ? (selectedTemplateId ?? mappingId)
         : (selectedTemplateId ?? 0),
-              ...(showFunctionDropdown
+      ...(showFunctionDropdown
         ? {
-            [MULTI_FUNCTION_CONFIG_KEY]: 1,
-            eventFunctionId: selectedFunctions[0] ?? -1,
-            eventFunctionIds: selectedFunctions,
-          }
+          [MULTI_FUNCTION_CONFIG_KEY]: 1,
+          eventFunctionId: selectedFunctions[0] ?? -1,
+          eventFunctionIds: selectedFunctions,
+        }
         : {}),
-    type: agencyType === "inside" ? "inside" : (reportType || null),
+      type: agencyType === "inside" ? "inside" : (reportType || null),
       userId,
       lang: selectedLanguage === "english" ? 0 : selectedLanguage === "hindi" ? 1 : 2,
       isCategoryImage: opts.categoryImage,
@@ -1451,6 +1458,7 @@ const MenuReport = ({
       storeIssueWise: opts.storeIssueWise,
       isAddStoreIssue: opts.isAddStoreIssue,
       is5Column: opts.is5Column,
+      isTermsConditionNextPage: opts.isTermsConditionNextPage,
       isContactNoVisible: opts.isContactNoVisible,
       isAddMenu: opts.isAddMenu,
       isAdvancePayment: opts.isAdvancePayment,
@@ -1484,9 +1492,9 @@ const MenuReport = ({
       catFontSize: catFontSize || -1,
       itemFontSize: itemFontSize || -1,
       sloganFontSize: sloganFontSize || -1,
-     headingFontColor: normalizeColor(headingFontColor),
-descriptionFontColor: normalizeColor(descriptionFontColor),
-contentFontColor: normalizeColor(contentFontColor),
+      headingFontColor: normalizeColor(headingFontColor),
+      descriptionFontColor: normalizeColor(descriptionFontColor),
+      contentFontColor: normalizeColor(contentFontColor),
       leadAssignId: 0,
       priority: "",
       sourceId: 0,
@@ -1597,13 +1605,13 @@ contentFontColor: normalizeColor(contentFontColor),
             window.open(data.report_path, "_blank");
           }
         } else {
-         if (!shortMenuPayload) setPdfUrl(freshMainUrl);
-setMainUrl(freshMainUrl);
+          if (!shortMenuPayload) setPdfUrl(freshMainUrl);
+          setMainUrl(freshMainUrl);
           if (agencyContact?.contactNo) {
             await handleWhatsAppSend(
               `+91${agencyContact.contactNo.replace(/\D/g, "")}`,
               agencyContact.nameEnglish || "",
-                freshMainUrl,
+              freshMainUrl,
             );
           }
         }
@@ -1615,22 +1623,22 @@ setMainUrl(freshMainUrl);
 
             if (shortData?.success && shortData?.report_path) {
               const freshShortUrl = bustCache(shortData.report_path);
-             if (isFileDownload) {
-  setShortMenuUrl(freshShortUrl);
-  setPdfUrl(freshShortUrl);
-} else {
-  try {
-    progressCapRef.current = 97;
-    setReportStep("Merging reports...");
-    const mergedUrl = await mergePdfs([freshMainUrl, freshShortUrl]);
-    setPdfUrl(mergedUrl);
-  } catch (mergeErr) {
-    console.error("PDF merge failed", mergeErr);
-    setShortMenuUrl(freshShortUrl);
-    setPdfUrl(freshMainUrl);
-    errorMsgPopup("Could not combine the reports, showing them separately");
-  }
-}
+              if (isFileDownload) {
+                setShortMenuUrl(freshShortUrl);
+                setPdfUrl(freshShortUrl);
+              } else {
+                try {
+                  progressCapRef.current = 97;
+                  setReportStep("Merging reports...");
+                  const mergedUrl = await mergePdfs([freshMainUrl, freshShortUrl]);
+                  setPdfUrl(mergedUrl);
+                } catch (mergeErr) {
+                  console.error("PDF merge failed", mergeErr);
+                  setShortMenuUrl(freshShortUrl);
+                  setPdfUrl(freshMainUrl);
+                  errorMsgPopup("Could not combine the reports, showing them separately");
+                }
+              }
             } else {
               if (!isFileDownload) setPdfUrl(data.report_path);
               errorMsgPopup(shortData?.msg || "Failed to generate Short Menu Report");
@@ -1685,63 +1693,63 @@ setMainUrl(freshMainUrl);
     setWhatsAppSendMode("api");
   };
 
- // Direct Share: find a recipient automatically, no input asked
-const resolveDirectRecipient = () => {
-  if (selectedAgency.length === 1) {
-    const agency = agencies.find((a) => a.id === selectedAgency[0]);
-    if (agency?.contactNo)
-      return { mobile: agency.contactNo, name: agency.nameEnglish || "" };
-  }
-  if (autoAgencyContact?.contactNo)
-    return { mobile: autoAgencyContact.contactNo, name: autoAgencyContact.nameEnglish || "" };
-  const client = normalizeMobile(partyMobile);
-  if (client.length === 10) return { mobile: client, name: eventName || "" };
-  return null;
-};
-const handleWhatsAppShare = (mode) => {
-  if (mode !== "web") return;
+  // Direct Share: find a recipient automatically, no input asked
+  const resolveDirectRecipient = () => {
+    if (selectedAgency.length === 1) {
+      const agency = agencies.find((a) => a.id === selectedAgency[0]);
+      if (agency?.contactNo)
+        return { mobile: agency.contactNo, name: agency.nameEnglish || "" };
+    }
+    if (autoAgencyContact?.contactNo)
+      return { mobile: autoAgencyContact.contactNo, name: autoAgencyContact.nameEnglish || "" };
+    const client = normalizeMobile(partyMobile);
+    if (client.length === 10) return { mobile: client, name: eventName || "" };
+    return null;
+  };
+  const handleWhatsAppShare = (mode) => {
+    if (mode !== "web") return;
 
-  // a blob: URL only opens in this browser tab, so share the real server URL
-const shareUrl = stripBust(pdfUrl?.startsWith("blob:") ? mainUrl : pdfUrl);  if (!shareUrl) {
-    errorMsgPopup("No report available to share");
-    return;
-  }
+    // a blob: URL only opens in this browser tab, so share the real server URL
+    const shareUrl = stripBust(pdfUrl?.startsWith("blob:") ? mainUrl : pdfUrl); if (!shareUrl) {
+      errorMsgPopup("No report available to share");
+      return;
+    }
 
-  const recipient = resolveDirectRecipient();
-  const message = buildWaMessage({
-    greeting: recipient?.name || eventName || "there",
-    functionName,
-    functionDateTime,
-    venueName,
-    pdfUrl: shareUrl,
-  });
+    const recipient = resolveDirectRecipient();
+    const message = buildWaMessage({
+      greeting: recipient?.name || eventName || "there",
+      functionName,
+      functionDateTime,
+      venueName,
+      pdfUrl: shareUrl,
+    });
 
-  const phone = recipient ? `91${normalizeMobile(recipient.mobile)}` : "";
-  const waUrl =
-    `https://web.whatsapp.com/send?` +
-    (phone ? `phone=${phone}&` : "") +
-    `text=${encodeURIComponent(message)}`;
+    const phone = recipient ? `91${normalizeMobile(recipient.mobile)}` : "";
+    const waUrl =
+      `https://web.whatsapp.com/send?` +
+      (phone ? `phone=${phone}&` : "") +
+      `text=${encodeURIComponent(message)}`;
 
-  window.open(waUrl, "_blank", "noopener,noreferrer");
-};
+    window.open(waUrl, "_blank", "noopener,noreferrer");
+  };
 
-const handleWhatsAppConfirm = async ({ method, name, mobile }) => {
-  if (method === "details") {
-    await handleWhatsAppSend(mobile, name);   // calls WhatsAppPdf API
-    return;
-  }
-  const r = resolveDirectRecipient();
-  if (!r) {
-    errorMsgPopup("No saved WhatsApp number found. Please use 'Share with Details'.");
-    return;
-  }
-  await handleWhatsAppSend(`+91${String(r.mobile).replace(/\D/g, "")}`, r.name);
-};
+  const handleWhatsAppConfirm = async ({ method, name, mobile }) => {
+    if (method === "details") {
+      await handleWhatsAppSend(mobile, name);   // calls WhatsAppPdf API
+      return;
+    }
+    const r = resolveDirectRecipient();
+    if (!r) {
+      errorMsgPopup("No saved WhatsApp number found. Please use 'Share with Details'.");
+      return;
+    }
+    await handleWhatsAppSend(`+91${String(r.mobile).replace(/\D/g, "")}`, r.name);
+  };
 
- const handleWhatsAppSend = async (mobile, recipientName, urlOverride) => {
- const shareUrl = stripBust(
-  urlOverride || (pdfUrl?.startsWith("blob:") ? mainUrl : pdfUrl),
-);
+  const handleWhatsAppSend = async (mobile, recipientName, urlOverride) => {
+    const shareUrl = stripBust(
+      urlOverride || (pdfUrl?.startsWith("blob:") ? mainUrl : pdfUrl),
+    );
     const greeting = recipientName || eventName || "there";
     const message = buildWaMessage({
       greeting,
@@ -1760,7 +1768,7 @@ const handleWhatsAppConfirm = async ({ method, name, mobile }) => {
         mobileNo: cleanedMobile,
         moduleName: "Menu Report",
         partyName: recipientName || "",
-url: shareUrl,        userId: Number(userId) || 0,
+        url: shareUrl, userId: Number(userId) || 0,
       });
 
       if (res?.data?.success) {
@@ -1793,18 +1801,18 @@ url: shareUrl,        userId: Number(userId) || 0,
 
   return (
     <>
-   <WhatsAppShareModal
-  isOpen={showWhatsAppModal}
-  onClose={() => setShowWhatsAppModal(false)}
-  onShare={handleWhatsAppConfirm}
-  defaultName={eventName}
-  defaultMobile={partyMobile}
-  directHint={
-    resolveDirectRecipient()
-      ? ""
-      : "No saved number found, please use 'Share with Details'."
-  }
-/>
+      <WhatsAppShareModal
+        isOpen={showWhatsAppModal}
+        onClose={() => setShowWhatsAppModal(false)}
+        onShare={handleWhatsAppConfirm}
+        defaultName={eventName}
+        defaultMobile={partyMobile}
+        directHint={
+          resolveDirectRecipient()
+            ? ""
+            : "No saved number found, please use 'Share with Details'."
+        }
+      />
       <CustomModal
         open={isModalOpen}
         title={selectedTemplateName || "Report"}
@@ -1824,14 +1832,14 @@ url: shareUrl,        userId: Number(userId) || 0,
 
               {pdfUrl && !pdfUrl.toLowerCase().endsWith(".docx") && !pdfUrl.toLowerCase().endsWith(".xlsx") && (
                 <>
-                {candirectsharewhatapp && (
-                  <button
-  onClick={() => setShowWhatsAppModal(true)}
-  className="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700 transition"
->
-  Share on WhatsApp
-</button>
-                )}
+                  {candirectsharewhatapp && (
+                    <button
+                      onClick={() => setShowWhatsAppModal(true)}
+                      className="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700 transition"
+                    >
+                      Share on WhatsApp
+                    </button>
+                  )}
                   <button
                     onClick={() => handleWhatsAppShare("web")}
                     className="px-4 py-2 bg-emerald-500 text-white rounded hover:bg-emerald-600 transition"
@@ -1847,8 +1855,8 @@ url: shareUrl,        userId: Number(userId) || 0,
               onClick={handleReport}
               disabled={loading}
               className={`px-6 py-2 text-white rounded transition ${loading
-                  ? "bg-gray-400 cursor-not-allowed"
-                  : "bg-[#005BA8] hover:bg-[#004a8d]"
+                ? "bg-gray-400 cursor-not-allowed"
+                : "bg-[#005BA8] hover:bg-[#004a8d]"
                 }`}
             >
               {loading ? `Generating... ${Math.round(reportProgress)}%` : "Generate Report"}
@@ -1873,8 +1881,8 @@ url: shareUrl,        userId: Number(userId) || 0,
                       key={lang.value}
                       onClick={() => setSelectedLanguage(lang.value)}
                       className={`flex-1 py-2.5 font-medium transition ${selectedLanguage === lang.value
-                          ? "bg-[#005BA8] text-white"
-                          : "bg-white text-gray-700 hover:bg-gray-50"
+                        ? "bg-[#005BA8] text-white"
+                        : "bg-white text-gray-700 hover:bg-gray-50"
                         }`}
                     >
                       {lang.label}
@@ -2065,7 +2073,7 @@ url: shareUrl,        userId: Number(userId) || 0,
                   </div>
                 </div>
               )}
-                            {showFunctionDropdown && !isAdminModuleReport && (
+              {showFunctionDropdown && !isAdminModuleReport && (
                 <div className="p-5 rounded-xl border-2">
                   <div className="grid grid-cols-2 gap-4">
                     <div>
@@ -2450,8 +2458,8 @@ url: shareUrl,        userId: Number(userId) || 0,
                     key={t.label}
                     onClick={() => setPdfUrl(t.url)}
                     className={`px-4 py-2 rounded-lg text-sm font-medium transition ${pdfUrl === t.url
-                        ? "bg-[#005BA8] text-white"
-                        : "bg-gray-100 text-gray-700 hover:bg-gray-200"
+                      ? "bg-[#005BA8] text-white"
+                      : "bg-gray-100 text-gray-700 hover:bg-gray-200"
                       }`}
                   >
                     {t.label}
