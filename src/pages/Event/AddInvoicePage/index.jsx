@@ -758,7 +758,6 @@ const AddInvoicePage = ({
         cashPayment: parseFloat(qInfo.cashPayment) || 0,
         chequePayment: parseFloat(qInfo.chequePayment) || 0,
       });
-      console.log("FOOTER SET", isFirstTime, invoiceDetails.invoiceCode);
       setFoodTax(qInfo.foodTax || "0");
       setServiceTax(qInfo.serviceTax || "0");
       setVatTax(qInfo.vatTax || "0");
@@ -1050,7 +1049,6 @@ const AddInvoicePage = ({
             cashPayment: parseFloat(invoiceDetails.cashPayment) || 0,
             chequePayment: parseFloat(invoiceDetails.chequePayment) || 0,
           });
-          console.log("FOOTER SET", isFirstTime, invoiceDetails.invoiceCode);
           setFoodTax(invoiceDetails.foodTax || "0");
           setServiceTax(invoiceDetails.serviceTax || "0");
           setVatTax(invoiceDetails.vatTax || "0");
@@ -2629,6 +2627,7 @@ const AddInvoicePage = ({
 };
 
 const AddInvoiceMultiple = () => {
+  const navigate = useNavigate();
   const location = useLocation();
   const {
     eventId,
@@ -2665,6 +2664,7 @@ const AddInvoiceMultiple = () => {
       try {
         // ── 👇 NEW: Copy to Invoice → the API now returns a LIST (Catering / Decor / Hall Rent) ──
         if (fromQuotation) {
+
           const res = await GetQuotation(eventId, 1, isDecor);
           if (cancelled) return;
 
@@ -2712,9 +2712,14 @@ const AddInvoiceMultiple = () => {
               eventInfo,
             })),
           );
+
+          // clear the flag so refresh / duplicated tab loads by event id
+          navigate(location.pathname + location.search, {
+            replace: true,
+            state: { eventId, isDecor },
+          });
           return;
         }
-
         // ── existing invoices ──
         const res = await GetInvoiceByEventId(eventId, isDecor);
         if (cancelled) return;

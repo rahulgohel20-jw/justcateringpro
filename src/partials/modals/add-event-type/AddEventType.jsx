@@ -15,7 +15,7 @@ import MultiLangInputBox from "../../../components/form-inputs/MultiLangInputbox
 const AddEventType = ({
   isModalOpen,
   setIsModalOpen,
-  refreshData = () => {},
+  refreshData = () => { },
   selectedEvent,
 }) => {
   const intl = useIntl();
@@ -29,8 +29,8 @@ const AddEventType = ({
   const canSaveAsFunction = String(userId) === "356";
 
   // Toggle is OFF by default
-const [alsoSaveAsFunction, setAlsoSaveAsFunction] =
-  useState(canSaveAsFunction);
+  const [alsoSaveAsFunction, setAlsoSaveAsFunction] =
+    useState(canSaveAsFunction);
   const initialFormState = {
     nameEnglish: "",
     nameGujarati: "",
@@ -93,6 +93,8 @@ const [alsoSaveAsFunction, setAlsoSaveAsFunction] =
   // Reset form
   // ----------------------------------------
   useEffect(() => {
+    if (!isModalOpen) return;
+
     if (selectedEvent) {
       setFormData({
         nameEnglish: selectedEvent.event_type || "",
@@ -109,7 +111,7 @@ const [alsoSaveAsFunction, setAlsoSaveAsFunction] =
 
     // Always reset toggle
     setAlsoSaveAsFunction(canSaveAsFunction);
-  }, [selectedEvent]);
+  }, [selectedEvent, isModalOpen]);
 
   // ----------------------------------------
   // Translation when English name changes
@@ -158,9 +160,9 @@ const [alsoSaveAsFunction, setAlsoSaveAsFunction] =
       // Add / Edit Event Type
       const eventCallPromise = selectedEvent
         ? EditEventType(
-            selectedEvent.eventid,
-            payload
-          )
+          selectedEvent.eventid,
+          payload
+        )
         : Addeventtype(payload);
 
       apiCalls.push(eventCallPromise);
@@ -169,23 +171,23 @@ const [alsoSaveAsFunction, setAlsoSaveAsFunction] =
       // FUNCTION API
       // ONLY USER 356 + TOGGLE ON
       // ----------------------------------------
-     if (String(Id) === "356" && alsoSaveAsFunction) {
-  const functionPayload = new FormData();
-  functionPayload.append("nameEnglish", formData.nameEnglish);
-  functionPayload.append("nameGujarati", formData.nameGujarati);
-  functionPayload.append("nameHindi", formData.nameHindi);
-  functionPayload.append(
-    "startTime",
-    formData.startTime ? formData.startTime.format("HH:mm A") : "",
-  );
-  functionPayload.append(
-    "endTime",
-    formData.endTime ? formData.endTime.format("HH:mm A") : "",
-  );
-  functionPayload.append("userId", Id);
+      if (String(Id) === "356" && alsoSaveAsFunction) {
+        const functionPayload = new FormData();
+        functionPayload.append("nameEnglish", formData.nameEnglish);
+        functionPayload.append("nameGujarati", formData.nameGujarati);
+        functionPayload.append("nameHindi", formData.nameHindi);
+        functionPayload.append(
+          "startTime",
+          formData.startTime ? formData.startTime.format("HH:mm A") : "",
+        );
+        functionPayload.append(
+          "endTime",
+          formData.endTime ? formData.endTime.format("HH:mm A") : "",
+        );
+        functionPayload.append("userId", Id);
 
-  apiCalls.push(AddFunction(functionPayload));
-}
+        apiCalls.push(AddFunction(functionPayload));
+      }
 
       // ----------------------------------------
       // Execute APIs
@@ -200,7 +202,7 @@ const [alsoSaveAsFunction, setAlsoSaveAsFunction] =
         Swal.fire(
           "Error",
           failed?.data?.msg ||
-            "Something went wrong",
+          "Something went wrong",
           "error"
         );
         return;
@@ -231,6 +233,11 @@ const [alsoSaveAsFunction, setAlsoSaveAsFunction] =
         "success"
       );
 
+      if (debounceTimer) {
+        clearTimeout(debounceTimer);
+      }
+      setFormData(initialFormState);
+      setErrors({});
       setIsModalOpen(false);
       refreshData(!selectedEvent);
     } catch (err) {
@@ -325,18 +332,16 @@ const [alsoSaveAsFunction, setAlsoSaveAsFunction] =
                   (prev) => !prev
                 )
               }
-              className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors duration-200 ${
-                alsoSaveAsFunction
+              className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors duration-200 ${alsoSaveAsFunction
                   ? "bg-primary"
                   : "bg-gray-300"
-              }`}
+                }`}
             >
               <span
-                className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform duration-200 ${
-                  alsoSaveAsFunction
+                className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform duration-200 ${alsoSaveAsFunction
                     ? "translate-x-6"
                     : "translate-x-1"
-                }`}
+                  }`}
               />
             </button>
           </div>

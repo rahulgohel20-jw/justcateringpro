@@ -670,6 +670,20 @@ const AddStorePO = () => {
           remark: cr.remarks || prev.remark,
           status: "Pending", // always Pending for a new issue from a CR, even if the CR is Completed
         }));
+        const stId = cr.stockTypeId;
+        if (stId) {
+          const isKitchen =
+            kitchenTypes.some((t) => getTypeValue(t) === stId) ||
+            String(cr.stockTypeName || "").toUpperCase() === "KITCHEN";
+
+          if (isKitchen) {
+            setSelectedKitchenType(stId);
+            setSelectedGodownType(undefined);
+          } else {
+            setSelectedGodownType(stId);
+            setSelectedKitchenType(undefined);
+          }
+        }
 
       }
       // ── Populate items ──

@@ -213,10 +213,14 @@ export const SearchRawMaterial = (
   purchaseApproveId = "",
   categoryId = 0,
   isShowCashAmount = false,
-  isShowChequeAmount = false
+  isShowChequeAmount = false,
+  isActive = null,            // 👈 NEW: null = don't send, true/false = filter
 ) => {
+  const activeParam =
+    isActive === null || isActive === undefined ? "" : `&isActive=${isActive}`;
+
   return GET(
-    `rawmaterial/getallbyuserid?isAsc=${isAsc}&pageNo=${page}&pageSize=${pageSize}&rawMaterialName=${itemName}&rawMateriaCatlId=${categoryId}&unitid=0&userid=${Id}&isPurchaseApprove=${isPurchaseApproved}&purchaseApproveId=${purchaseApproveId}&isShowCashAmount=${isShowCashAmount}&isShowChequeAmount=${isShowChequeAmount}`,
+    `rawmaterial/getallbyuserid?isAsc=${isAsc}&pageNo=${page}&pageSize=${pageSize}&rawMaterialName=${itemName}&rawMateriaCatlId=${categoryId}&unitid=0&userid=${Id}&isPurchaseApprove=${isPurchaseApproved}&purchaseApproveId=${purchaseApproveId}&isShowCashAmount=${isShowCashAmount}&isShowChequeAmount=${isShowChequeAmount}${activeParam}`,
     signal,
   );
 };
@@ -4489,7 +4493,7 @@ export const generateeventexpensereprot = (eventId, userId) => {
   return POST(`/expensemanagement/generate-event-expense-report?eventId=${eventId}&userId=${userId}`);
 };
 
-export const addOrUpdatePermissableNotPermissableItem = (data) =>{
+export const addOrUpdatePermissableNotPermissableItem = (data) => {
   return POST(`/menupreparation/addOrUpdatePermissableNotPermissableItem`, data);
 
 };

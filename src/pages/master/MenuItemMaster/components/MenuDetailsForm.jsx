@@ -71,18 +71,18 @@ const MenuDetailsForm = ({
   };
 
   const langConfig = getLangConfig();
-const { hasModuleAccess } = useModuleAccess();
-const canAccessPreparation = hasModuleAccess("Preparation Master");
+  const { hasModuleAccess } = useModuleAccess();
+  const canAccessPreparation = hasModuleAccess("Preparation Master");
 
-const canAccessgenratewithaislogan = hasModuleAccess("Generate with Ai Solgan");
+  const canAccessgenratewithaislogan = hasModuleAccess("Generate with Ai Solgan");
   const canAccesscaptainRecipe = hasModuleAccess("Captain Recipe");
-const { getCategories, getSubCategories } = useMenuApi(userId);
-const FINISH_FIELDS_USER_IDS = [233, 103];
-const showFinishFields = FINISH_FIELDS_USER_IDS.includes(Number(userId));
+  const { getCategories, getSubCategories } = useMenuApi(userId);
+  const FINISH_FIELDS_USER_IDS = [233, 103];
+  const showFinishFields = FINISH_FIELDS_USER_IDS.includes(Number(userId));
   const [finishUnitOptions, setFinishUnitOptions] = useState([]);
   const [preparationOptions, setPreparationOptions] = useState([]);
-const [rawPreparationId, setRawPreparationId] = useState(null);
-const [captainPreparationId, setCaptainPreparationId] = useState(null);
+  const [rawPreparationId, setRawPreparationId] = useState(null);
+  const [captainPreparationId, setCaptainPreparationId] = useState(null);
   const [fileList, setFileList] = useState([]);
   const [menuCategory, setMenuCategory] = useState([]);
   const [menuSubCategory, setMenuSubCategory] = useState([]);
@@ -98,20 +98,20 @@ const [captainPreparationId, setCaptainPreparationId] = useState(null);
   const [godownOptions, setGodownOptions] = useState([]);
   const [rawMaterialLoading, setRawMaterialLoading] = useState(false);
   const [rawMaterialPage, setRawMaterialPage] = useState(1);
- const [rawMaterialHasMore, setRawMaterialHasMore] = useState(false);
- const [rawMaterialLoadingMore, setRawMaterialLoadingMore] = useState(false);
- const RAW_MATERIAL_PAGE_SIZE = 100;
- const rawSearchDebounceRef = useRef(null);
-const skipNextRawFetchRef = useRef(false);
-const [isSloganModalOpen, setIsSloganModalOpen] = useState(false);
-const [sloganOptions, setSloganOptions] = useState([]);
-const [sloganLoading, setSloganLoading] = useState(false);
+  const [rawMaterialHasMore, setRawMaterialHasMore] = useState(false);
+  const [rawMaterialLoadingMore, setRawMaterialLoadingMore] = useState(false);
+  const RAW_MATERIAL_PAGE_SIZE = 100;
+  const rawSearchDebounceRef = useRef(null);
+  const skipNextRawFetchRef = useRef(false);
+  const [isSloganModalOpen, setIsSloganModalOpen] = useState(false);
+  const [sloganOptions, setSloganOptions] = useState([]);
+  const [sloganLoading, setSloganLoading] = useState(false);
 
 
-const preparationLabel = (id) =>
-  preparationOptions.find((p) => String(p.value) === String(id))?.label || "";
+  const preparationLabel = (id) =>
+    preparationOptions.find((p) => String(p.value) === String(id))?.label || "";
 
- 
+
 
 
   const {
@@ -161,105 +161,112 @@ const preparationLabel = (id) =>
   } = useRecipe(rawmaterialList, defaultData, captainTableData);
 
 
-const rawFinalOutputTotal = tableData.reduce(
-  (sum, r) => sum + (Number(r.finalOutput) || 0),
-  0,
-);
-const captainFinalOutputTotal = captainTableData.reduce(
-  (sum, r) => sum + (Number(r.finalOutput) || 0),
-  0,
-);    
+  const rawFinalOutputTotal = tableData.reduce(
+    (sum, r) => sum + (Number(r.finalOutput) || 0),
+    0,
+  );
+  const captainFinalOutputTotal = captainTableData.reduce(
+    (sum, r) => sum + (Number(r.finalOutput) || 0),
+    0,
+  );
 
-const combinedFinalOutputTotal =
-  rawFinalOutputTotal + (canAccesscaptainRecipe ? captainFinalOutputTotal : 0);
+  const combinedFinalOutputTotal =
+    rawFinalOutputTotal + (canAccesscaptainRecipe ? captainFinalOutputTotal : 0);
   const [captainUnitOptions, setCaptainUnitOptions] = useState([]);
   const [englishInstruction, setEnglishInstruction] = useState("");
   // add these two states
-const [nameGujarati, setNameGujarati] = useState("");
-const [nameHindi, setNameHindi] = useState("");
-const [instructionGujarati, setInstructionGujarati] = useState("");
-const [instructionHindi, setInstructionHindi] = useState("");
+  const [nameGujarati, setNameGujarati] = useState("");
+  const [nameHindi, setNameHindi] = useState("");
+  const [instructionGujarati, setInstructionGujarati] = useState("");
+  const [instructionHindi, setInstructionHindi] = useState("");
   const instructionTimerRef = useRef(null);
   const [englishKitchenInstruction, setEnglishKitchenInstruction] = useState("");
   const [kitchenInstructionGujarati, setKitchenInstructionGujarati] = useState("");
   const [kitchenInstructionHindi, setKitchenInstructionHindi] = useState("");
   const kitchenInstructionTimerRef = useRef(null);
   const [translating, setTranslating] = useState({
-  name: false,
-  instruction: false,
-  kitchen: false,
-});
-const translateReqRef = useRef({ name: 0, instruction: 0, kitchen: 0 });
-const setTranslatingFlag = (key, val) =>
-  setTranslating((p) => ({ ...p, [key]: val }));
-const isTranslating = Object.values(translating).some(Boolean);
+    name: false,
+    instruction: false,
+    kitchen: false,
+  });
+  const translateReqRef = useRef({ name: 0, instruction: 0, kitchen: 0 });
+  const setTranslatingFlag = (key, val) =>
+    setTranslating((p) => ({ ...p, [key]: val }));
+  const isTranslating = Object.values(translating).some(Boolean);
   const hasLoadedEditData = useRef(false);
 
 
-const [isCopyCaptainRecipe, setIsCopyCaptainRecipe] = useState(false); 
+  const [isCopyCaptainRecipe, setIsCopyCaptainRecipe] = useState(false);
 
 
 
   const fetchRawMaterialsSearch = useCallback(
-  (searchTerm = "", page = 1, append = false) => {
-    if (!userId) return;
-    page === 1 ? setRawMaterialLoading(true) : setRawMaterialLoadingMore(true);
+    (searchTerm = "", page = 1, append = false) => {
+      if (!userId) return;
+      page === 1 ? setRawMaterialLoading(true) : setRawMaterialLoadingMore(true);
 
-    SearchRawMaterial(true, userId, page, RAW_MATERIAL_PAGE_SIZE, searchTerm)
-      .then((res) => {
-        const data = res?.data?.data || {};
-        const rawItems = data["Raw Material Details"] || [];
-        const total = data.totalItems || 0;
+      SearchRawMaterial(true, userId, page, RAW_MATERIAL_PAGE_SIZE, searchTerm,
+        undefined,   // signal
+        false,       // isPurchaseApproved
+        "",          // purchaseApproveId
+        0,           // categoryId
+        false,       // isShowCashAmount
+        false,       // isShowChequeAmount
+        true,)
+        .then((res) => {
+          const data = res?.data?.data || {};
+          const rawItems = data["Raw Material Details"] || [];
+          const total = data.totalItems || 0;
 
-        const mapped = rawItems.map((item) => ({
-          rawMaterialId: item?.id,
-          category: item?.rawMaterialCat?.nameEnglish,
-          name: item?.nameEnglish,
-          unitId: item.unit?.id,
-          unit: item.unit?.nameEnglish,
-          supplierRate: item.supplierRate,
-          unitHierarchy: item.unitHierarchy,
-        }));
+          const mapped = rawItems.map((item) => ({
+            rawMaterialId: item?.id,
+            category: item?.rawMaterialCat?.nameEnglish,
+            name: item?.nameEnglish,
+            unitId: item.unit?.id,
+            unit: item.unit?.nameEnglish,
+            supplierRate: item.supplierRate,
+            unitHierarchy: item.unitHierarchy,
+          }));
 
-        setRawmaterialList((prev) => (append ? [...prev, ...mapped] : mapped));
-        setRawMaterialPage(page);
-        setRawMaterialHasMore(page * RAW_MATERIAL_PAGE_SIZE < total);
-      })
-      .catch((error) => {
-        console.error("Failed to search raw materials:", error);
-        if (!append) setRawmaterialList([]);
-        setRawMaterialHasMore(false);
-      })
-      .finally(() => {
-        setRawMaterialLoading(false);
-        setRawMaterialLoadingMore(false);
-      });
-  },
-  [userId],
-);
+          setRawmaterialList((prev) => (append ? [...prev, ...mapped] : mapped));
+          setRawMaterialPage(page);
+          setRawMaterialHasMore(page * RAW_MATERIAL_PAGE_SIZE < total);
+        })
+        .catch((error) => {
+          console.error("Failed to search raw materials:", error);
+          if (!append) setRawmaterialList([]);
+          setRawMaterialHasMore(false);
+        })
+        .finally(() => {
+          setRawMaterialLoading(false);
+          setRawMaterialLoadingMore(false);
+        });
+    },
+    [userId],
+  );
 
 
-useEffect(() => {
-  if (!userId || !canAccessPreparation) return;
-  (async () => {
-    try {
-      const res = await getAllPreparationMaster(userId);
-      const raw = res?.data?.data;
-      const list = Array.isArray(raw)
-        ? raw
-        : raw?.["Preparation Details"] || raw?.preparations || [];
-      setPreparationOptions(
-        list.map((p) => ({
-          value: p.id,
-          label: p.nameEnglish || p.name || `Preparation ${p.id}`,
-        })),
-      );
-    } catch (err) {
-      console.error("Failed to load preparations:", err);
-      message.error("Failed to load preparation items");
-    }
-  })();
-}, [userId, canAccessPreparation]);
+  useEffect(() => {
+    if (!userId || !canAccessPreparation) return;
+    (async () => {
+      try {
+        const res = await getAllPreparationMaster(userId);
+        const raw = res?.data?.data;
+        const list = Array.isArray(raw)
+          ? raw
+          : raw?.["Preparation Details"] || raw?.preparations || [];
+        setPreparationOptions(
+          list.map((p) => ({
+            value: p.id,
+            label: p.nameEnglish || p.name || `Preparation ${p.id}`,
+          })),
+        );
+      } catch (err) {
+        console.error("Failed to load preparations:", err);
+        message.error("Failed to load preparation items");
+      }
+    })();
+  }, [userId, canAccessPreparation]);
 
 
   useEffect(() => {
@@ -267,7 +274,7 @@ useEffect(() => {
   }, [onNext]);
 
   useEffect(() => {
-    if (!userId) return; 
+    if (!userId) return;
     const loadCaptainRecipes = async () => {
       try {
         setCaptainRecipeLoading(true);
@@ -294,35 +301,35 @@ useEffect(() => {
 
 
   useEffect(() => {
-  if (!userId) return;
+    if (!userId) return;
 
-  if (skipNextRawFetchRef.current) {
-    skipNextRawFetchRef.current = false;  // ← consume the flag, skip this run
-    return;
-  }
+    if (skipNextRawFetchRef.current) {
+      skipNextRawFetchRef.current = false;  // ← consume the flag, skip this run
+      return;
+    }
 
-  if (rawSearchDebounceRef.current) clearTimeout(rawSearchDebounceRef.current);
+    if (rawSearchDebounceRef.current) clearTimeout(rawSearchDebounceRef.current);
 
-  rawSearchDebounceRef.current = setTimeout(() => {
-    fetchRawMaterialsSearch(rawSearchText, 1, false);
-  }, 400);
+    rawSearchDebounceRef.current = setTimeout(() => {
+      fetchRawMaterialsSearch(rawSearchText, 1, false);
+    }, 400);
 
-  return () => clearTimeout(rawSearchDebounceRef.current);
-}, [rawSearchText, userId, fetchRawMaterialsSearch]);
+    return () => clearTimeout(rawSearchDebounceRef.current);
+  }, [rawSearchText, userId, fetchRawMaterialsSearch]);
 
   useEffect(() => {
-    if (!userId) return; 
+    if (!userId) return;
     const loadInitial = async () => {
       setRawMaterialLoading(true);
       try {
         const [catRes, godownRes, unitRes] = await Promise.all([
-       getCategories(),
-       GETallGodown(userId),
-       Getunit(userId),
-     ]);
+          getCategories(),
+          GETallGodown(userId),
+          Getunit(userId),
+        ]);
 
-    
-     fetchRawMaterialsSearch("", 1, false);
+
+        fetchRawMaterialsSearch("", 1, false);
 
         const catData =
           catRes?.data?.data?.["Menu Category Details"]?.map((item) => ({
@@ -351,16 +358,16 @@ useEffect(() => {
         console.error(error);
         message.error("Failed to load initial data");
       } finally {
-      
-       }
+
       }
+    }
 
     loadInitial();
   }, [getCategories, fetchRawMaterialsSearch]);
 
   useEffect(() => {
     if (!editData?.menuCategory?.id) return;
-if (!userId) return; 
+    if (!userId) return;
     const loadSubCategories = async () => {
       try {
         const res = await getSubCategories(editData.menuCategory.id);
@@ -378,42 +385,42 @@ if (!userId) return;
 
     loadSubCategories();
   }, [editData?.menuCategory?.id, getSubCategories]);
-const handleGenerateSlogan = async () => {
-  const itemName = (englishName || form.getFieldValue("nameEnglish") || "").trim();
-  if (!itemName) {
-    message.warning("Please enter the menu item name first");
-    return;
-  }
-
-  try {
-    setSloganLoading(true);
-    setIsSloganModalOpen(true);
-    setSloganOptions([]);
-
-    const res = await Aislogsfirmenuitemandcategory({
-      name: itemName,
-      type: "ITEM",
-    });
-
-    if (!res?.data?.success) {
-      throw new Error(res?.data?.msg || "Failed to generate slogans");
+  const handleGenerateSlogan = async () => {
+    const itemName = (englishName || form.getFieldValue("nameEnglish") || "").trim();
+    if (!itemName) {
+      message.warning("Please enter the menu item name first");
+      return;
     }
 
-    setSloganOptions(res?.data?.data?.slogans || []);
-  } catch (err) {
-    console.error("AI slogan error:", err);
-    message.error(err?.response?.data?.msg || err.message || "Failed to generate slogans");
-    setIsSloganModalOpen(false);
-  } finally {
-    setSloganLoading(false);
-  }
-};
+    try {
+      setSloganLoading(true);
+      setIsSloganModalOpen(true);
+      setSloganOptions([]);
 
-const handleSelectSlogan = (slogan) => {
-  form.setFieldsValue({ slogan });
-  setIsSloganModalOpen(false);
-  message.success("Slogan selected");
-};
+      const res = await Aislogsfirmenuitemandcategory({
+        name: itemName,
+        type: "ITEM",
+      });
+
+      if (!res?.data?.success) {
+        throw new Error(res?.data?.msg || "Failed to generate slogans");
+      }
+
+      setSloganOptions(res?.data?.data?.slogans || []);
+    } catch (err) {
+      console.error("AI slogan error:", err);
+      message.error(err?.response?.data?.msg || err.message || "Failed to generate slogans");
+      setIsSloganModalOpen(false);
+    } finally {
+      setSloganLoading(false);
+    }
+  };
+
+  const handleSelectSlogan = (slogan) => {
+    form.setFieldsValue({ slogan });
+    setIsSloganModalOpen(false);
+    message.success("Slogan selected");
+  };
   useEffect(() => {
     if (!editData) return;
     // if (!godownsLoaded) return;
@@ -421,20 +428,20 @@ const handleSelectSlogan = (slogan) => {
     hasLoadedEditData.current = true;
 
     setEnglishName(editData.nameEnglish || "");
-    setNameGujarati(editData.nameGujarati || "");           
-setNameHindi(editData.nameHindi || "");                 
-setEnglishInstruction(editData.instructionEnglish || "");
-setInstructionGujarati(editData.instructionGujarati || ""); 
-setInstructionHindi(editData.instructionHindi || ""); 
-setEnglishKitchenInstruction(editData.kitchenInstructionEnglish || "");
-setKitchenInstructionGujarati(editData.kitchenInstructionGujarati || "");
-setKitchenInstructionHindi(editData.kitchenInstructionHindi || "");
+    setNameGujarati(editData.nameGujarati || "");
+    setNameHindi(editData.nameHindi || "");
+    setEnglishInstruction(editData.instructionEnglish || "");
+    setInstructionGujarati(editData.instructionGujarati || "");
+    setInstructionHindi(editData.instructionHindi || "");
+    setEnglishKitchenInstruction(editData.kitchenInstructionEnglish || "");
+    setKitchenInstructionGujarati(editData.kitchenInstructionGujarati || "");
+    setKitchenInstructionHindi(editData.kitchenInstructionHindi || "");
     form.setFieldsValue({
       nameEnglish: editData.nameEnglish,
       nameGujarati: editData.nameGujarati,
       nameHindi: editData.nameHindi,
       slogan: editData.slogan,
-      jainSlogan: editData.jainSlogan, 
+      jainSlogan: editData.jainSlogan,
       price: editData.price,
       sequence: editData.sequence,
       category: Number(editData.menuCategory?.id),
@@ -451,9 +458,9 @@ setKitchenInstructionHindi(editData.kitchenInstructionHindi || "");
       kitchenInstructionHindi: editData.kitchenInstructionHindi || "",
       imageUrl: editData.url || "",
       garnishing: editData.garnishing || "",
-accompaniment: editData.accompaniment || "",
-calorieCount: editData.calorieCount || "",
-allergicInformation: editData.allergicInformation || "",
+      accompaniment: editData.accompaniment || "",
+      calorieCount: editData.calorieCount || "",
+      allergicInformation: editData.allergicInformation || "",
     });
     setEnglishInstruction(editData.instructionEnglish || "");
 
@@ -521,9 +528,9 @@ allergicInformation: editData.allergicInformation || "",
           venue: resolvedVenueName,
           isVisible: rm?.isVisible !== false,
           unitHierarchy: rm.rawMaterial?.unitHierarchy || rm?.unitHierarchy,
-         preparationId: rm?.preparationId ?? null,
-preparation: rm?.preparationName || "",
-finalOutput: rm?.finalOutput ?? "",
+          preparationId: rm?.preparationId ?? null,
+          preparation: rm?.preparationName || "",
+          finalOutput: rm?.finalOutput ?? "",
         };
       });
       setTableData(mapped);
@@ -534,9 +541,9 @@ finalOutput: rm?.finalOutput ?? "",
         const rawVenueId = cr?.venue ?? cr?.venueId;
         const resolvedVenueId =
           rawVenueId === "0" ||
-          rawVenueId === 0 ||
-          rawVenueId === "At venue" ||
-          rawVenueId === null
+            rawVenueId === 0 ||
+            rawVenueId === "At venue" ||
+            rawVenueId === null
             ? 0
             : Number(rawVenueId) || 0;
         const matchedGodown = godownOptions.find(
@@ -561,8 +568,8 @@ finalOutput: rm?.finalOutput ?? "",
           venue: resolvedVenueName,
           isVisible: cr?.isVisible !== false,
           preparationId: cr?.preparationId ?? null,
-preparation: cr?.preparationName || "",
-finalOutput: cr?.finalOutput ?? "",
+          preparation: cr?.preparationName || "",
+          finalOutput: cr?.finalOutput ?? "",
         };
       });
       setCaptainTableData(mappedCaptain);
@@ -609,23 +616,23 @@ finalOutput: cr?.finalOutput ?? "",
         venueId: rm?.godown?.id ?? null,
         venue: rm?.godown?.nameEnglish ?? "",
         preparationId: rm?.preparationId ?? null,
-preparation: rm?.preparationName || "",
-finalOutput: rm?.finalOutput ?? "",
+        preparation: rm?.preparationName || "",
+        finalOutput: rm?.finalOutput ?? "",
       }));
 
       if (syncedItems.length > 0) {
         setTableData((prev) =>
-  syncedItems.map((item) => {
-    const old = prev.find((r) => r.menuRmId === item.menuRmId);
-   return {
-  ...item,
-  isVisible: old?.isVisible ?? true,
-  preparationId: old?.preparationId ?? item.preparationId,
-  preparation: old?.preparation || item.preparation,
-  finalOutput: old?.finalOutput ?? item.finalOutput,
-};
-  }),
-);
+          syncedItems.map((item) => {
+            const old = prev.find((r) => r.menuRmId === item.menuRmId);
+            return {
+              ...item,
+              isVisible: old?.isVisible ?? true,
+              preparationId: old?.preparationId ?? item.preparationId,
+              preparation: old?.preparation || item.preparation,
+              finalOutput: old?.finalOutput ?? item.finalOutput,
+            };
+          }),
+        );
         message.success(`Successfully Synced Raw Materials`);
       } else {
         message.info("No raw materials found to sync");
@@ -685,14 +692,14 @@ finalOutput: rm?.finalOutput ?? "",
 
   const refreshData = async () => {
     setIsRefreshing(true);
-   
+
     try {
       const [catRes, godownRes] = await Promise.all([
-       getCategories(),
-       GETallGodown(userId),
-     ]);
+        getCategories(),
+        GETallGodown(userId),
+      ]);
 
-     fetchRawMaterialsSearch(rawSearchText, 1, false);
+      fetchRawMaterialsSearch(rawSearchText, 1, false);
 
 
       const catData =
@@ -723,7 +730,7 @@ finalOutput: rm?.finalOutput ?? "",
       message.error("Failed to refresh data");
     } finally {
       setIsRefreshing(false);
-      
+
     }
   };
 
@@ -744,101 +751,101 @@ finalOutput: rm?.finalOutput ?? "",
   };
 
   const handleFinalOutputChange = (srNo, value) =>
-  setTableData((prev) =>
-    prev.map((row) => (row.sr_no === srNo ? { ...row, finalOutput: value } : row)),
-  );
+    setTableData((prev) =>
+      prev.map((row) => (row.sr_no === srNo ? { ...row, finalOutput: value } : row)),
+    );
 
-const handleCaptainFinalOutputChange = (srNo, value) =>
-  setCaptainTableData((prev) =>
-    prev.map((row) => (row.sr_no === srNo ? { ...row, finalOutput: value } : row)),
-  );
+  const handleCaptainFinalOutputChange = (srNo, value) =>
+    setCaptainTableData((prev) =>
+      prev.map((row) => (row.sr_no === srNo ? { ...row, finalOutput: value } : row)),
+    );
 
   const handleCaptainVisibleChange = (srNo, isVisible) => {
-  setCaptainTableData((prev) =>
-    prev.map((row) =>
-      row.sr_no === srNo ? { ...row, isVisible } : row,
-    ),
-  );
-};
+    setCaptainTableData((prev) =>
+      prev.map((row) =>
+        row.sr_no === srNo ? { ...row, isVisible } : row,
+      ),
+    );
+  };
 
-const handleTranslate = async (value) => {
-  const reqId = ++translateReqRef.current.name;
-  if (!value?.trim()) {
-    form.setFieldsValue({ nameGujarati: "", nameHindi: "" });
-    setNameGujarati("");
-    setNameHindi("");
-    setTranslatingFlag("name", false);
-    return;
-  }
-  try {
-    const res = await Translateapi(value);
-    if (reqId !== translateReqRef.current.name) return; // stale response
-    const data = res?.data;
-    const guj = data?.[langConfig.apiKey] || "";
-    const hin = data?.hindi || "";
-    form.setFieldsValue({ nameGujarati: guj, nameHindi: hin });
-    setNameGujarati(guj);
-    setNameHindi(hin);
-  } catch (error) {
-    if (reqId === translateReqRef.current.name) message.error("Translation failed");
-  } finally {
-    if (reqId === translateReqRef.current.name) setTranslatingFlag("name", false);
-  }
-};
+  const handleTranslate = async (value) => {
+    const reqId = ++translateReqRef.current.name;
+    if (!value?.trim()) {
+      form.setFieldsValue({ nameGujarati: "", nameHindi: "" });
+      setNameGujarati("");
+      setNameHindi("");
+      setTranslatingFlag("name", false);
+      return;
+    }
+    try {
+      const res = await Translateapi(value);
+      if (reqId !== translateReqRef.current.name) return; // stale response
+      const data = res?.data;
+      const guj = data?.[langConfig.apiKey] || "";
+      const hin = data?.hindi || "";
+      form.setFieldsValue({ nameGujarati: guj, nameHindi: hin });
+      setNameGujarati(guj);
+      setNameHindi(hin);
+    } catch (error) {
+      if (reqId === translateReqRef.current.name) message.error("Translation failed");
+    } finally {
+      if (reqId === translateReqRef.current.name) setTranslatingFlag("name", false);
+    }
+  };
 
-const handleTranslateInstruction = async (value) => {
-  const reqId = ++translateReqRef.current.instruction;
-  if (!value?.trim()) {
-    form.setFieldsValue({ instructionGujarati: "", instructionHindi: "" });
-    setInstructionGujarati("");
-    setInstructionHindi("");
-    setTranslatingFlag("instruction", false);
-    return;
-  }
-  try {
-    const res = await Translateapi(value);
-    if (reqId !== translateReqRef.current.instruction) return;
-    const data = res?.data;
-    const guj = data?.[langConfig.apiKey] || "";
-    const hin = data?.hindi || "";
-    form.setFieldsValue({ instructionGujarati: guj, instructionHindi: hin });
-    setInstructionGujarati(guj);
-    setInstructionHindi(hin);
-  } catch (error) {
-    if (reqId === translateReqRef.current.instruction)
-      message.error("Instruction translation failed");
-  } finally {
-    if (reqId === translateReqRef.current.instruction)
+  const handleTranslateInstruction = async (value) => {
+    const reqId = ++translateReqRef.current.instruction;
+    if (!value?.trim()) {
+      form.setFieldsValue({ instructionGujarati: "", instructionHindi: "" });
+      setInstructionGujarati("");
+      setInstructionHindi("");
       setTranslatingFlag("instruction", false);
-  }
-};
+      return;
+    }
+    try {
+      const res = await Translateapi(value);
+      if (reqId !== translateReqRef.current.instruction) return;
+      const data = res?.data;
+      const guj = data?.[langConfig.apiKey] || "";
+      const hin = data?.hindi || "";
+      form.setFieldsValue({ instructionGujarati: guj, instructionHindi: hin });
+      setInstructionGujarati(guj);
+      setInstructionHindi(hin);
+    } catch (error) {
+      if (reqId === translateReqRef.current.instruction)
+        message.error("Instruction translation failed");
+    } finally {
+      if (reqId === translateReqRef.current.instruction)
+        setTranslatingFlag("instruction", false);
+    }
+  };
 
-const handleTranslateKitchenInstruction = async (value) => {
-  const reqId = ++translateReqRef.current.kitchen;
-  if (!value?.trim()) {
-    form.setFieldsValue({ kitchenInstructionGujarati: "", kitchenInstructionHindi: "" });
-    setKitchenInstructionGujarati("");
-    setKitchenInstructionHindi("");
-    setTranslatingFlag("kitchen", false);
-    return;
-  }
-  try {
-    const res = await Translateapi(value);
-    if (reqId !== translateReqRef.current.kitchen) return;
-    const data = res?.data;
-    const guj = data?.[langConfig.apiKey] || "";
-    const hin = data?.hindi || "";
-    form.setFieldsValue({ kitchenInstructionGujarati: guj, kitchenInstructionHindi: hin });
-    setKitchenInstructionGujarati(guj);
-    setKitchenInstructionHindi(hin);
-  } catch (error) {
-    if (reqId === translateReqRef.current.kitchen)
-      message.error("Kitchen instruction translation failed");
-  } finally {
-    if (reqId === translateReqRef.current.kitchen)
+  const handleTranslateKitchenInstruction = async (value) => {
+    const reqId = ++translateReqRef.current.kitchen;
+    if (!value?.trim()) {
+      form.setFieldsValue({ kitchenInstructionGujarati: "", kitchenInstructionHindi: "" });
+      setKitchenInstructionGujarati("");
+      setKitchenInstructionHindi("");
       setTranslatingFlag("kitchen", false);
-  }
-};
+      return;
+    }
+    try {
+      const res = await Translateapi(value);
+      if (reqId !== translateReqRef.current.kitchen) return;
+      const data = res?.data;
+      const guj = data?.[langConfig.apiKey] || "";
+      const hin = data?.hindi || "";
+      form.setFieldsValue({ kitchenInstructionGujarati: guj, kitchenInstructionHindi: hin });
+      setKitchenInstructionGujarati(guj);
+      setKitchenInstructionHindi(hin);
+    } catch (error) {
+      if (reqId === translateReqRef.current.kitchen)
+        message.error("Kitchen instruction translation failed");
+    } finally {
+      if (reqId === translateReqRef.current.kitchen)
+        setTranslatingFlag("kitchen", false);
+    }
+  };
 
 
   const handleCategoryChange = async (value) => {
@@ -922,7 +929,7 @@ const handleTranslateKitchenInstruction = async (value) => {
 
   const handleNext = () => {
     // Collect data without validation
-     if (isTranslating) return;
+    if (isTranslating) return;
     const newUpload = fileList.find((f) => f.originFileObj);
     const file = newUpload?.originFileObj || null;
     const shouldUploadImage = !!file;
@@ -946,10 +953,10 @@ const handleTranslateKitchenInstruction = async (value) => {
   };
 
   const onFinish = async (values) => {
-     if (isTranslating) {
-    message.warning("Please wait for translation to finish");
-    return;
-  }
+    if (isTranslating) {
+      message.warning("Please wait for translation to finish");
+      return;
+    }
     const newUpload = fileList.find((f) => f.originFileObj);
     const file = newUpload?.originFileObj || null;
     const shouldUploadImage = !!file;
@@ -1025,26 +1032,26 @@ const handleTranslateKitchenInstruction = async (value) => {
   };
 
   const handleCopyCaptainRecipe = (copiedItems) => {
-  if (!copiedItems || copiedItems.length === 0) return;
+    if (!copiedItems || copiedItems.length === 0) return;
 
-  const newRows = copiedItems.map((rm, idx) => ({
-    sr_no: captainTableData.length + idx + 1,
-    id: 0,
-    captainReceipeId: rm.captainReceipeId,
-    name: rm.name,
-    category: "Gravy",
-    weight: rm.weight,
-    unitId: rm.unitId,
-    unit: rm.unit,
-    rate: rm.rate ?? 0,
-  }));
+    const newRows = copiedItems.map((rm, idx) => ({
+      sr_no: captainTableData.length + idx + 1,
+      id: 0,
+      captainReceipeId: rm.captainReceipeId,
+      name: rm.name,
+      category: "Gravy",
+      weight: rm.weight,
+      unitId: rm.unitId,
+      unit: rm.unit,
+      rate: rm.rate ?? 0,
+    }));
 
-  setCaptainTableData((prev) => {
-    const updated = [...newRows, ...prev];
-    return updated.map((row, idx) => ({ ...row, sr_no: idx + 1 }));
-  });
-  message.success(`${newRows.length} item(s) copied`);
-};
+    setCaptainTableData((prev) => {
+      const updated = [...newRows, ...prev];
+      return updated.map((row, idx) => ({ ...row, sr_no: idx + 1 }));
+    });
+    message.success(`${newRows.length} item(s) copied`);
+  };
 
   const handleCancel = () => {
     navigate("/master/menu-item");
@@ -1101,10 +1108,10 @@ const handleTranslateKitchenInstruction = async (value) => {
               prev.map((item) =>
                 String(item.rawMaterialId) === String(found.id)
                   ? {
-                      ...item,
-                      supplierRate: found.supplierRate,
-                      unitHierarchy: found.unitHierarchy,
-                    }
+                    ...item,
+                    supplierRate: found.supplierRate,
+                    unitHierarchy: found.unitHierarchy,
+                  }
                   : item
               )
             );
@@ -1118,7 +1125,7 @@ const handleTranslateKitchenInstruction = async (value) => {
 
   // In MenuDetailsForm.jsx — add this wrapper function near the captain section
   const handleEditCaptainRowWithFetch = async (row) => {
-   
+
     handleEditCaptainRow(row);
     setCaptainPreparationId(row.preparationId ?? null);
     // Then fetch the full recipe to rebuild captainUnitOptions properly
@@ -1130,12 +1137,12 @@ const handleTranslateKitchenInstruction = async (value) => {
       const hierarchy = fullData?.unitHierarchy;
       const unitList = hierarchy
         ? [
-            { value: hierarchy.unitId, label: hierarchy.nameEnglish },
-            ...(hierarchy.children?.map((child) => ({
-              value: child.unitId,
-              label: child.nameEnglish,
-            })) || []),
-          ]
+          { value: hierarchy.unitId, label: hierarchy.nameEnglish },
+          ...(hierarchy.children?.map((child) => ({
+            value: child.unitId,
+            label: child.nameEnglish,
+          })) || []),
+        ]
         : [{ value: fullData.unitId, label: fullData.unitName || "" }];
 
       setCaptainUnitOptions(unitList);
@@ -1167,85 +1174,85 @@ const handleTranslateKitchenInstruction = async (value) => {
       <Form form={form} layout="vertical" onFinish={onFinish} className="mt-4">
         {/* Names */}
         {/* Names */}
-<div className="mb-4">
-  <MultiLangInputBox
-    label="Name"
-    formData={{
-     nameEnglish: englishName,        // ← was form.getFieldValue("nameEnglish") || englishName
-  nameGujarati: nameGujarati,      // ← was form.getFieldValue("nameGujarati") || ""
-  nameHindi: nameHindi,    
-    }}
-    setFormData={(updated) => {
-  const englishChanged = updated.nameEnglish !== englishName;
-  setEnglishName(updated.nameEnglish);
-  setNameGujarati(updated.nameGujarati);
-  setNameHindi(updated.nameHindi);
-  form.setFieldsValue({
-    nameEnglish: updated.nameEnglish,
-    nameGujarati: updated.nameGujarati,
-    nameHindi: updated.nameHindi,
-  });
- if (englishChanged) {
-  clearTimeout(translateTimerRef.current);
-  if (!updated.nameEnglish.trim()) {
-    translateReqRef.current.name++;          // invalidate any in-flight request
-    setTranslatingFlag("name", false);
-    setNameGujarati("");
-    setNameHindi("");
-    form.setFieldsValue({ nameGujarati: "", nameHindi: "" });
-    return;
-  }
-  setTranslatingFlag("name", true);          // ← disable buttons from now
-  translateTimerRef.current = setTimeout(() => {
-    handleTranslate(updated.nameEnglish);
-  }, 600);
-}
-}}
-    cols={3}
-    keys={{
-      english: "nameEnglish",
-      regional: "nameGujarati",
-      hindi: "nameHindi",
-    }}
-  />
-</div>
+        <div className="mb-4">
+          <MultiLangInputBox
+            label="Name"
+            formData={{
+              nameEnglish: englishName,        // ← was form.getFieldValue("nameEnglish") || englishName
+              nameGujarati: nameGujarati,      // ← was form.getFieldValue("nameGujarati") || ""
+              nameHindi: nameHindi,
+            }}
+            setFormData={(updated) => {
+              const englishChanged = updated.nameEnglish !== englishName;
+              setEnglishName(updated.nameEnglish);
+              setNameGujarati(updated.nameGujarati);
+              setNameHindi(updated.nameHindi);
+              form.setFieldsValue({
+                nameEnglish: updated.nameEnglish,
+                nameGujarati: updated.nameGujarati,
+                nameHindi: updated.nameHindi,
+              });
+              if (englishChanged) {
+                clearTimeout(translateTimerRef.current);
+                if (!updated.nameEnglish.trim()) {
+                  translateReqRef.current.name++;          // invalidate any in-flight request
+                  setTranslatingFlag("name", false);
+                  setNameGujarati("");
+                  setNameHindi("");
+                  form.setFieldsValue({ nameGujarati: "", nameHindi: "" });
+                  return;
+                }
+                setTranslatingFlag("name", true);          // ← disable buttons from now
+                translateTimerRef.current = setTimeout(() => {
+                  handleTranslate(updated.nameEnglish);
+                }, 600);
+              }
+            }}
+            cols={3}
+            keys={{
+              english: "nameEnglish",
+              regional: "nameGujarati",
+              hindi: "nameHindi",
+            }}
+          />
+        </div>
         {/* Slogan */}
- {/* Slogan */}
-<div className="mb-1 flex items-center justify-between">
-  <span className="text-[#6A7C94] text-base font-medium">Slogan</span>
-  {canAccessgenratewithaislogan  && (
-  <button
-    type="button"
-    onClick={handleGenerateSlogan}
-    disabled={sloganLoading}
-    className="inline-flex items-center gap-1.5 rounded-full px-6  py-2 text-xs font-medium text-white
+        {/* Slogan */}
+        <div className="mb-1 flex items-center justify-between">
+          <span className="text-[#6A7C94] text-base font-medium">Slogan</span>
+          {canAccessgenratewithaislogan && (
+            <button
+              type="button"
+              onClick={handleGenerateSlogan}
+              disabled={sloganLoading}
+              className="inline-flex items-center gap-1.5 rounded-full px-6  py-2 text-xs font-medium text-white
       bg-gradient-to-r from-violet-600 to-indigo-500 shadow-sm
       hover:shadow-md hover:from-violet-700 hover:to-indigo-600 transition disabled:opacity-60"
-  >
-    <ThunderboltOutlined />
-    {sloganLoading ? "Generating..." : "Generate with AI"}
-  </button>
-  )}
-</div>
-<Form.Item name="slogan">
+            >
+              <ThunderboltOutlined />
+              {sloganLoading ? "Generating..." : "Generate with AI"}
+            </button>
+          )}
+        </div>
+        <Form.Item name="slogan">
 
 
-  <Input
-    placeholder="Write a slogan or generate one with AI"
-    className="bg-[#F8FAFC] h-10 hover:border-[#d9d9d9] focus:border-[#d9d9d9]"
-  />
-</Form.Item>
-<Form.Item
-  label={
-    <span className="text-[#6A7C94] text-base font-medium">Jain Slogan</span>
-  }
-  name="jainSlogan"
->
-  <Input
-    placeholder="Write a Jain slogan"
-    className="bg-[#F8FAFC] h-10 hover:border-[#d9d9d9] focus:border-[#d9d9d9]"
-  />
-</Form.Item>
+          <Input
+            placeholder="Write a slogan or generate one with AI"
+            className="bg-[#F8FAFC] h-10 hover:border-[#d9d9d9] focus:border-[#d9d9d9]"
+          />
+        </Form.Item>
+        <Form.Item
+          label={
+            <span className="text-[#6A7C94] text-base font-medium">Jain Slogan</span>
+          }
+          name="jainSlogan"
+        >
+          <Input
+            placeholder="Write a Jain slogan"
+            className="bg-[#F8FAFC] h-10 hover:border-[#d9d9d9] focus:border-[#d9d9d9]"
+          />
+        </Form.Item>
         {/* Price & Priority */}
         <div className="grid gap-4 md:grid-cols-2">
           <Form.Item
@@ -1357,57 +1364,57 @@ const handleTranslateKitchenInstruction = async (value) => {
 
         {/* Finish Rate, Finish Unit, Finish Weight */}
         {showFinishFields && (
-        <div className="grid gap-4 md:grid-cols-3">
-          <Form.Item
-            label={
-              <span className="text-[#6A7C94] text-base font-medium">
-                Finish Rate
-              </span>
-            }
-            name="finishRate"
-          >
-            <InputNumber
-              min={0}
-              className="w-full bg-[#F8FAFC] h-10 hover:border-[#d9d9d9] focus:border-[#d9d9d9]"
-              controls={false}
-              placeholder="Enter finish rate"
-            />
-          </Form.Item>
+          <div className="grid gap-4 md:grid-cols-3">
+            <Form.Item
+              label={
+                <span className="text-[#6A7C94] text-base font-medium">
+                  Finish Rate
+                </span>
+              }
+              name="finishRate"
+            >
+              <InputNumber
+                min={0}
+                className="w-full bg-[#F8FAFC] h-10 hover:border-[#d9d9d9] focus:border-[#d9d9d9]"
+                controls={false}
+                placeholder="Enter finish rate"
+              />
+            </Form.Item>
 
-          <Form.Item
-            label={
-              <span className="text-[#6A7C94] text-base font-medium">
-                Finish Unit
-              </span>
-            }
-            name="finishUnitId"
-          >
-            <Select
-              showSearch
-              allowClear
-              optionFilterProp="label"
-              placeholder="Select finish unit"
-              options={finishUnitOptions}
-              className="w-full bg-[#F8FAFC] h-10 hover:border-[#d9d9d9] focus:border-[#d9d9d9]"
-            />
-          </Form.Item>
+            <Form.Item
+              label={
+                <span className="text-[#6A7C94] text-base font-medium">
+                  Finish Unit
+                </span>
+              }
+              name="finishUnitId"
+            >
+              <Select
+                showSearch
+                allowClear
+                optionFilterProp="label"
+                placeholder="Select finish unit"
+                options={finishUnitOptions}
+                className="w-full bg-[#F8FAFC] h-10 hover:border-[#d9d9d9] focus:border-[#d9d9d9]"
+              />
+            </Form.Item>
 
-          <Form.Item
-            label={
-              <span className="text-[#6A7C94] text-base font-medium">
-                Finish Weight
-              </span>
-            }
-            name="finishWeight"
-          >
-            <InputNumber
-              min={0}
-              className="w-full bg-[#F8FAFC] h-10 hover:border-[#d9d9d9] focus:border-[#d9d9d9]"
-              controls={false}
-              placeholder="Enter finish weight"
-            />
-          </Form.Item>
-        </div>
+            <Form.Item
+              label={
+                <span className="text-[#6A7C94] text-base font-medium">
+                  Finish Weight
+                </span>
+              }
+              name="finishWeight"
+            >
+              <InputNumber
+                min={0}
+                className="w-full bg-[#F8FAFC] h-10 hover:border-[#d9d9d9] focus:border-[#d9d9d9]"
+                controls={false}
+                placeholder="Enter finish weight"
+              />
+            </Form.Item>
+          </div>
         )}
         {/* Remarks */}
         <Form.Item
@@ -1424,104 +1431,104 @@ const handleTranslateKitchenInstruction = async (value) => {
           />
         </Form.Item>
         {/* Instructions */}
-       {/* Instructions */}
-<div className="mb-4">
-  <MultiLangInputBox
-    label="Instruction"
-    type="textarea"
-    inputProps={{ rows: 3 }}
-    formData={{
+        {/* Instructions */}
+        <div className="mb-4">
+          <MultiLangInputBox
+            label="Instruction"
+            type="textarea"
+            inputProps={{ rows: 3 }}
+            formData={{
 
-  instructionEnglish: englishInstruction,
-  instructionGujarati: instructionGujarati,  
-  instructionHindi: instructionHindi,       
-    }}
-    setFormData={(updated) => {
-  const englishChanged = updated.instructionEnglish !== englishInstruction;
-  setEnglishInstruction(updated.instructionEnglish);
-  setInstructionGujarati(updated.instructionGujarati);  // ← add
-  setInstructionHindi(updated.instructionHindi);        // ← add
-  form.setFieldsValue({
-    instructionEnglish: updated.instructionEnglish,
-    instructionGujarati: updated.instructionGujarati,
-    instructionHindi: updated.instructionHindi,
-  });
- if (englishChanged) {
-  clearTimeout(instructionTimerRef.current);
-  if (!updated.instructionEnglish.trim()) {
-    translateReqRef.current.instruction++;
-    setTranslatingFlag("instruction", false);
-    setInstructionGujarati("");
-    setInstructionHindi("");
-    form.setFieldsValue({ instructionGujarati: "", instructionHindi: "" });
-    return;
-  }
-  setTranslatingFlag("instruction", true);
-  instructionTimerRef.current = setTimeout(() => {
-    handleTranslateInstruction(updated.instructionEnglish);
-  }, 600);
-}
-}}
-    cols={3}
-    keys={{
-      english: "instructionEnglish",
-      regional: "instructionGujarati",
-      hindi: "instructionHindi",
-    }}
-  />
-</div>
+              instructionEnglish: englishInstruction,
+              instructionGujarati: instructionGujarati,
+              instructionHindi: instructionHindi,
+            }}
+            setFormData={(updated) => {
+              const englishChanged = updated.instructionEnglish !== englishInstruction;
+              setEnglishInstruction(updated.instructionEnglish);
+              setInstructionGujarati(updated.instructionGujarati);  // ← add
+              setInstructionHindi(updated.instructionHindi);        // ← add
+              form.setFieldsValue({
+                instructionEnglish: updated.instructionEnglish,
+                instructionGujarati: updated.instructionGujarati,
+                instructionHindi: updated.instructionHindi,
+              });
+              if (englishChanged) {
+                clearTimeout(instructionTimerRef.current);
+                if (!updated.instructionEnglish.trim()) {
+                  translateReqRef.current.instruction++;
+                  setTranslatingFlag("instruction", false);
+                  setInstructionGujarati("");
+                  setInstructionHindi("");
+                  form.setFieldsValue({ instructionGujarati: "", instructionHindi: "" });
+                  return;
+                }
+                setTranslatingFlag("instruction", true);
+                instructionTimerRef.current = setTimeout(() => {
+                  handleTranslateInstruction(updated.instructionEnglish);
+                }, 600);
+              }
+            }}
+            cols={3}
+            keys={{
+              english: "instructionEnglish",
+              regional: "instructionGujarati",
+              hindi: "instructionHindi",
+            }}
+          />
+        </div>
 
-{/* Kitchen Instructions */}
-{showFinishFields && (
-<div className="mb-4">
-  <MultiLangInputBox
-    label="Kitchen Instruction"
-    type="textarea"
-    inputProps={{ rows: 3 }}
-    formData={{
-      kitchenInstructionEnglish: englishKitchenInstruction,
-      kitchenInstructionGujarati: kitchenInstructionGujarati,
-      kitchenInstructionHindi: kitchenInstructionHindi,
-    }}
-    setFormData={(updated) => {
-      const englishChanged =
-        updated.kitchenInstructionEnglish !== englishKitchenInstruction;
-      setEnglishKitchenInstruction(updated.kitchenInstructionEnglish);
-      setKitchenInstructionGujarati(updated.kitchenInstructionGujarati);
-      setKitchenInstructionHindi(updated.kitchenInstructionHindi);
-      form.setFieldsValue({
-        kitchenInstructionEnglish: updated.kitchenInstructionEnglish,
-        kitchenInstructionGujarati: updated.kitchenInstructionGujarati,
-        kitchenInstructionHindi: updated.kitchenInstructionHindi,
-      });
-     if (englishChanged) {
-  clearTimeout(kitchenInstructionTimerRef.current);
-  if (!updated.kitchenInstructionEnglish.trim()) {
-    translateReqRef.current.kitchen++;
-    setTranslatingFlag("kitchen", false);
-    setKitchenInstructionGujarati("");
-    setKitchenInstructionHindi("");
-    form.setFieldsValue({
-      kitchenInstructionGujarati: "",
-      kitchenInstructionHindi: "",
-    });
-    return;
-  }
-  setTranslatingFlag("kitchen", true);
-  kitchenInstructionTimerRef.current = setTimeout(() => {
-    handleTranslateKitchenInstruction(updated.kitchenInstructionEnglish);
-  }, 600);
-}
-    }}
-    cols={3}
-    keys={{
-      english: "kitchenInstructionEnglish",
-      regional: "kitchenInstructionGujarati",
-      hindi: "kitchenInstructionHindi",
-    }}
-  />
-</div>
-)}
+        {/* Kitchen Instructions */}
+        {showFinishFields && (
+          <div className="mb-4">
+            <MultiLangInputBox
+              label="Kitchen Instruction"
+              type="textarea"
+              inputProps={{ rows: 3 }}
+              formData={{
+                kitchenInstructionEnglish: englishKitchenInstruction,
+                kitchenInstructionGujarati: kitchenInstructionGujarati,
+                kitchenInstructionHindi: kitchenInstructionHindi,
+              }}
+              setFormData={(updated) => {
+                const englishChanged =
+                  updated.kitchenInstructionEnglish !== englishKitchenInstruction;
+                setEnglishKitchenInstruction(updated.kitchenInstructionEnglish);
+                setKitchenInstructionGujarati(updated.kitchenInstructionGujarati);
+                setKitchenInstructionHindi(updated.kitchenInstructionHindi);
+                form.setFieldsValue({
+                  kitchenInstructionEnglish: updated.kitchenInstructionEnglish,
+                  kitchenInstructionGujarati: updated.kitchenInstructionGujarati,
+                  kitchenInstructionHindi: updated.kitchenInstructionHindi,
+                });
+                if (englishChanged) {
+                  clearTimeout(kitchenInstructionTimerRef.current);
+                  if (!updated.kitchenInstructionEnglish.trim()) {
+                    translateReqRef.current.kitchen++;
+                    setTranslatingFlag("kitchen", false);
+                    setKitchenInstructionGujarati("");
+                    setKitchenInstructionHindi("");
+                    form.setFieldsValue({
+                      kitchenInstructionGujarati: "",
+                      kitchenInstructionHindi: "",
+                    });
+                    return;
+                  }
+                  setTranslatingFlag("kitchen", true);
+                  kitchenInstructionTimerRef.current = setTimeout(() => {
+                    handleTranslateKitchenInstruction(updated.kitchenInstructionEnglish);
+                  }, 600);
+                }
+              }}
+              cols={3}
+              keys={{
+                english: "kitchenInstructionEnglish",
+                regional: "kitchenInstructionGujarati",
+                hindi: "kitchenInstructionHindi",
+              }}
+            />
+          </div>
+        )}
         {/* Image Upload */}
         <Form.Item
           label={
@@ -1613,51 +1620,51 @@ const handleTranslateKitchenInstruction = async (value) => {
         </Form.Item>
 
         {/* Garnishing, Accompaniment, Calorie Count, Allergic Information */}
-<div className="grid gap-4 md:grid-cols-2">
-  <Form.Item
-    label={<span className="text-[#6A7C94] text-base font-medium">Garnishing</span>}
-    name="garnishing"
-  >
-    <TextArea
-      rows={3}
-      placeholder="Enter garnishing details"
-      className="bg-[#F8FAFC] hover:border-[#d9d9d9] focus:border-[#d9d9d9]"
-    />
-  </Form.Item>
+        <div className="grid gap-4 md:grid-cols-2">
+          <Form.Item
+            label={<span className="text-[#6A7C94] text-base font-medium">Garnishing</span>}
+            name="garnishing"
+          >
+            <TextArea
+              rows={3}
+              placeholder="Enter garnishing details"
+              className="bg-[#F8FAFC] hover:border-[#d9d9d9] focus:border-[#d9d9d9]"
+            />
+          </Form.Item>
 
-  <Form.Item
-    label={<span className="text-[#6A7C94] text-base font-medium">Accompaniment</span>}
-    name="accompaniment"
-  >
-    <TextArea
-      rows={3}
-      placeholder="Enter accompaniment"
-      className="bg-[#F8FAFC] hover:border-[#d9d9d9] focus:border-[#d9d9d9]"
-    />
-  </Form.Item>
+          <Form.Item
+            label={<span className="text-[#6A7C94] text-base font-medium">Accompaniment</span>}
+            name="accompaniment"
+          >
+            <TextArea
+              rows={3}
+              placeholder="Enter accompaniment"
+              className="bg-[#F8FAFC] hover:border-[#d9d9d9] focus:border-[#d9d9d9]"
+            />
+          </Form.Item>
 
-  <Form.Item
-    label={<span className="text-[#6A7C94] text-base font-medium">Calorie Count</span>}
-    name="calorieCount"
-  >
-    <TextArea
-      rows={3}
-      placeholder="Enter calorie count"
-      className="bg-[#F8FAFC] hover:border-[#d9d9d9] focus:border-[#d9d9d9]"
-    />
-  </Form.Item>
+          <Form.Item
+            label={<span className="text-[#6A7C94] text-base font-medium">Calorie Count</span>}
+            name="calorieCount"
+          >
+            <TextArea
+              rows={3}
+              placeholder="Enter calorie count"
+              className="bg-[#F8FAFC] hover:border-[#d9d9d9] focus:border-[#d9d9d9]"
+            />
+          </Form.Item>
 
-  <Form.Item
-    label={<span className="text-[#6A7C94] text-base font-medium">Allergic Information</span>}
-    name="allergicInformation"
-  >
-    <TextArea
-      rows={3}
-      placeholder="Enter allergic information"
-      className="bg-[#F8FAFC] hover:border-[#d9d9d9] focus:border-[#d9d9d9]"
-    />
-  </Form.Item>
-</div>
+          <Form.Item
+            label={<span className="text-[#6A7C94] text-base font-medium">Allergic Information</span>}
+            name="allergicInformation"
+          >
+            <TextArea
+              rows={3}
+              placeholder="Enter allergic information"
+              className="bg-[#F8FAFC] hover:border-[#d9d9d9] focus:border-[#d9d9d9]"
+            />
+          </Form.Item>
+        </div>
         {/* Raw Material List */}
         <div className="w-full">
           <div className="flex justify-between items-center">
@@ -1689,23 +1696,23 @@ const handleTranslateKitchenInstruction = async (value) => {
                     placeholder="Select Raw Material"
                     className="bg-[#F8FAFC] h-10 w-full"
                     loading={rawMaterialLoading}
-                  notFoundContent={
-                    rawMaterialLoading ? "Loading raw materials…" : "No items found"
-                  }
+                    notFoundContent={
+                      rawMaterialLoading ? "Loading raw materials…" : "No items found"
+                    }
                     value={selectedRaw}
                     onSearch={(val) => setRawSearchText(val)}
                     onBlur={() => setRawSearchText("")}
                     filterOption={false}
-                onPopupScroll={(e) => {
-                  const target = e.target;
-                  if (
-                    target.scrollTop + target.offsetHeight >= target.scrollHeight - 10 &&
-                    rawMaterialHasMore &&
-                    !rawMaterialLoadingMore
-                  ) {
-                    fetchRawMaterialsSearch(rawSearchText, rawMaterialPage + 1, true);
-                  }
-                }}
+                    onPopupScroll={(e) => {
+                      const target = e.target;
+                      if (
+                        target.scrollTop + target.offsetHeight >= target.scrollHeight - 10 &&
+                        rawMaterialHasMore &&
+                        !rawMaterialLoadingMore
+                      ) {
+                        fetchRawMaterialsSearch(rawSearchText, rawMaterialPage + 1, true);
+                      }
+                    }}
                     options={rawmaterialList
                       .filter((item) => {
                         const isAdded = tableData.some(
@@ -1782,32 +1789,32 @@ const handleTranslateKitchenInstruction = async (value) => {
                   Unit
                 </label>
                 <Select
-  placeholder="Select Unit"
-  className="bg-[#F8FAFC] h-10"
-  value={unit}
-  onChange={(value) => {
-    // Just switch the unit — don't touch the weight value the user typed
-    setUnit(value);
-  }}
-  options={unitOptions}
-/>
+                  placeholder="Select Unit"
+                  className="bg-[#F8FAFC] h-10"
+                  value={unit}
+                  onChange={(value) => {
+                    // Just switch the unit — don't touch the weight value the user typed
+                    setUnit(value);
+                  }}
+                  options={unitOptions}
+                />
               </div>
 
               {canAccessPreparation && (
-  <div className="flex flex-col w-[250px] flex-shrink-0">
-    <label className="text-[#6A7C94] text-base font-medium mb-2">Preparation Item</label>
-    <Select
-      showSearch
-      allowClear
-      optionFilterProp="label"
-      placeholder="Select Preparation"
-      className="bg-[#F8FAFC] h-10"
-      value={rawPreparationId}
-      onChange={(v) => setRawPreparationId(v ?? null)}
-      options={preparationOptions}
-    />
-  </div>
-)}
+                <div className="flex flex-col w-[250px] flex-shrink-0">
+                  <label className="text-[#6A7C94] text-base font-medium mb-2">Preparation Item</label>
+                  <Select
+                    showSearch
+                    allowClear
+                    optionFilterProp="label"
+                    placeholder="Select Preparation"
+                    className="bg-[#F8FAFC] h-10"
+                    value={rawPreparationId}
+                    onChange={(v) => setRawPreparationId(v ?? null)}
+                    options={preparationOptions}
+                  />
+                </div>
+              )}
             </div>
 
             <div className="flex items-center gap-2 mt-7">
@@ -1815,20 +1822,20 @@ const handleTranslateKitchenInstruction = async (value) => {
                 type="primary"
                 icon={<PlusOutlined />}
                 onClick={() => {
-  handleAddRecipe({
-    preparationId: rawPreparationId,
-    preparation: preparationLabel(rawPreparationId),
-  });
-  setRawPreparationId(null);
-}}
+                  handleAddRecipe({
+                    preparationId: rawPreparationId,
+                    preparation: preparationLabel(rawPreparationId),
+                  });
+                  setRawPreparationId(null);
+                }}
                 className="bg-primary h-10 px-6 rounded-md hover:bg-primary"
               >
                 {editingRowId !== null ? "Update Recipe" : "Add Recipe"}
               </Button>
               {editingRowId !== null && (
-               <Button onClick={() => { handleCancelEdit(); setRawPreparationId(null); }} className="h-10 px-4 rounded-md">
-  Cancel
-</Button>
+                <Button onClick={() => { handleCancelEdit(); setRawPreparationId(null); }} className="h-10 px-4 rounded-md">
+                  Cancel
+                </Button>
               )}
             </div>
           </div>
@@ -1882,281 +1889,281 @@ const handleTranslateKitchenInstruction = async (value) => {
         setSelectedRows={setSelectedRows}
         godownOptions={godownOptions}
         onVenueChange={handleVenueChange}
-         onVisibleChange={handleVisibleChange}
-           showStockColumns={canAccessPreparation}
-  onFinalOutputChange={handleFinalOutputChange}
-  showVisibleColumn={false}
-/>
-{canAccessPreparation && (
-  <div className="flex justify-end mt-2 text-base font-medium text-[#6A7C94]">
-     Final Output (100 Pax) :
-    <span className="text-primary ml-2">
-      {rawFinalOutputTotal.toFixed(2)}
-    </span>
-  </div>
-)}
-
-
-
-
-
-{canAccesscaptainRecipe && (
-       <div className="w-full mt-12">
-        <div className="flex justify-between items-center">
-          <h1 className="text-black text-xl font-medium mb-4">
-            Captain Recipe For (100 Pax) :
-          </h1>
-           <Button
-    type="primary"
-    icon={<PlusOutlined />}
-   onClick={() => setIsCopyCaptainRecipe(true)}
-    className="bg-primary h-10 px-6 rounded-md hover:bg-primary mt-[-16px]"
-  >
-    Copy Captain Recipe
-  </Button>
+        onVisibleChange={handleVisibleChange}
+        showStockColumns={canAccessPreparation}
+        onFinalOutputChange={handleFinalOutputChange}
+        showVisibleColumn={false}
+      />
+      {canAccessPreparation && (
+        <div className="flex justify-end mt-2 text-base font-medium text-[#6A7C94]">
+          Final Output (100 Pax) :
+          <span className="text-primary ml-2">
+            {rawFinalOutputTotal.toFixed(2)}
+          </span>
         </div>
-
-  <div className="flex justify-between items-end mb-4 overflow-x-auto pb-1">
-  {/* Left: inputs */}
-  <div className="flex gap-3 items-end flex-wrap">
-    <div className="flex flex-col w-[300px] flex-shrink-0">
-      <label className="text-[#6A7C94] text-base font-medium mb-2">
-        Captain Recipe <span className="text-red-500">*</span>
-      </label>
-      <Select
-        showSearch
-        optionFilterProp="label"
-        placeholder="Select Captain Recipe"
-        className="bg-[#F8FAFC] h-10 w-full"
-        value={
-          selectedCaptainRecipe?.id ??
-          selectedCaptainRecipe?.captainReceipeId ??
-          null
-        }
-        options={captainRecipeOptions}
-        loading={captainRecipeLoading}
-        allowClear
-        onChange={async (value) => {
-          if (!value) {
-            setSelectedCaptainRecipe(null);
-            setCaptainWeight("");
-            setCaptainUnit(null);
-            setCaptainUnitOptions([]);
-            return;
-          }
-          try {
-            setCaptainRecipeLoading(true);
-            const res = await getCaptainReceipeById(value, false);
-            const fullData = res?.data?.data;
-            setSelectedCaptainRecipe(fullData);
-            const hierarchy = fullData?.unitHierarchy;
-            const unitList = hierarchy
-              ? [
-                  { value: hierarchy.unitId, label: hierarchy.nameEnglish },
-                  ...(hierarchy.children?.map((child) => ({
-                    value: child.unitId,
-                    label: child.nameEnglish,
-                  })) || []),
-                ]
-              : [{ value: fullData.unitId, label: fullData.unitName || "" }];
-            setCaptainUnitOptions(unitList);
-            if (fullData?.weight) setCaptainWeight(String(fullData.weight));
-            if (fullData?.unitId) {
-              const matchedUnit = unitList.find((u) => u.value === fullData.unitId);
-              setCaptainUnit({
-                id: fullData.unitId,
-                name: matchedUnit?.label || fullData.unitName || "",
-              });
-            }
-          } catch (err) {
-            console.error("Failed to fetch captain recipe:", err);
-            message.error("Failed to fetch recipe details");
-          } finally {
-            setCaptainRecipeLoading(false);
-          }
-        }}
-      />
-    </div>
-
-    <div className="flex flex-col w-[200px] flex-shrink-0">
-      <label className="text-[#6A7C94] text-base font-medium mb-2">
-        Weight <span className="text-red-500">*</span>
-      </label>
-      <Input
-        placeholder="Enter weight"
-        value={captainWeight}
-        onChange={(e) => setCaptainWeight(e.target.value)}
-        className="bg-[#F8FAFC] h-10"
-      />
-    </div>
-
-    <div className="flex flex-col w-[200px] flex-shrink-0">
-      <label className="text-[#6A7C94] text-base font-medium mb-2">
-        Unit <span className="text-red-500">*</span>
-      </label>
-      <Select
-        showSearch
-        optionFilterProp="label"
-        placeholder="Select Unit"
-        className="bg-[#F8FAFC] h-10"
-        value={captainUnit?.id ?? null}
-        onChange={(value, option) =>
-          setCaptainUnit({ id: value, name: option.label })
-        }
-        options={captainUnitOptions}
-      />
-    </div>
-    {canAccessPreparation && (
-  <div className="flex flex-col w-[250px] flex-shrink-0">
-    <label className="text-[#6A7C94] text-base font-medium mb-2">Preparation Item</label>
-    <Select
-      showSearch
-      allowClear
-      optionFilterProp="label"
-      placeholder="Select Preparation"
-      className="bg-[#F8FAFC] h-10"
-      value={captainPreparationId}
-      onChange={(v) => setCaptainPreparationId(v ?? null)}
-      options={preparationOptions}
-    />
-  </div>
-)}
-  </div>
-
-  {/* Right: buttons */}
-  <div className="flex items-center gap-2 flex-shrink-0 flex-nowrap">
-    <Button
-      type="primary"
-      icon={<PlusOutlined />}
-      onClick={() => {
-  handleAddCaptainItems(
-    selectedCaptainRecipe,
-    captainWeight,
-    captainUnit?.id,
-    captainUnit?.name,
-    {
-      preparationId: captainPreparationId,
-      preparation: preparationLabel(captainPreparationId),
-    },
-  );
-  setCaptainPreparationId(null);
-}}
-      className="bg-primary h-10 px-3 rounded-md whitespace-nowrap"
-    >
-      {editingCaptainRow !== null ? "Update Recipe" : "Add Recipe"}
-    </Button>
-
-    {editingCaptainRow !== null && (
-      <Button
-  onClick={() => { handleCancelCaptainEdit(); setCaptainPreparationId(null); }}
-  className="h-10 px-3 rounded-md whitespace-nowrap"
->
-  Cancel
-</Button>
-    )}
-
-    <button
-      type="button"
-      onClick={SyncCaptainRecipe}
-      disabled={loadingItems || !editData?.id}
-      className="bg-primary h-10 px-3 rounded-md text-white whitespace-nowrap disabled:opacity-50 flex items-center gap-2"
-    >
-      {loadingItems ? (
-        <svg className="animate-spin w-4 h-4" viewBox="0 0 24 24" fill="none">
-          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z" />
-        </svg>
-      ) : (
-        <SyncOutlined />
       )}
-      Sync Captain Recipe
-    </button>
-  </div>
-</div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 mt-2 mb-3">
-          <div className="filItems relative">
-            <i className="ki-filled ki-magnifier leading-none text-md text-primary absolute top-1/2 start-0 -translate-y-1/2 ms-3" />
-            <input
-              className="input pl-8 w-[300px]"
-              placeholder="Search Captain Recipe Items"
-              type="text"
-              value={captainSearchTerm}
-              onChange={(e) => setCaptainSearchTerm(e.target.value)}
-            />
-          </div>
-          {selectedCaptainRows.length > 0 && (
+
+
+
+
+      {canAccesscaptainRecipe && (
+        <div className="w-full mt-12">
+          <div className="flex justify-between items-center">
+            <h1 className="text-black text-xl font-medium mb-4">
+              Captain Recipe For (100 Pax) :
+            </h1>
             <Button
-              danger
-              icon={<DeleteOutlined />}
-              onClick={() => {
-                const srNos = selectedCaptainRows.map((r) => r.sr_no);
-                setCaptainTableData((prev) =>
-                  prev.filter((r) => !srNos.includes(r.sr_no)),
-                );
-                setSelectedCaptainRows([]);
-                message.success(
-                  `Deleted ${selectedCaptainRows.length} item(s)`,
-                );
-              }}
-              className="h-10 px-6 rounded-md"
+              type="primary"
+              icon={<PlusOutlined />}
+              onClick={() => setIsCopyCaptainRecipe(true)}
+              className="bg-primary h-10 px-6 rounded-md hover:bg-primary mt-[-16px]"
             >
-              Delete Selected ({selectedCaptainRows.length})
+              Copy Captain Recipe
             </Button>
+          </div>
+
+          <div className="flex justify-between items-end mb-4 overflow-x-auto pb-1">
+            {/* Left: inputs */}
+            <div className="flex gap-3 items-end flex-wrap">
+              <div className="flex flex-col w-[300px] flex-shrink-0">
+                <label className="text-[#6A7C94] text-base font-medium mb-2">
+                  Captain Recipe <span className="text-red-500">*</span>
+                </label>
+                <Select
+                  showSearch
+                  optionFilterProp="label"
+                  placeholder="Select Captain Recipe"
+                  className="bg-[#F8FAFC] h-10 w-full"
+                  value={
+                    selectedCaptainRecipe?.id ??
+                    selectedCaptainRecipe?.captainReceipeId ??
+                    null
+                  }
+                  options={captainRecipeOptions}
+                  loading={captainRecipeLoading}
+                  allowClear
+                  onChange={async (value) => {
+                    if (!value) {
+                      setSelectedCaptainRecipe(null);
+                      setCaptainWeight("");
+                      setCaptainUnit(null);
+                      setCaptainUnitOptions([]);
+                      return;
+                    }
+                    try {
+                      setCaptainRecipeLoading(true);
+                      const res = await getCaptainReceipeById(value, false);
+                      const fullData = res?.data?.data;
+                      setSelectedCaptainRecipe(fullData);
+                      const hierarchy = fullData?.unitHierarchy;
+                      const unitList = hierarchy
+                        ? [
+                          { value: hierarchy.unitId, label: hierarchy.nameEnglish },
+                          ...(hierarchy.children?.map((child) => ({
+                            value: child.unitId,
+                            label: child.nameEnglish,
+                          })) || []),
+                        ]
+                        : [{ value: fullData.unitId, label: fullData.unitName || "" }];
+                      setCaptainUnitOptions(unitList);
+                      if (fullData?.weight) setCaptainWeight(String(fullData.weight));
+                      if (fullData?.unitId) {
+                        const matchedUnit = unitList.find((u) => u.value === fullData.unitId);
+                        setCaptainUnit({
+                          id: fullData.unitId,
+                          name: matchedUnit?.label || fullData.unitName || "",
+                        });
+                      }
+                    } catch (err) {
+                      console.error("Failed to fetch captain recipe:", err);
+                      message.error("Failed to fetch recipe details");
+                    } finally {
+                      setCaptainRecipeLoading(false);
+                    }
+                  }}
+                />
+              </div>
+
+              <div className="flex flex-col w-[200px] flex-shrink-0">
+                <label className="text-[#6A7C94] text-base font-medium mb-2">
+                  Weight <span className="text-red-500">*</span>
+                </label>
+                <Input
+                  placeholder="Enter weight"
+                  value={captainWeight}
+                  onChange={(e) => setCaptainWeight(e.target.value)}
+                  className="bg-[#F8FAFC] h-10"
+                />
+              </div>
+
+              <div className="flex flex-col w-[200px] flex-shrink-0">
+                <label className="text-[#6A7C94] text-base font-medium mb-2">
+                  Unit <span className="text-red-500">*</span>
+                </label>
+                <Select
+                  showSearch
+                  optionFilterProp="label"
+                  placeholder="Select Unit"
+                  className="bg-[#F8FAFC] h-10"
+                  value={captainUnit?.id ?? null}
+                  onChange={(value, option) =>
+                    setCaptainUnit({ id: value, name: option.label })
+                  }
+                  options={captainUnitOptions}
+                />
+              </div>
+              {canAccessPreparation && (
+                <div className="flex flex-col w-[250px] flex-shrink-0">
+                  <label className="text-[#6A7C94] text-base font-medium mb-2">Preparation Item</label>
+                  <Select
+                    showSearch
+                    allowClear
+                    optionFilterProp="label"
+                    placeholder="Select Preparation"
+                    className="bg-[#F8FAFC] h-10"
+                    value={captainPreparationId}
+                    onChange={(v) => setCaptainPreparationId(v ?? null)}
+                    options={preparationOptions}
+                  />
+                </div>
+              )}
+            </div>
+
+            {/* Right: buttons */}
+            <div className="flex items-center gap-2 flex-shrink-0 flex-nowrap">
+              <Button
+                type="primary"
+                icon={<PlusOutlined />}
+                onClick={() => {
+                  handleAddCaptainItems(
+                    selectedCaptainRecipe,
+                    captainWeight,
+                    captainUnit?.id,
+                    captainUnit?.name,
+                    {
+                      preparationId: captainPreparationId,
+                      preparation: preparationLabel(captainPreparationId),
+                    },
+                  );
+                  setCaptainPreparationId(null);
+                }}
+                className="bg-primary h-10 px-3 rounded-md whitespace-nowrap"
+              >
+                {editingCaptainRow !== null ? "Update Recipe" : "Add Recipe"}
+              </Button>
+
+              {editingCaptainRow !== null && (
+                <Button
+                  onClick={() => { handleCancelCaptainEdit(); setCaptainPreparationId(null); }}
+                  className="h-10 px-3 rounded-md whitespace-nowrap"
+                >
+                  Cancel
+                </Button>
+              )}
+
+              <button
+                type="button"
+                onClick={SyncCaptainRecipe}
+                disabled={loadingItems || !editData?.id}
+                className="bg-primary h-10 px-3 rounded-md text-white whitespace-nowrap disabled:opacity-50 flex items-center gap-2"
+              >
+                {loadingItems ? (
+                  <svg className="animate-spin w-4 h-4" viewBox="0 0 24 24" fill="none">
+                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z" />
+                  </svg>
+                ) : (
+                  <SyncOutlined />
+                )}
+                Sync Captain Recipe
+              </button>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-2 mt-2 mb-3">
+            <div className="filItems relative">
+              <i className="ki-filled ki-magnifier leading-none text-md text-primary absolute top-1/2 start-0 -translate-y-1/2 ms-3" />
+              <input
+                className="input pl-8 w-[300px]"
+                placeholder="Search Captain Recipe Items"
+                type="text"
+                value={captainSearchTerm}
+                onChange={(e) => setCaptainSearchTerm(e.target.value)}
+              />
+            </div>
+            {selectedCaptainRows.length > 0 && (
+              <Button
+                danger
+                icon={<DeleteOutlined />}
+                onClick={() => {
+                  const srNos = selectedCaptainRows.map((r) => r.sr_no);
+                  setCaptainTableData((prev) =>
+                    prev.filter((r) => !srNos.includes(r.sr_no)),
+                  );
+                  setSelectedCaptainRows([]);
+                  message.success(
+                    `Deleted ${selectedCaptainRows.length} item(s)`,
+                  );
+                }}
+                className="h-10 px-6 rounded-md"
+              >
+                Delete Selected ({selectedCaptainRows.length})
+              </Button>
+            )}
+          </div>
+
+          <RawMaterialTable
+            data={filteredCaptainData}
+            onEditRow={handleEditCaptainRowWithFetch}
+            onDeleteRow={handleDeleteCaptainRow}
+            selectedRows={selectedCaptainRows}
+            setSelectedRows={setSelectedCaptainRows}
+            godownOptions={godownOptions}
+            onVenueChange={(srNo, venueId, venueName) => {
+              setCaptainTableData((prev) =>
+                prev.map((row) =>
+                  row.sr_no === srNo
+                    ? { ...row, venueId, venue: venueName }
+                    : row,
+                ),
+              );
+            }}
+            showVisibleColumn={false}
+            showStockColumns={canAccessPreparation}
+            onFinalOutputChange={handleCaptainFinalOutputChange}
+          />
+          {canAccessPreparation && (
+            <div className="flex justify-end mt-2 text-base font-medium text-[#6A7C94]">
+              Final Output (100 Pax) :
+              <span className="text-primary ml-2">
+                {captainFinalOutputTotal.toFixed(2)}
+              </span>
+            </div>
           )}
         </div>
+      )}
+      <div className="flex justify-between items-start mt-4 text-lg font-medium text-[#6A7C94]">
+        <p>
+          Dish Costing :
+          <span className="text-primary ml-2">{dishCosting.toFixed(2)}</span>
+        </p>
 
-        <RawMaterialTable
-  data={filteredCaptainData}
-  onEditRow={handleEditCaptainRowWithFetch}
-  onDeleteRow={handleDeleteCaptainRow}
-  selectedRows={selectedCaptainRows}
-  setSelectedRows={setSelectedCaptainRows}
-  godownOptions={godownOptions}
-  onVenueChange={(srNo, venueId, venueName) => {
-    setCaptainTableData((prev) =>
-      prev.map((row) =>
-        row.sr_no === srNo
-          ? { ...row, venueId, venue: venueName }
-          : row,
-      ),
-    );
-  }}
-  showVisibleColumn={false}
-   showStockColumns={canAccessPreparation}
-    onFinalOutputChange={handleCaptainFinalOutputChange}
-/>
-{canAccessPreparation && (
-  <div className="flex justify-end mt-2 text-base font-medium text-[#6A7C94]">
-     Final Output (100 Pax) :
-    <span className="text-primary ml-2">
-      {captainFinalOutputTotal.toFixed(2)}
-    </span>
-  </div>
-)}
-      </div> 
-)}
-   <div className="flex justify-between items-start mt-4 text-lg font-medium text-[#6A7C94]">
-  <p>
-    Dish Costing :
-    <span className="text-primary ml-2">{dishCosting.toFixed(2)}</span>
-  </p>
-
-  <div className="text-right leading-tight">
-    <p>
-      Total Rate :
-      <span className="text-primary ml-2">{totalRate.toFixed(2)}</span>
-    </p>
-    {canAccessPreparation && (
-      <p>
-        Total Final Output (100 Pax) :
-        <span className="text-primary ml-2">
-          {combinedFinalOutputTotal.toFixed(2)}
-        </span>
-      </p>
-    )}
-  </div>
-</div>
+        <div className="text-right leading-tight">
+          <p>
+            Total Rate :
+            <span className="text-primary ml-2">{totalRate.toFixed(2)}</span>
+          </p>
+          {canAccessPreparation && (
+            <p>
+              Total Final Output (100 Pax) :
+              <span className="text-primary ml-2">
+                {combinedFinalOutputTotal.toFixed(2)}
+              </span>
+            </p>
+          )}
+        </div>
+      </div>
       <div className="flex justify-between gap-4 pt-4">
         <Button
           type="default"
@@ -2167,27 +2174,27 @@ const handleTranslateKitchenInstruction = async (value) => {
         </Button>
 
         <div className="flex gap-4">
-         <Button
-  type="primary"
-  onClick={handleNext}
-  disabled={isTranslating}
-  className="bg-primary h-10 px-6 rounded-md hover:bg-primary"
->
-  Next
-</Button>
+          <Button
+            type="primary"
+            onClick={handleNext}
+            disabled={isTranslating}
+            className="bg-primary h-10 px-6 rounded-md hover:bg-primary"
+          >
+            Next
+          </Button>
 
-         <Button
-  type="primary"
-  disabled={isTranslating}
-  loading={isTranslating}
-  className="bg-primary h-10 px-6 rounded-md hover:bg-primary w-[120px]"
-  onClick={() => {
-    setIsSaveOnly(true);
-    form.submit();
-  }}
->
-  {isEdit ? "Update" : "Save"}
-</Button>
+          <Button
+            type="primary"
+            disabled={isTranslating}
+            loading={isTranslating}
+            className="bg-primary h-10 px-6 rounded-md hover:bg-primary w-[120px]"
+            onClick={() => {
+              setIsSaveOnly(true);
+              form.submit();
+            }}
+          >
+            {isEdit ? "Update" : "Save"}
+          </Button>
         </div>
       </div>
 
@@ -2212,72 +2219,70 @@ const handleTranslateKitchenInstruction = async (value) => {
         onCopy={(data) => handleCopyRecipe(data)}
       />
       <CopyRecipe
-  isOpen={isCopyCaptainRecipe}
-  onClose={setIsCopyCaptainRecipe}
-  onCopy={(data) => handleCopyCaptainRecipe(data)}
-  isCaptainRecipe
-/>
-<Modal
-  open={isSloganModalOpen}
-  onCancel={() => setIsSloganModalOpen(false)}
-  width={680}
-  centered
-  title={
-    <div className="flex items-center gap-3">
-      <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-violet-600 to-indigo-500 flex items-center justify-center text-white">
-        <ThunderboltOutlined />
-      </div>
-      <div className="flex flex-col leading-tight">
-        <span className="text-base font-semibold text-gray-900">AI Slogan Suggestions</span>
-        <span className="text-xs font-normal text-gray-500">
-          For "{englishName || form.getFieldValue("nameEnglish")}" · click one to use it
-        </span>
-      </div>
-    </div>
-  }
-  footer={
-    <div className="flex items-center justify-between">
-      <Button icon={<ReloadOutlined />} onClick={handleGenerateSlogan} loading={sloganLoading}>
-        Regenerate
-      </Button>
-      <Button onClick={() => setIsSloganModalOpen(false)}>Close</Button>
-    </div>
-  }
->
-  <div className="flex flex-col gap-3 max-h-[60vh] overflow-y-auto pr-1 mt-4">
-    {sloganLoading
-      ? [1, 2, 3, 4, 5].map((i) => (
-          <div key={i} className="rounded-xl border border-gray-100 p-4">
-            <Skeleton active title={false} paragraph={{ rows: 2 }} />
-          </div>
-        ))
-      : sloganOptions.map((s, idx) => {
-          const selected = currentSlogan === s;
-          return (
-            <div
-              key={idx}
-              onClick={() => handleSelectSlogan(s)}
-              className={`group cursor-pointer flex items-start gap-3 rounded-xl border p-4 transition-all
-                hover:shadow-md hover:-translate-y-0.5 ${
-                  selected
-                    ? "border-violet-500 bg-violet-50 shadow-sm"
-                    : "border-gray-200 bg-white hover:border-violet-300"
-                }`}
-            >
-              <span
-                className={`shrink-0 w-7 h-7 rounded-full flex items-center justify-center text-xs font-semibold ${
-                  selected ? "bg-violet-600 text-white" : "bg-gray-100 text-gray-600 group-hover:bg-violet-100 group-hover:text-violet-700"
-                }`}
-              >
-                {idx + 1}
-              </span>
-              <p className="flex-1 text-sm leading-relaxed text-gray-700">{s}</p>
-              {selected && <CheckCircleFilled className="text-violet-600 text-lg mt-0.5" />}
+        isOpen={isCopyCaptainRecipe}
+        onClose={setIsCopyCaptainRecipe}
+        onCopy={(data) => handleCopyCaptainRecipe(data)}
+        isCaptainRecipe
+      />
+      <Modal
+        open={isSloganModalOpen}
+        onCancel={() => setIsSloganModalOpen(false)}
+        width={680}
+        centered
+        title={
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-violet-600 to-indigo-500 flex items-center justify-center text-white">
+              <ThunderboltOutlined />
             </div>
-          );
-        })}
-  </div>
-</Modal>
+            <div className="flex flex-col leading-tight">
+              <span className="text-base font-semibold text-gray-900">AI Slogan Suggestions</span>
+              <span className="text-xs font-normal text-gray-500">
+                For "{englishName || form.getFieldValue("nameEnglish")}" · click one to use it
+              </span>
+            </div>
+          </div>
+        }
+        footer={
+          <div className="flex items-center justify-between">
+            <Button icon={<ReloadOutlined />} onClick={handleGenerateSlogan} loading={sloganLoading}>
+              Regenerate
+            </Button>
+            <Button onClick={() => setIsSloganModalOpen(false)}>Close</Button>
+          </div>
+        }
+      >
+        <div className="flex flex-col gap-3 max-h-[60vh] overflow-y-auto pr-1 mt-4">
+          {sloganLoading
+            ? [1, 2, 3, 4, 5].map((i) => (
+              <div key={i} className="rounded-xl border border-gray-100 p-4">
+                <Skeleton active title={false} paragraph={{ rows: 2 }} />
+              </div>
+            ))
+            : sloganOptions.map((s, idx) => {
+              const selected = currentSlogan === s;
+              return (
+                <div
+                  key={idx}
+                  onClick={() => handleSelectSlogan(s)}
+                  className={`group cursor-pointer flex items-start gap-3 rounded-xl border p-4 transition-all
+                hover:shadow-md hover:-translate-y-0.5 ${selected
+                      ? "border-violet-500 bg-violet-50 shadow-sm"
+                      : "border-gray-200 bg-white hover:border-violet-300"
+                    }`}
+                >
+                  <span
+                    className={`shrink-0 w-7 h-7 rounded-full flex items-center justify-center text-xs font-semibold ${selected ? "bg-violet-600 text-white" : "bg-gray-100 text-gray-600 group-hover:bg-violet-100 group-hover:text-violet-700"
+                      }`}
+                  >
+                    {idx + 1}
+                  </span>
+                  <p className="flex-1 text-sm leading-relaxed text-gray-700">{s}</p>
+                  {selected && <CheckCircleFilled className="text-violet-600 text-lg mt-0.5" />}
+                </div>
+              );
+            })}
+        </div>
+      </Modal>
     </>
   );
 };

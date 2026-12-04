@@ -17,7 +17,7 @@ import { usePermission } from "../../../hooks/usePermission";
 import useCloseDate from "@/hooks/useCloseDate";
 
 const SuperadminInvoice = () => {
-  const permissions = usePermission("Plans");
+  const permissions = usePermission("Invoice");
   const navigate = useNavigate();
 
   const [tableData, setTableData] = useState(defaultData);
@@ -60,8 +60,8 @@ const SuperadminInvoice = () => {
     totalUnpaidAmount: 0,
   });
   const [currentMonthPaidData, setCurrentMonthPaidData] = useState([]);
-const [loadingPaidMonth, setLoadingPaidMonth] = useState(false);
-const [loadingInvoice, setLoadingInvoice] = useState(false);
+  const [loadingPaidMonth, setLoadingPaidMonth] = useState(false);
+  const [loadingInvoice, setLoadingInvoice] = useState(false);
   const autoSetDone = useRef(false);
 
   const monthNames = [
@@ -288,9 +288,9 @@ const [loadingInvoice, setLoadingInvoice] = useState(false);
     } catch (error) {
       console.error("Error fetching invoices:", error);
     }
-     finally {
-    setLoadingInvoice(false);
-  }
+    finally {
+      setLoadingInvoice(false);
+    }
   };
 
   useEffect(() => {
@@ -449,7 +449,7 @@ const [loadingInvoice, setLoadingInvoice] = useState(false);
                   onClick={() => {
                     setSelectedYear(year);
                     setShowYearPicker(false);
-                  
+
                     if (selectedMonth != null) {
                       const key = `${year}-${selectedMonth + 1}`;
                       const entry = monthCloseDates[key];
@@ -461,11 +461,10 @@ const [loadingInvoice, setLoadingInvoice] = useState(false);
                       }
                     }
                   }}
-                  className={`py-2 rounded-lg text-sm font-medium transition-colors ${
-                    selectedYear === year
-                      ? "bg-gray-800 text-white"
-                      : "hover:bg-gray-100 text-gray-700"
-                  }`}
+                  className={`py-2 rounded-lg text-sm font-medium transition-colors ${selectedYear === year
+                    ? "bg-gray-800 text-white"
+                    : "hover:bg-gray-100 text-gray-700"
+                    }`}
                 >
                   {year}
                 </button>
@@ -651,32 +650,32 @@ const [loadingInvoice, setLoadingInvoice] = useState(false);
           <div>
             <YearPicker />
           </div>
-        {monthNames.slice(0, 6).map((month, index) => {
-  const isSelected = selectedMonth === index;
-  return (
-    <button
-      key={index}
-      disabled={loadingInvoice}
-      onClick={() => handleMonthFilter(index)}
-      className={`relative flex flex-col items-start px-3 py-2 rounded-xl text-sm border transition-all
+          {monthNames.slice(0, 6).map((month, index) => {
+            const isSelected = selectedMonth === index;
+            return (
+              <button
+                key={index}
+                disabled={loadingInvoice}
+                onClick={() => handleMonthFilter(index)}
+                className={`relative flex flex-col items-start px-3 py-2 rounded-xl text-sm border transition-all
         ${isSelected ? "bg-[#005BA8] text-white border-[#005BA8]" : "bg-gray-50 text-gray-700 border-gray-200 hover:border-[#005BA8] hover:text-[#005BA8]"}
         ${loadingInvoice && !isSelected ? "opacity-50 cursor-not-allowed" : ""}
         ${isSelected && loadingInvoice ? "opacity-80 cursor-wait" : ""}
       `}
-    >
-      <span className="font-semibold">{month}</span>
-      <span className={`text-[10px] mt-0.5 ${isSelected ? "text-blue-100" : "text-black"}`}>
-        {getPeriodLabel(index, selectedYear)}
-      </span>
-      {isSelected && loadingInvoice && (
-        <span className="absolute top-1.5 right-1.5">
-          <svg className="animate-spin h-3 w-3 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z" />
-          </svg>
-        </span>
-      )}
-    </button>
+              >
+                <span className="font-semibold">{month}</span>
+                <span className={`text-[10px] mt-0.5 ${isSelected ? "text-blue-100" : "text-black"}`}>
+                  {getPeriodLabel(index, selectedYear)}
+                </span>
+                {isSelected && loadingInvoice && (
+                  <span className="absolute top-1.5 right-1.5">
+                    <svg className="animate-spin h-3 w-3 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z" />
+                    </svg>
+                  </span>
+                )}
+              </button>
             );
           })}
         </div>
@@ -691,11 +690,10 @@ const [loadingInvoice, setLoadingInvoice] = useState(false);
               setCloseEndDate(ed);
               fetchInvoices(sd, ed, selectedPlanId);
             }}
-            className={`flex flex-col items-start px-3 py-2 rounded-xl text-sm border transition-all w-full h-full ${
-              selectedMonth === null
-                ? "bg-[#005BA8] text-white border-[#005BA8]"
-                : "bg-gray-50 text-gray-700 border-gray-200 hover:border-[#005BA8] hover:text-[#005BA8]"
-            }`}
+            className={`flex flex-col items-start px-3 py-2 rounded-xl text-sm border transition-all w-full h-full ${selectedMonth === null
+              ? "bg-[#005BA8] text-white border-[#005BA8]"
+              : "bg-gray-50 text-gray-700 border-gray-200 hover:border-[#005BA8] hover:text-[#005BA8]"
+              }`}
           >
             <span className="font-semibold">All</span>
             <span
@@ -706,32 +704,32 @@ const [loadingInvoice, setLoadingInvoice] = useState(false);
           </button>
 
           {monthNames.slice(6, 12).map((month, index) => {
-  const realIndex = index + 6;
-  const isSelected = selectedMonth === realIndex;
-  return (
-    <button
-      key={realIndex}
-      disabled={loadingInvoice}
-      onClick={() => handleMonthFilter(realIndex)}
-      className={`relative flex flex-col items-start px-3 py-2 rounded-xl text-sm border transition-all
+            const realIndex = index + 6;
+            const isSelected = selectedMonth === realIndex;
+            return (
+              <button
+                key={realIndex}
+                disabled={loadingInvoice}
+                onClick={() => handleMonthFilter(realIndex)}
+                className={`relative flex flex-col items-start px-3 py-2 rounded-xl text-sm border transition-all
         ${isSelected ? "bg-[#005BA8] text-white border-[#005BA8]" : "bg-gray-50 text-black border-gray-200 hover:border-[#005BA8] hover:text-[#005BA8]"}
         ${loadingInvoice && !isSelected ? "opacity-50 cursor-not-allowed" : ""}
         ${isSelected && loadingInvoice ? "opacity-80 cursor-wait" : ""}
       `}
-    >
-      <span className="font-semibold">{month}</span>
-      <span className={`text-[10px] mt-0.5 ${isSelected ? "text-blue-100" : "text-black"}`}>
-        {getPeriodLabel(realIndex, selectedYear)}
-      </span>
-      {isSelected && loadingInvoice && (
-        <span className="absolute top-1.5 right-1.5">
-          <svg className="animate-spin h-3 w-3 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z" />
-          </svg>
-        </span>
-      )}
-    </button>
+              >
+                <span className="font-semibold">{month}</span>
+                <span className={`text-[10px] mt-0.5 ${isSelected ? "text-blue-100" : "text-black"}`}>
+                  {getPeriodLabel(realIndex, selectedYear)}
+                </span>
+                {isSelected && loadingInvoice && (
+                  <span className="absolute top-1.5 right-1.5">
+                    <svg className="animate-spin h-3 w-3 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z" />
+                    </svg>
+                  </span>
+                )}
+              </button>
             );
           })}
         </div>
