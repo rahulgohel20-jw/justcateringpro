@@ -13,14 +13,12 @@ const Toggle = ({ checked, onChange, label }) => (
     <button
       type="button"
       onClick={() => onChange(!checked)}
-      className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
-        checked ? "bg-primary" : "bg-gray-300"
-      }`}
+      className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${checked ? "bg-primary" : "bg-gray-300"
+        }`}
     >
       <span
-        className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-          checked ? "translate-x-6" : "translate-x-1"
-        }`}
+        className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${checked ? "translate-x-6" : "translate-x-1"
+          }`}
       />
     </button>
   </div>
@@ -234,25 +232,51 @@ const RecivedPayments = () => {
             </button> */}
           </div>
 
+          <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50/70 px-3.5 py-2.5 text-xs text-amber-950">
+            <div className="flex items-start gap-2">
+              <i className="ki-filled ki-information-2 mt-0.5 text-sm text-amber-600 shrink-0" />
+              <div className="space-y-1">
+                <p className="font-semibold">
+                  Please verify entries and report any mismatched, missing, or unreflected discrepancies:
+                </p>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-0.5 text-[11px] leading-snug text-amber-900">
+                  <div>
+                    <span className="font-semibold">OPB Check:</span> Verify OPB entries and balances match.
+                  </div>
+                  <div>
+                    <span className="font-semibold">Vendor Payments:</span> Verify all Credit &amp; Debit transactions.
+                  </div>
+                  <div>
+                    <span className="font-semibold">Client Side:</span> Check OPB, Vendor Payments &amp; Event details.
+                  </div>
+                  <div>
+                    <span className="font-semibold">Vendor Side:</span> Check OPB, Events, PO, JV, Vendor details, PO entries &amp; PO Returns.
+                  </div>
+                  <div className="md:col-span-2">
+                    <span className="font-semibold">Invoice Billing Number:</span> Invoices without a billing number must not reflect in records/reports.
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
           <div className="flex gap-8 border-b border-[#e5e7eb] mb-7">
             <button
               onClick={() => setActiveTab("received")}
-              className={`text-lg font-medium pb-3 border-b-2 transition ${
-                activeTab === "received"
+              className={`text-lg font-medium pb-3 border-b-2 transition ${activeTab === "received"
                   ? "text-primary border-primary"
                   : "text-[#6b7280] border-transparent"
-              }`}
+                }`}
             >
               <FormattedMessage id="COMMON.RECEIVED" defaultMessage="Received" />
             </button>
 
             <button
               onClick={() => setActiveTab("payable")}
-              className={`text-lg font-medium pb-3 border-b-2 transition ${
-                activeTab === "payable"
+              className={`text-lg font-medium pb-3 border-b-2 transition ${activeTab === "payable"
                   ? "text-primary border-primary"
                   : "text-[#6b7280] border-transparent"
-              }`}
+                }`}
             >
               <FormattedMessage id="COMMON.PAYABLE" defaultMessage="Payable" />
             </button>

@@ -2851,12 +2851,11 @@ const QuotationPage = () => {
                           },
                         })
                       }
-                      className="flex items-center gap-2 px-3.5 py-2 rounded-lg border border-gray-300 bg-white text-gray-700 text-sm font-semibold hover:border-gray-400 transition-colors"
+                      className="btn btn-primary w-full lg:w-auto"
                     >
-                      <i className="ki-filled ki-plus text-primary text-sm"></i>
                       <FormattedMessage
                         id="COMMON.ADD_INVOICE"
-                        defaultMessage=" Invoice"
+                        defaultMessage="Edit Invoice"
                       />
                     </button>
                   )}
@@ -2928,6 +2927,7 @@ const QuotationPage = () => {
                       />
                     </button>
                   )}
+
                   {canViewLockReport && (!isFinalBillingFeatureUser || billingView === "FINAL") && (
                     <Tooltip title="Lock Report">
                       <button
