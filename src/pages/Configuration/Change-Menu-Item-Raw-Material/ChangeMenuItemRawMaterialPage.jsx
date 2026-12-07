@@ -1,13 +1,15 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Container } from "@/components/container";
 import { FormattedMessage } from "react-intl";
-import { InputNumber, Modal, Select, Table, message } from "antd";
+import { Checkbox, Select, message } from "antd";
+import { TableComponent } from "@/components/table/TableComponent";
 import {
   SearchRawMaterial,
   GetMenuItemsByRawMaterial,
   ChangeMenuItemRawMaterial,
 } from "@/services/apiServices";
 import NoData from "../../../components/Nodata";
+import Swal from "sweetalert2";
 
 const RAW_MATERIAL_PAGE_SIZE = 100;
 const SEARCH_DEBOUNCE_MS = 350;
@@ -92,6 +94,8 @@ const ChangeMenuItemRawMaterialPage = () => {
   const tableAbortRef = useRef(null);
   const fromDebounceRef = useRef(null);
   const toDebounceRef = useRef(null);
+  const menuSearchDebounceRef = useRef(null);
+  const rowCacheRef = useRef(new Map());
 
   const fetchRawMaterialOptions = useCallback(
     async (searchText, target, pageNum = 1, append = false) => {
@@ -123,7 +127,7 @@ const ChangeMenuItemRawMaterialPage = () => {
           userId,
           pageNum,
           RAW_MATERIAL_PAGE_SIZE,
-          searchText || "",
+          encodeURIComponent(searchText || ""),
           controller.signal,
           false,
           "",
@@ -167,6 +171,7 @@ const ChangeMenuItemRawMaterialPage = () => {
       tableAbortRef.current?.abort();
       if (fromDebounceRef.current) clearTimeout(fromDebounceRef.current);
       if (toDebounceRef.current) clearTimeout(toDebounceRef.current);
+      if (menuSearchDebounceRef.current) clearTimeout(menuSearchDebounceRef.current);
     };
   }, [fetchRawMaterialOptions]);
 
@@ -261,11 +266,12 @@ const ChangeMenuItemRawMaterialPage = () => {
           rawList.length;
 
         const mapped = rawList.map((item, idx) => {
-          const qty = Number(item.manuItemQty ?? item.qty ?? item.quantity ?? 0) || 0;
+          const qty = Number(item.menuItemQty ?? item.manuItemQty ?? item.qty ?? item.quantity ?? 0) || 0;
           const rate = Number(item.rate ?? item.supplierRate ?? 0) || 0;
           return {
-            menuItemId: item.manuItemId ?? item.menuItemId ?? item.id ?? idx,
+            menuItemId: item.menuItemId ?? item.manuItemId ?? item.id ?? idx,
             menuItemName:
+              item.menuItemEnglishName?.trim() ||
               item.manuItemEnglishName?.trim() ||
               item.menuItemName ||
               item.nameEnglish?.trim() ||
@@ -278,7 +284,17 @@ const ChangeMenuItemRawMaterialPage = () => {
           };
         });
 
-        setTableData(mapped);
+        mapped.forEach((row) => {
+          const cached = rowCacheRef.current.get(row.menuItemId);
+          rowCacheRef.current.set(row.menuItemId, cached ? { ...row, qty: cached.qty } : row);
+        });
+
+        setTableData(
+          mapped.map((row) => {
+            const cached = rowCacheRef.current.get(row.menuItemId);
+            return cached ? { ...row, qty: cached.qty } : row;
+          }),
+        );
         setTotalCount(total);
       } catch (err) {
         if (!isAbortError(err)) {
@@ -310,31 +326,32 @@ const ChangeMenuItemRawMaterialPage = () => {
   }, [fromOption, page, pageSize, committedSearch, fetchMenuItems]);
 
   const displayedFromOptions = useMemo(() => {
-    const merged = mergeSelectedOption(fromOptions, fromOption);
-    if (!toOption) return merged;
-    return merged.filter((opt) => opt.value !== toOption.value);
-  }, [fromOptions, fromOption, toOption]);
+    const base = fromSearch ? fromOptions : mergeSelectedOption(fromOptions, fromOption);
+    if (!toOption) return base;
+    return base.filter((opt) => opt.value !== toOption.value);
+  }, [fromOptions, fromOption, toOption, fromSearch]);
 
   const displayedToOptions = useMemo(() => {
-    const merged = mergeSelectedOption(toOptions, toOption);
-    if (!fromOption) return merged;
-    return merged.filter((opt) => opt.value !== fromOption.value);
-  }, [toOptions, toOption, fromOption]);
+    const base = toSearch ? toOptions : mergeSelectedOption(toOptions, toOption);
+    if (!fromOption) return base;
+    return base.filter((opt) => opt.value !== fromOption.value);
+  }, [toOptions, toOption, fromOption, toSearch]);
 
-  const handleFromChange = (value, option) => {
-    setFromOption(value ? { value, label: option?.label || "" } : null);
+  const handleFromChange = (selected) => {
+    setFromOption(selected ? { value: selected.value, label: selected.label } : null);
     setSelectedRowKeys([]);
+    rowCacheRef.current.clear();
     setPage(1);
     setFromSearch("");
-    if (!value) {
+    if (!selected) {
       fetchRawMaterialOptions("", "from", 1, false);
     }
   };
 
-  const handleToChange = (value, option) => {
-    setToOption(value ? { value, label: option?.label || "" } : null);
+  const handleToChange = (selected) => {
+    setToOption(selected ? { value: selected.value, label: selected.label } : null);
     setToSearch("");
-    if (!value) {
+    if (!selected) {
       fetchRawMaterialOptions("", "to", 1, false);
     }
   };
@@ -342,34 +359,51 @@ const ChangeMenuItemRawMaterialPage = () => {
   const handleSearchChange = (e) => {
     const val = e.target.value;
     setSearchInput(val);
-    if (val === "" && committedSearch !== "") {
+    if (menuSearchDebounceRef.current) {
+      clearTimeout(menuSearchDebounceRef.current);
+    }
+    if (val === "") {
       setPage(1);
       setCommittedSearch("");
+      return;
     }
+    menuSearchDebounceRef.current = setTimeout(() => {
+      setPage(1);
+      setCommittedSearch(val.trim());
+    }, 400);
   };
 
   const handleSearchKeyDown = (e) => {
     if (e.key === "Enter") {
+      if (menuSearchDebounceRef.current) {
+        clearTimeout(menuSearchDebounceRef.current);
+      }
       setPage(1);
       setCommittedSearch(searchInput.trim());
     }
   };
 
-  const handleQtyChange = (menuItemId, newQty) => {
-    const parsedQty = newQty === null || newQty === undefined ? 0 : Number(newQty) || 0;
+  const handleQtyChange = useCallback((menuItemId, rawVal) => {
+    const str = String(rawVal ?? "");
+    if (str !== "" && !/^\d*\.?\d*$/.test(str)) return;
+    const numericQty = str === "" ? 0 : Number(str) || 0;
+    const existing = rowCacheRef.current.get(menuItemId);
+    if (existing) {
+      rowCacheRef.current.set(menuItemId, { ...existing, qty: str });
+    }
     setTableData((prev) =>
       prev.map((row) =>
-        row.menuItemId === menuItemId ? { ...row, qty: parsedQty } : row,
+        row.menuItemId === menuItemId ? { ...row, qty: str } : row,
       ),
     );
     if (USE_STATIC_MENU_ITEM_DATA) {
       setStaticItems((prev) =>
         prev.map((row) =>
-          row.menuItemId === menuItemId ? { ...row, qty: parsedQty } : row,
+          row.menuItemId === menuItemId ? { ...row, qty: numericQty } : row,
         ),
       );
     }
-  };
+  }, []);
 
   const canSave =
     Boolean(fromOption?.value) &&
@@ -378,114 +412,202 @@ const ChangeMenuItemRawMaterialPage = () => {
     selectedRowKeys.length > 0 &&
     !isSaving;
 
-  const handleSaveClick = () => {
+  const handleSaveClick = async () => {
     if (!canSave) return;
     const count = selectedRowKeys.length;
-    Modal.confirm({
+    const { isConfirmed } = await Swal.fire({
       title: "Confirm Raw Material Change",
-      content: `Change raw material from ${fromOption.label} to ${toOption.label} for ${count} menu ${count === 1 ? "item" : "items"}?`,
-      okText: "Yes, Change",
-      cancelText: "Cancel",
-      onOk: async () => {
-        setIsSaving(true);
-        try {
-          if (USE_STATIC_MENU_ITEM_DATA) {
-            setStaticItems((prev) =>
-              prev.filter((item) => !selectedRowKeys.includes(item.menuItemId)),
-            );
-            message.success("Raw material updated successfully");
-            setSelectedRowKeys([]);
-            setPage(1);
-            return;
-          }
-
-          const selectedItems = tableData.filter((row) =>
-            selectedRowKeys.includes(row.menuItemId),
-          );
-          const res = await ChangeMenuItemRawMaterial({
-            userId: Number(userId) || userId,
-            fromRawMaterialId: fromOption.value,
-            toRawMaterialId: toOption.value,
-            menuItemIds: selectedRowKeys,
-            menuItems: selectedItems.map((row) => ({
-              menuItemId: row.menuItemId,
-              qty: Number(row.qty) || 0,
-              rate: Number(row.rate) || 0,
-              totalRate: (Number(row.qty) || 0) * (Number(row.rate) || 0),
-            })),
-          });
-
-          if (res?.data?.success === false) {
-            message.error(res?.data?.msg || "Failed to change raw material");
-            return;
-          }
-
-          message.success(
-            res?.data?.msg || "Raw material updated successfully",
-          );
-          setSelectedRowKeys([]);
-          setPage(1);
-          fetchMenuItems(fromOption.value, 1, pageSize, committedSearch);
-        } catch (err) {
-          console.error("Error changing raw material:", err);
-          message.error(
-            err?.response?.data?.msg || "Failed to change raw material",
-          );
-        } finally {
-          setIsSaving(false);
-        }
-      },
+      text: `Change raw material from ${fromOption.label} to ${toOption.label} for ${count} menu ${count === 1 ? "item" : "items"}?`,
+      icon: "question",
+      showCancelButton: true,
+      confirmButtonColor: "#2563eb",
+      cancelButtonColor: "#6b7280",
+      confirmButtonText: "Yes, Change",
+      cancelButtonText: "Cancel",
     });
+    if (!isConfirmed) return;
+
+    setIsSaving(true);
+    try {
+      if (USE_STATIC_MENU_ITEM_DATA) {
+        setStaticItems((prev) =>
+          prev.filter((item) => !selectedRowKeys.includes(item.menuItemId)),
+        );
+        await Swal.fire({
+          icon: "success",
+          title: "Success",
+          text: "Raw material updated successfully",
+          confirmButtonColor: "#2563eb",
+        });
+        setSelectedRowKeys([]);
+        setPage(1);
+        return;
+      }
+
+      const menuItemList = selectedRowKeys.map((id) => {
+        const row =
+          tableData.find((r) => r.menuItemId === id) ||
+          rowCacheRef.current.get(id);
+        return {
+          id: Number(id),
+          qty: Number(row?.qty) || 0,
+        };
+      });
+
+      const res = await ChangeMenuItemRawMaterial({
+        fromRawMaterialId: Number(fromOption.value),
+        menuItemList,
+        toRawMaterialId: Number(toOption.value),
+        userId: Number(userId) || 0,
+      });
+
+      if (res?.data?.success === false) {
+        await Swal.fire({
+          icon: "error",
+          title: "Error",
+          text: res?.data?.msg || "Failed to change raw material",
+          confirmButtonColor: "#dc2626",
+        });
+        return;
+      }
+
+      await Swal.fire({
+        icon: "success",
+        title: "Success",
+        text: res?.data?.msg || "Raw material updated successfully",
+        confirmButtonColor: "#2563eb",
+      });
+      setSelectedRowKeys([]);
+      rowCacheRef.current.clear();
+      setPage(1);
+      fetchMenuItems(fromOption.value, 1, pageSize, committedSearch);
+    } catch (err) {
+      console.error("Error changing raw material:", err);
+      Swal.fire({
+        icon: "error",
+        title: "Error",
+        text: err?.response?.data?.msg || "Failed to change raw material",
+        confirmButtonColor: "#dc2626",
+      });
+    } finally {
+      setIsSaving(false);
+    }
   };
 
-  const columns = [
-    {
-      title: "Menu Item Name",
-      dataIndex: "menuItemName",
-      key: "menuItemName",
-    },
-    {
-      title: "Qty",
-      dataIndex: "qty",
-      key: "qty",
-      width: 150,
-      render: (value, record) => (
-        <InputNumber
-          min={0}
-          step={0.01}
-          value={value}
-          onChange={(val) => handleQtyChange(record.menuItemId, val)}
-          className="w-full"
-        />
-      ),
-    },
-    {
-      title: "Unit",
-      dataIndex: "unitName",
-      key: "unitName",
-      width: 120,
-    },
-    {
-      title: "Rate",
-      dataIndex: "rate",
-      key: "rate",
-      width: 130,
-      render: (value) => `₹ ${(Number(value) || 0).toFixed(2)}`,
-    },
-    {
-      title: "Total Rate",
-      key: "totalRate",
-      width: 150,
-      render: (_, record) => {
-        const total = (Number(record.qty) || 0) * (Number(record.rate) || 0);
-        return (
-          <span className="font-semibold text-gray-800">
-            ₹ {total.toFixed(2)}
-          </span>
-        );
+  const pageIdsKey = tableData.map((r) => r.menuItemId).join(",");
+  const pageIds = useMemo(
+    () => tableData.map((r) => r.menuItemId),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [pageIdsKey],
+  );
+
+  const allCurrentPageSelected =
+    pageIds.length > 0 &&
+    pageIds.every((id) => selectedRowKeys.includes(id));
+
+  const someCurrentPageSelected =
+    pageIds.some((id) => selectedRowKeys.includes(id)) &&
+    !allCurrentPageSelected;
+
+  const columns = useMemo(
+    () => [
+      {
+        accessorKey: "select",
+        header: (
+          <Checkbox
+            checked={allCurrentPageSelected}
+            indeterminate={someCurrentPageSelected}
+            onChange={(e) => {
+              if (e.target.checked) {
+                setSelectedRowKeys((prev) =>
+                  Array.from(new Set([...prev, ...pageIds])),
+                );
+              } else {
+                setSelectedRowKeys((prev) =>
+                  prev.filter((id) => !pageIds.includes(id)),
+                );
+              }
+            }}
+          />
+        ),
+        cell: ({ row }) => (
+          <Checkbox
+            checked={selectedRowKeys.includes(row.original.menuItemId)}
+            onChange={(e) => {
+              const id = row.original.menuItemId;
+              if (e.target.checked) {
+                setSelectedRowKeys((prev) =>
+                  prev.includes(id) ? prev : [...prev, id],
+                );
+              } else {
+                setSelectedRowKeys((prev) => prev.filter((k) => k !== id));
+              }
+            }}
+          />
+        ),
       },
-    },
-  ];
+      {
+        accessorKey: "srNo",
+        header: "Sr. No.",
+        cell: ({ row }) => (page - 1) * pageSize + row.index + 1,
+      },
+      {
+        accessorKey: "menuItemName",
+        header: "Menu Item Name",
+      },
+      {
+        accessorKey: "qty",
+        header: "Qty",
+        cell: ({ row }) => (
+          <input
+            type="text"
+            inputMode="decimal"
+            value={row.original.qty ?? ""}
+            onChange={(e) =>
+              handleQtyChange(row.original.menuItemId, e.target.value)
+            }
+            placeholder="0"
+            className="input input-sm w-28"
+          />
+        ),
+      },
+      {
+        accessorKey: "unitName",
+        header: "Unit",
+      },
+      {
+        accessorKey: "rate",
+        header: "Rate",
+        cell: ({ row }) => (
+          <span className="font-medium text-gray-800">
+            ₹ {(Number(row.original.rate) || 0).toFixed(2)}
+          </span>
+        ),
+      },
+      {
+        accessorKey: "totalRate",
+        header: "Total Rate",
+        cell: ({ row }) => {
+          const total =
+            (Number(row.original.qty) || 0) * (Number(row.original.rate) || 0);
+          return (
+            <span className="font-semibold text-gray-800">
+              ₹ {total.toFixed(2)}
+            </span>
+          );
+        },
+      },
+    ],
+    [
+      allCurrentPageSelected,
+      someCurrentPageSelected,
+      pageIds,
+      selectedRowKeys,
+      page,
+      pageSize,
+      handleQtyChange,
+    ],
+  );
 
   return (
     <Fragment>
@@ -511,11 +633,12 @@ const ChangeMenuItemRawMaterialPage = () => {
               </label>
               <Select
                 showSearch
+                labelInValue
                 allowClear
                 className="w-full"
                 size="large"
                 placeholder="Select a raw material"
-                value={fromOption?.value ?? undefined}
+                value={fromOption ?? undefined}
                 loading={fromLoading}
                 filterOption={false}
                 onSearch={(val) => handleDropdownSearch(val, "from")}
@@ -545,11 +668,12 @@ const ChangeMenuItemRawMaterialPage = () => {
               </label>
               <Select
                 showSearch
+                labelInValue
                 allowClear
                 className="w-full"
                 size="large"
                 placeholder="Select a raw material"
-                value={toOption?.value ?? undefined}
+                value={toOption ?? undefined}
                 loading={toLoading}
                 filterOption={false}
                 onSearch={(val) => handleDropdownSearch(val, "to")}
@@ -595,33 +719,99 @@ const ChangeMenuItemRawMaterialPage = () => {
             </div>
           </div>
 
-          {!fromOption?.value ? (
+          {tableLoading ? (
+            <div className="flex justify-center items-center py-10">
+              <div className="spinner-border" role="status">
+                <span className="sr-only">Loading...</span>
+              </div>
+            </div>
+          ) : !fromOption?.value ? (
             <NoData text="Select a From raw material to see menu items" />
-          ) : !tableLoading && tableData.length === 0 ? (
+          ) : tableData.length === 0 ? (
             <NoData text="No menu items found" />
           ) : (
-            <Table
-              rowKey="menuItemId"
-              loading={tableLoading}
-              columns={columns}
-              dataSource={tableData}
-              rowSelection={{
-                selectedRowKeys,
-                onChange: (keys) => setSelectedRowKeys(keys),
-                preserveSelectedRowKeys: true,
-              }}
-              pagination={{
-                current: page,
-                pageSize,
-                total: totalCount,
-                showSizeChanger: true,
-                pageSizeOptions: ["10", "20", "50", "100"],
-                onChange: (nextPage, nextPageSize) => {
-                  setPage(nextPage);
-                  setPageSize(nextPageSize);
-                },
-              }}
-            />
+            <div>
+              <TableComponent
+                columns={columns}
+                data={tableData}
+                hidePagination={true}
+                paginationSize={tableData.length}
+              />
+
+              {/* Pagination controls */}
+              <div className="flex flex-wrap items-center justify-between gap-3 mt-4">
+                <div className="flex items-center gap-2">
+                  <span className="text-sm text-gray-600">
+                    {totalCount === 0
+                      ? "0"
+                      : `${(page - 1) * pageSize + 1}–${Math.min(
+                        page * pageSize,
+                        totalCount,
+                      )} of ${totalCount}`}
+                  </span>
+
+                  <select
+                    value={pageSize}
+                    onChange={(e) => {
+                      setPage(1);
+                      setPageSize(Number(e.target.value));
+                    }}
+                    className="btn btn-sm btn-light text-sm"
+                  >
+                    {[10, 20, 50, 100].map((size) => (
+                      <option key={size} value={size}>
+                        {size} / page
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="flex gap-2 items-center">
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-light"
+                    disabled={page <= 1}
+                    onClick={() => setPage((p) => p - 1)}
+                  >
+                    &laquo; Previous
+                  </button>
+
+                  {Array.from({
+                    length: Math.max(1, Math.ceil(totalCount / pageSize)),
+                  })
+                    .slice(
+                      Math.max(0, page - 3),
+                      Math.min(
+                        Math.ceil(totalCount / pageSize),
+                        page + 2,
+                      ),
+                    )
+                    .map((_, i) => {
+                      const pageNum = Math.max(0, page - 3) + i + 1;
+                      return (
+                        <button
+                          type="button"
+                          key={pageNum}
+                          className={`btn btn-sm ${page === pageNum ? "btn-primary" : "btn-light"
+                            }`}
+                          onClick={() => setPage(pageNum)}
+                        >
+                          {pageNum}
+                        </button>
+                      );
+                    })}
+
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-light"
+                    disabled={page >= Math.ceil(totalCount / pageSize)}
+                    onClick={() => setPage((p) => p + 1)}
+                  >
+                    Next &raquo;
+                  </button>
+                </div>
+              </div>
+            </div>
           )}
         </div>
 

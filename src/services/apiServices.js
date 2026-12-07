@@ -4510,7 +4510,7 @@ export const getEventPermissionRawMaterial = (eventFunctionIds, eventId, userId)
 // TODO: Confirm backend endpoint paths & response fields for Change Menu Item Raw Material
 const MENU_ITEM_RAW_MATERIAL_ENDPOINTS = {
   getByRawMaterial: "menuitems/getallmenuitemsbyrawmaterial",
-  changeRawMaterial: "menuitem/changerawmaterial",
+  changeRawMaterial: "menuitems/updatemenuitemsbyrawmaterial",
 };
 
 export const GetMenuItemsByRawMaterial = (
@@ -4528,7 +4528,7 @@ export const GetMenuItemsByRawMaterial = (
     size: String(size),
   });
   if (searchText) {
-    params.append("rawMaterialName", searchText);
+    params.append("manuItemName", searchText);
   }
   return GET(
     `${MENU_ITEM_RAW_MATERIAL_ENDPOINTS.getByRawMaterial}?${params.toString()}`,
@@ -4537,7 +4537,7 @@ export const GetMenuItemsByRawMaterial = (
 };
 
 export const ChangeMenuItemRawMaterial = (data) => {
-  return POST(MENU_ITEM_RAW_MATERIAL_ENDPOINTS.changeRawMaterial, data);
+  return PUT(MENU_ITEM_RAW_MATERIAL_ENDPOINTS.changeRawMaterial, data);
 };
 
 export const addBanqInquiry = (data) => {
