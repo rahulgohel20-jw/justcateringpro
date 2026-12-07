@@ -498,6 +498,7 @@ export default function SummaryItemModalchefoutside({
       formData.append("isContinuous", 0);
       formData.append("pageSize", "");
       formData.append("isWithPrice", 1);
+      formData.append("isShowExtraRate", 0);
 
       formData.append("isDoc", 0);
       formData.append("isExcel", 0);

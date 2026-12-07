@@ -4506,3 +4506,46 @@ export const getEventPermissionRawMaterial = (eventFunctionIds, eventId, userId)
     `/menupreparation/geteventpermissionrawmaterial?${ids}&eventId=${eventId}&userId=${userId}`
   );
 };
+
+// TODO: Confirm backend endpoint paths & response fields for Change Menu Item Raw Material
+const MENU_ITEM_RAW_MATERIAL_ENDPOINTS = {
+  getByRawMaterial: "menuitems/getallmenuitemsbyrawmaterial",
+  changeRawMaterial: "menuitem/changerawmaterial",
+};
+
+export const GetMenuItemsByRawMaterial = (
+  rawMaterialId,
+  userId,
+  page = 1,
+  size = 20,
+  searchText = "",
+  signal,
+) => {
+  const params = new URLSearchParams({
+    userId: userId ?? "",
+    rawMaterialId: rawMaterialId ?? "",
+    page: String(page),
+    size: String(size),
+  });
+  if (searchText) {
+    params.append("rawMaterialName", searchText);
+  }
+  return GET(
+    `${MENU_ITEM_RAW_MATERIAL_ENDPOINTS.getByRawMaterial}?${params.toString()}`,
+    signal,
+  );
+};
+
+export const ChangeMenuItemRawMaterial = (data) => {
+  return POST(MENU_ITEM_RAW_MATERIAL_ENDPOINTS.changeRawMaterial, data);
+};
+
+export const addBanqInquiry = (data) => {
+  return POST("/banq-inquiry/add", data);
+};
+
+export const getAllBanqInquiries = (softType = "") => {
+  const query = softType ? `?softType=${encodeURIComponent(softType)}` : "";
+  return GET(`/banq-inquiry/getAll${query}`);
+};
+

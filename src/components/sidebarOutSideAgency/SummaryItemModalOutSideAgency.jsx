@@ -270,6 +270,7 @@ export default function SummaryItemModalOutsideAgency({
     formData.append("isContinuous", 0);
     formData.append("pageSize", "");
     formData.append("isWithPrice", 1);
+    formData.append("isShowExtraRate", 0);
     formData.append("isContactNoVisible", 1);
     formData.append("isAddMenu", 0);
     formData.append("isNotes", 0);
