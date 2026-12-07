@@ -1,10 +1,10 @@
 import { Fragment, useEffect, useState } from "react";
 import { BadgeDollarSign, FileText, Receipt } from "lucide-react";
-import { Tooltip } from "antd";
+import { Tooltip, Input, Select, Tabs } from "antd";
 import { Container } from "@/components/container";
 import { Breadcrumbs } from "@/layouts/demo1/breadcrumbs/Breadcrumbs";
 import { TableComponent } from "@/components/table/TableComponent";
-import { columns } from "./constant";
+import { columns, functionColumns } from "./constant";
 import useStyle from "./style";
 import { Link } from "react-router-dom";
 import { underConstruction } from "@/underConstruction";
@@ -22,6 +22,9 @@ import { useLanguage } from "@/i18n";
 import { usePermission } from "../../../hooks/usePermission";
 import { Spin } from "antd";
 
+const { Option } = Select;
+const { TabPane } = Tabs;
+
 const EventListPage = () => {
   const [loading, setLoading] = useState(false);
   const permissions = usePermission("Event List");
@@ -37,7 +40,14 @@ const EventListPage = () => {
   const [menuReportEventId, setMenuReportEventId] = useState(null);
   const [allTableData, setAllTableData] = useState([]);
   const [searchTerm, setSearchTerm] = useState("");
+  const [selectedClient, setSelectedClient] = useState("");
+  const [selectedFunction, setSelectedFunction] = useState("");
+  const [clientOptions, setClientOptions] = useState([]);
+  const [functionOptions, setFunctionOptions] = useState([]);
   const [currentLang, setCurrentLang] = useState("");
+  const [activeView, setActiveView] = useState("event");
+  const [functionTableData, setFunctionTableData] = useState([]);
+  const [allFunctionData, setAllFunctionData] = useState([]);
 
   let Id = localStorage.getItem("userId");
     const authStorage = JSON.parse(localStorage.getItem("auth-storage") || "{}");
@@ -119,6 +129,9 @@ const isChildUser = authStorage?.state?.user?.ischilduser ?? false;
         : cust.venue?.nameEnglish || "-",
       customer: getLocalizedText(cust.party, "name"),
       event_type: getLocalizedText(cust.eventType, "name"),
+      function_names: (cust.eventFunctions || []).map((fn) =>
+        getLocalizedText(fn.function, "name")
+      ).filter(Boolean),
 
       proforma_invoice: (
         <Tooltip className="cursor-pointer" title="Proforma Invoice">
@@ -153,8 +166,51 @@ const isChildUser = authStorage?.state?.user?.ischilduser ?? false;
       ),
     }));
 
+    const functionRows = eventDetails.flatMap((cust) =>
+      (cust.eventFunctions || []).map((fn) => {
+        const splitDateTime = (value) => {
+          if (!value) return { date: "-", time: "-" };
+          const match = value.match(/^(.+?)\s+(\d{1,2}:\d{2}(?:\s*[AP]M)?)$/i);
+          return match
+            ? { date: match[1], time: match[2].trim() }
+            : { date: value, time: "-" };
+        };
+        const start = splitDateTime(fn.functionStartDateTime);
+        const end = splitDateTime(fn.functionEndDateTime);
+
+        return {
+          sr_no: 0,
+          eventid: cust.id,
+          event_id: cust.eventNo || "-",
+          event_type: getLocalizedText(cust.eventType, "name"),
+          customer: getLocalizedText(cust.party, "name"),
+          location: cust.banquetHallId
+            ? cust.banquetHallName || "-"
+            : cust.venue?.nameEnglish || "-",
+          function_name: getLocalizedText(fn.function, "name") || "-",
+          function_date: end.date !== "-" && end.date !== start.date
+            ? `${start.date} To ${end.date}`
+            : start.date,
+          function_time: end.time !== "-" && end.time !== start.time
+            ? `${start.time} To ${end.time}`
+            : start.time,
+          pax: fn.pax || "-",
+        };
+      })
+    ).map((row, index) => ({ ...row, sr_no: index + 1 }));
+
     setAllTableData(formatted);
     setTableData(formatted);
+    setFunctionTableData(functionRows);
+    setAllFunctionData(functionRows); // Keep a separate original function-wise dataset
+
+    const uniqueClients = [...new Set(formatted.map((row) => row.customer).filter(Boolean))]
+      .sort((a, b) => a.localeCompare(b));
+    setClientOptions(uniqueClients);
+
+    const uniqueFunctions = [...new Set(formatted.flatMap((row) => row.function_names || []))]
+      .sort((a, b) => a.localeCompare(b));
+    setFunctionOptions(uniqueFunctions);
   } catch (error) {
     console.error("Error fetching events:", error);
   } finally {
@@ -162,20 +218,53 @@ const isChildUser = authStorage?.state?.user?.ischilduser ?? false;
   }
 };
 
+  const applyFilters = ({ search = searchTerm, client = selectedClient, fn = selectedFunction } = {}) => {
+    const value = search.trim().toUpperCase();
+
+    const filteredEvents = allTableData.filter((row) => {
+      const searchable = [row.event_id, row.customer, row.event_type, row.location, row.event_date, ...(row.function_names || [])]
+        .join(" ").toUpperCase();
+      return (!value || searchable.includes(value))
+        && (!client || row.customer === client)
+        && (!fn || (row.function_names || []).includes(fn));
+    });
+
+    const filteredFunctions = allFunctionData.filter((row) => {
+      const searchable = [row.event_id, row.customer, row.event_type, row.location, row.function_name, row.function_date, row.function_time]
+        .join(" ").toUpperCase();
+      return (!value || searchable.includes(value))
+        && (!client || row.customer === client)
+        && (!fn || row.function_name === fn);
+    });
+
+    setTableData(filteredEvents.map((row, index) => ({ ...row, sr_no: index + 1 })));
+    setFunctionTableData(filteredFunctions.map((row, index) => ({ ...row, sr_no: index + 1 })));
+  };
+
   const handleSearch = (e) => {
-    const value = e.target.value.toUpperCase();
+    const value = e.target.value;
     setSearchTerm(value);
+    applyFilters({ search: value });
+  };
 
-    const filtered = allTableData.filter(
-      (row) =>
-        row.event_id.toUpperCase().includes(value) ||
-        row.customer.toUpperCase().includes(value) ||
-        row.event_type.toUpperCase().includes(value) ||
-        row.location.toUpperCase().includes(value) ||
-        row.event_date.toUpperCase().includes(value),
-    );
+  const handleClientChange = (client) => {
+    setSelectedClient(client || "");
+    setSelectedFunction("");
 
-    setTableData(filtered);
+    const clientRows = client
+      ? allTableData.filter((row) => row.customer === client)
+      : allTableData;
+
+    const clientFunctions = [...new Set(clientRows.flatMap((row) => row.function_names || []))]
+      .sort((a, b) => a.localeCompare(b));
+    setFunctionOptions(clientFunctions);
+
+    applyFilters({ client: client || "", fn: "" });
+  };
+
+  const handleFunctionChange = (fn) => {
+    setSelectedFunction(fn || "");
+    applyFilters({ fn: fn || "" });
   };
 
   const DeleteEvent = (eventid) => {
@@ -233,7 +322,7 @@ const isChildUser = authStorage?.state?.user?.ischilduser ?? false;
               {
                 title: intl.formatMessage({
                   id: "USER.DASHBOARD.DASHBOARD_CALENDAR_HEADER_EVENT",
-                  defaultMessage: "Events",
+                  defaultMessage: "Events / Function",
                 }),
               },
             ]}
@@ -244,19 +333,65 @@ const isChildUser = authStorage?.state?.user?.ischilduser ?? false;
           <div
             className={`flex flex-wrap items-center gap-2 ${classes.customStyle}`}
           >
-            <div className="filItems relative">
-              <i className="ki-filled ki-magnifier leading-none text-md text-primary absolute top-1/2 start-0 -translate-y-1/2 ms-3"></i>
-              <input
-                className="input pl-8"
-                placeholder={intl.formatMessage({
-                  id: "COMMON.SEARCH",
-                  defaultMessage: "Search...",
-                })}
-                type="text"
-                value={searchTerm}
-                onChange={handleSearch}
-              />
-            </div>
+            <Input
+              allowClear
+              prefix={<i className="ki-filled ki-magnifier text-primary"></i>}
+              className="w-56"
+              placeholder={intl.formatMessage({
+                id: "COMMON.SEARCH",
+                defaultMessage: "Search...",
+              })}
+              value={searchTerm}
+              onChange={handleSearch}
+            />
+
+            <Select
+              className="w-56"
+              value={selectedClient || undefined}
+              onChange={handleClientChange}
+              placeholder="All Clients"
+              allowClear
+              showSearch
+              optionFilterProp="label"
+              options={clientOptions.map((client) => ({
+                label: client,
+                value: client,
+              }))}
+            />
+
+            <Select
+              className="w-56"
+              value={selectedFunction || undefined}
+              onChange={handleFunctionChange}
+              placeholder="All Functions"
+              allowClear
+              showSearch
+              optionFilterProp="label"
+              options={functionOptions.map((fn) => ({
+                label: fn,
+                value: fn,
+              }))}
+            />
+
+            {(selectedClient || selectedFunction || searchTerm) && (
+              <button
+                type="button"
+                className="btn btn-light"
+                onClick={() => {
+                  setSelectedClient("");
+                  setSelectedFunction("");
+                  setSearchTerm("");
+                  setFunctionOptions([
+                    ...new Set(allTableData.flatMap((row) => row.function_names || [])),
+                  ].sort((a, b) => a.localeCompare(b)));
+                  setTableData(allTableData);
+                  setFunctionTableData(allFunctionData);
+                }}
+              >
+                <i className="ki-filled ki-cross"></i>
+                Clear
+              </button>
+            )}
           </div>
           {permissions.add && (
             <div className="flex flex-wrap items-center gap-2">
@@ -286,18 +421,52 @@ const isChildUser = authStorage?.state?.user?.ischilduser ?? false;
     </div>
   </div>
 ) : (
-  <TableComponent
-    columns={columns(
-      DeleteEvent,
-      viewEvent,
-      openMenuReport,
-      permissions,
-      invoicePermissions,
-      quotationPermissions,
-    )}
-    data={tableData}
-    paginationSize={10}
-  />
+  <Tabs
+    activeKey={activeView === "function" ? "2" : "1"}
+    onChange={(key) => setActiveView(key === "2" ? "function" : "event")}
+    className="mb-4"
+  >
+    <TabPane
+      tab={intl.formatMessage({
+        id: "USER.DASHBOARD.EVENTS_TAB_EVENT_WISE",
+        defaultMessage: "Event-wise",
+      })}
+      key="1"
+    >
+      <TableComponent
+        columns={columns(
+          DeleteEvent,
+          viewEvent,
+          openMenuReport,
+          permissions,
+          invoicePermissions,
+          quotationPermissions,
+        )}
+        data={tableData}
+        paginationSize={10}
+      />
+    </TabPane>
+    <TabPane
+      tab={intl.formatMessage({
+        id: "USER.DASHBOARD.EVENTS_TAB_FUNCTION_WISE",
+        defaultMessage: "Function-wise",
+      })}
+      key="2"
+    >
+      <TableComponent
+        columns={functionColumns(
+          DeleteEvent,
+          viewEvent,
+          openMenuReport,
+          permissions,
+          invoicePermissions,
+          quotationPermissions,
+        )}
+        data={functionTableData}
+        paginationSize={10}
+      />
+    </TabPane>
+  </Tabs>
 )}
         <MenuReport
           isModalOpen={isMenuReport}

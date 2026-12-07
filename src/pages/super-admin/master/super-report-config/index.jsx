@@ -49,6 +49,7 @@ const SuperReportConfig = () => {
         moduleId: item.templateModuleId,
         dropdown: item.isDropDown,
         WithPrice: item.isWithPrice,
+        isShowExtraRate: item.isShowExtraRate,
         isAgency: item.isAgency,
         isItem: item.isItem,
         isItemColumn: item.isItemColumn,

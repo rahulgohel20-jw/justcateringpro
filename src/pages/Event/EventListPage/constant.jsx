@@ -1,4 +1,4 @@
-import { Popconfirm, Tooltip } from "antd";
+import { Popconfirm, Tag, Tooltip } from "antd";
 import { Link } from "react-router-dom";
 import { useNavigate } from "react-router-dom";
 import { FormattedMessage } from "react-intl";
@@ -100,7 +100,6 @@ export const columns = (
       cellClassName: "w-[6%] text-center",
     },
   },
-
   {
     accessorKey: "action",
     header: <FormattedMessage id="COMMON.ACTIONS" defaultMessage="Action" />,
@@ -238,4 +237,22 @@ export const columns = (
       cellClassName: "w-[10%]",
     },
   },
+];
+
+export const functionColumns = () => [
+  { accessorKey: "sr_no", header: <FormattedMessage id="COMMON.SR_NO" defaultMessage="#" /> },
+  { accessorKey: "event_id", header: "Event Code" },
+  { accessorKey: "customer", header: "Client" },
+  {
+    accessorKey: "function_name",
+    header: "Function Name",
+    cell: ({ row }) => (
+      <Tag color="blue" className="m-0">{row.original.function_name}</Tag>
+    ),
+  },
+  { accessorKey: "function_date", header: "Function Date" },
+  { accessorKey: "function_time", header: "Function Time" },
+  { accessorKey: "event_type", header: "Event Name" },
+  { accessorKey: "location", header: "Banquet / Venue" },
+  { accessorKey: "pax", header: "Pax" },
 ];

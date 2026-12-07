@@ -50,7 +50,7 @@ export const allMenuItems = (navigate) => {
           path: "/inquiry",
         },
         {
-          title: <FormattedMessage id="COMMON.EVENT_LIST" defaultMessage="Event List" />,
+          title: <FormattedMessage id="COMMON.EVENT_LIST" defaultMessage="Event/Function List" />,
           pageName: "Event List",
           path: "/event",
         },
@@ -893,6 +893,16 @@ export const allMenuItems = (navigate) => {
           path: "/configuration/changerawraterialcategory",
           pageName: "Change Raw Material Category",
         },
+        // {
+        //   title: (
+        //     <FormattedMessage
+        //       id="COMMON.CHANGE_RAW_MATERIAL"
+        //       defaultMessage="Change Raw Material"
+        //     />
+        //   ),
+        //   path: "/configuration/change-raw-material",
+        //   pageName: "Change Raw Material",
+        // },
         {
           title: (
             <FormattedMessage
@@ -1730,6 +1740,26 @@ export const superAdminMenuItems = [
           />
         ),
         path: "/tapinquiry",
+        pageName: "Members",
+      },
+      {
+        title: (
+          <FormattedMessage
+            id="COMMON.BANQ_INQUIRY"
+            defaultMessage="Banq Inquiry"
+          />
+        ),
+        path: "/banqinquiry",
+        pageName: "Members",
+      },
+      {
+        title: (
+          <FormattedMessage
+            id="COMMON.JUST_INQUIRY"
+            defaultMessage="Just Inquiry"
+          />
+        ),
+        path: "/justinquiry",
         pageName: "Members",
       },
     ],

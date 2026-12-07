@@ -656,6 +656,7 @@ const handleShareMethodSelected = useCallback(({ method, name, mobile }) => {
         formData.append("isContinuous", 0);
         formData.append("pageSize", "A4");
         formData.append("isWithPrice", 0);
+        formData.append("isShowExtraRate", 0);
         formData.append("agencyId[]", row.contactId);
 
         const reportRes = await AddExclusiveReport(formData);
