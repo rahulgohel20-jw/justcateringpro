@@ -814,13 +814,27 @@ const fetchShiftOptionsForRow = async (index, banquetId, explicitDate = null, ov
 
     setFormData((prev) => {
       const updated = [...prev.eventFunction];
+      const currentRow = updated[index];
       const effectiveOriginalShiftId =
         overrideOriginalShiftId !== undefined
           ? overrideOriginalShiftId
-          : updated[index]?.originalShiftId;
+          : currentRow?.originalShiftId;
+
+      let nextShiftId = currentRow?.shiftId || "";
+      if (!nextShiftId) {
+        const firstAvailable = formatted.find((opt) => {
+          const isOriginal =
+            String(opt.value) === String(effectiveOriginalShiftId);
+          return opt.isAvailable || isOriginal;
+        });
+        if (firstAvailable) {
+          nextShiftId = String(firstAvailable.value);
+        }
+      }
 
       updated[index] = {
-        ...updated[index],
+        ...currentRow,
+        shiftId: nextShiftId,
         shiftOptions: formatted,
         shiftAvailabilityByHall: hallsData, // store raw hall data
         originalShiftId: effectiveOriginalShiftId,
@@ -1796,7 +1810,11 @@ const isODCRow =
 }
 }}
             >
-              <option value="">— Select Shift —</option>
+              {(func.shiftOptions || []).length === 0 && (
+                <option value="" disabled>
+                  No shifts available
+                </option>
+              )}
               {(func.shiftOptions || []).map((opt) => {
                 const isOriginal = String(opt.value) === String(func.originalShiftId);
                 const isUsedInThisEvent = shiftIdsUsedInThisEvent.has(String(opt.value));
@@ -2055,7 +2073,11 @@ const isODCRow =
   handleInputChange(index, "shiftId", val);
 }}
             >
-              <option value="">— Select Shift —</option>
+              {(func.shiftOptions || []).length === 0 && (
+                <option value="" disabled>
+                  No shifts available
+                </option>
+              )}
    {(func.shiftOptions || []).map((opt) => {
   const isOriginal = String(opt.value) === String(func.originalShiftId);
   const shiftIdsUsedInThisEvent = new Set(

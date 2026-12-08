@@ -87,6 +87,7 @@ const RenewalCustomer = () => {
         const mappedData = resData.data.map((item, index) => ({
           Invoice: `${index + 1}`,
           CustomerName: item.customerName || "",
+          CompanyName: item.companyName?.trim() || "-",
           plan: item.name || "",
           Amount: item.price ?? 0,
           BillingCycle: item.billingCycle || "",
@@ -111,6 +112,7 @@ const RenewalCustomer = () => {
     return tableData.filter((row) => {
       const matchesSearch =
         row.CustomerName?.toLowerCase().includes(searchText.toLowerCase()) ||
+        row.CompanyName?.toLowerCase().includes(searchText.toLowerCase()) ||
         row.plan?.toLowerCase().includes(searchText.toLowerCase()) ||
         row.Invoice?.toLowerCase().includes(searchText.toLowerCase());
       return matchesSearch;

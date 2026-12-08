@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { ChevronDown, Save, Wallet, Plus, Trash2, UserPlus } from "lucide-react";
 import {
@@ -29,6 +29,7 @@ const CreateCashRecipet = ({ isOpen, onClose, onSaveSuccess, editData }) => {
   const [eventData, setEventData] = useState([]);
   const [isBank, setIsBank] = useState([]);
   const [isSaving, setIsSaving] = useState(false);
+  const savingRef = useRef(false);
   const [isVendor, setIsVendor] = useState([]);
   const [accountTotalAmnt, setAccountTotalAmnt] = useState("");
   const [errors, setErrors] = useState({});
@@ -321,8 +322,10 @@ const CreateCashRecipet = ({ isOpen, onClose, onSaveSuccess, editData }) => {
 
   // ─── Save ────────────────────────────────────────────────────────────────
   const handleSave = async () => {
+    if (savingRef.current || isSaving) return;
     if (!validate()) return;
 
+    savingRef.current = true;
     try {
       setIsSaving(true);
       const userId = localStorage.getItem("userId");
@@ -482,6 +485,7 @@ const CreateCashRecipet = ({ isOpen, onClose, onSaveSuccess, editData }) => {
           "Something went wrong. Please try again.",
       });
     } finally {
+      savingRef.current = false;
       setIsSaving(false);
     }
   };
@@ -611,8 +615,8 @@ const CreateCashRecipet = ({ isOpen, onClose, onSaveSuccess, editData }) => {
                         dateFormat="dd/MM/yyyy"
                         placeholderText="Select date"
                         className={`w-full px-4 py-2.5 border rounded-lg text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent ${errors.paymentDate
-                            ? "border-red-400"
-                            : "border-gray-300"
+                          ? "border-red-400"
+                          : "border-gray-300"
                           }`}
                         wrapperClassName="w-full"
                       />
@@ -645,8 +649,8 @@ const CreateCashRecipet = ({ isOpen, onClose, onSaveSuccess, editData }) => {
                               }));
                           }}
                           className={`w-full px-4 py-2.5 pr-10 border rounded-lg text-sm text-gray-900 appearance-none focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white ${errors.paymentMode
-                              ? "border-red-400"
-                              : "border-gray-300"
+                            ? "border-red-400"
+                            : "border-gray-300"
                             }`}
                         >
                           <option value="">Select Mode</option>
@@ -679,8 +683,8 @@ const CreateCashRecipet = ({ isOpen, onClose, onSaveSuccess, editData }) => {
                                 }));
                             }}
                             className={`w-full px-4 py-2.5 pr-10 border rounded-lg text-sm text-gray-900 appearance-none focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white ${errors.depositTo
-                                ? "border-red-400"
-                                : "border-gray-300"
+                              ? "border-red-400"
+                              : "border-gray-300"
                               }`}
                           >
                             <option value="">Select Bank</option>
@@ -714,8 +718,8 @@ const CreateCashRecipet = ({ isOpen, onClose, onSaveSuccess, editData }) => {
                                 }));
                             }}
                             className={`w-full px-4 py-2.5 pr-10 border rounded-lg text-sm text-gray-900 appearance-none focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white ${errors.cashId
-                                ? "border-red-400"
-                                : "border-gray-300"
+                              ? "border-red-400"
+                              : "border-gray-300"
                               }`}
                           >
                             <option value="">Select Cash Account</option>
@@ -785,8 +789,8 @@ const CreateCashRecipet = ({ isOpen, onClose, onSaveSuccess, editData }) => {
                         }}
                         placeholder="Sum of event pay amounts"
                         className={`w-full px-4 py-2.5 border rounded-lg text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent ${errors.totalPayAmount
-                            ? "border-red-400"
-                            : "border-gray-300"
+                          ? "border-red-400"
+                          : "border-gray-300"
                           }`}
                       />
                       <ErrorMsg field="totalPayAmount" />
@@ -950,9 +954,10 @@ const CreateCashRecipet = ({ isOpen, onClose, onSaveSuccess, editData }) => {
                   {/* Save Button */}
                   <div className="flex justify-end mt-4">
                     <button
+                      type="button"
                       onClick={handleSave}
                       disabled={isSaving}
-                      className="px-4 sm:px-6 py-2.5 rounded-lg font-medium text-sm flex items-center gap-2 transition-opacity bg-primary text-white disabled:opacity-60"
+                      className="px-4 sm:px-6 py-2.5 rounded-lg font-medium text-sm flex items-center gap-2 transition-opacity bg-primary text-white disabled:opacity-60 disabled:cursor-not-allowed"
                     >
                       <Save className="w-4 h-4" />
                       {isSaving ? "Saving..." : "Save"}

@@ -82,7 +82,7 @@ const FunctionsMaster = () => {
       nameEnglish: item.nameEnglish,
       nameHindi: item.nameHindi,
       nameGujarati: item.nameGujarati,
-      imgPath: item.imgPath, 
+      imgPath: item.imgPath,
       proforma_invoice: (
         <Tooltip
           className="cursor-pointer"
@@ -257,11 +257,11 @@ const FunctionsMaster = () => {
 
   const handleModalClose = () => {
     setIsMemberModalOpen(false);
-    setSelectedFunction(null);    setSelectedFunction(null);
+    setSelectedFunction(null); setSelectedFunction(null);
   };
 
   const handleSuccess = () => {
-    fetchFunctions(searchTerm);    fetchFunctions(searchTerm);
+    fetchFunctions(searchTerm); fetchFunctions(searchTerm);
     handleModalClose();
   };
 
@@ -374,9 +374,8 @@ const FunctionsMaster = () => {
                           applySpellSuggestion(s);
                         }}
                         onMouseEnter={() => setSpellIndex(i)}
-                        className={`px-3 py-2 cursor-pointer text-sm text-primary capitalize ${
-                          i === spellIndex ? "bg-gray-100" : "hover:bg-gray-50"
-                        }`}
+                        className={`px-3 py-2 cursor-pointer text-sm text-primary capitalize ${i === spellIndex ? "bg-gray-100" : "hover:bg-gray-50"
+                          }`}
                       >
                         {s}
                       </li>
@@ -411,10 +410,9 @@ const FunctionsMaster = () => {
 
         <AddFunctionType
           isOpen={isMemberModalOpen}
-          setIsModalOpen={setIsMemberModalOpen}
-          refreshData={fetchFunctions}
-          editData={selectedFunction}
           onClose={handleModalClose}
+          selectedFunction={selectedFunction}
+          onSuccess={handleSuccess}
         />
         <TableComponent
           columns={columns(handleEdit, DeleteFunction, permissions)}

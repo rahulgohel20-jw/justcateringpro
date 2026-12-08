@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { ChevronDown, Save, Wallet, Plus, Trash2, UserPlus } from "lucide-react";
 import {
@@ -30,6 +30,7 @@ const CreateBankPayment = ({ isOpen, onClose, onSaveSuccess, editData }) => {
   const [isBank, setIsBank] = useState([]);
   const [isCashAccounts, setIsCashAccounts] = useState([]);
   const [isSaving, setIsSaving] = useState(false);
+  const savingRef = useRef(false);
   const [isVendor, setIsVendor] = useState([]);
   const [accountTotalAmnt, setAccountTotalAmnt] = useState("");
   const [errors, setErrors] = useState({});
@@ -342,8 +343,10 @@ const CreateBankPayment = ({ isOpen, onClose, onSaveSuccess, editData }) => {
 
   // ─── Save ────────────────────────────────────────────────────────────────
   const handleSave = async () => {
+    if (savingRef.current || isSaving) return;
     if (!validate()) return;
 
+    savingRef.current = true;
     try {
       setIsSaving(true);
       const userId = localStorage.getItem("userId");
@@ -509,6 +512,7 @@ const CreateBankPayment = ({ isOpen, onClose, onSaveSuccess, editData }) => {
           "Something went wrong. Please try again.",
       });
     } finally {
+      savingRef.current = false;
       setIsSaving(false);
     }
   };
@@ -965,9 +969,10 @@ const CreateBankPayment = ({ isOpen, onClose, onSaveSuccess, editData }) => {
                   {/* Save Button */}
                   <div className="flex justify-end mt-4">
                     <button
+                      type="button"
                       onClick={handleSave}
                       disabled={isSaving}
-                      className="px-4 sm:px-6 py-2.5 rounded-lg font-medium text-sm flex items-center gap-2 transition-opacity bg-primary text-white disabled:opacity-60"
+                      className="px-4 sm:px-6 py-2.5 rounded-lg font-medium text-sm flex items-center gap-2 transition-opacity bg-primary text-white disabled:opacity-60 disabled:cursor-not-allowed"
                     >
                       <Save className="w-4 h-4" />
                       {isSaving ? "Saving..." : "Save"}

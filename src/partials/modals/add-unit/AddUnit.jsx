@@ -202,8 +202,9 @@ const handleTranslate = (text, fields) => {
       };
 
       try {
+        const unitId = selectedUnit?.unitId ?? selectedUnit?.id;
         const res = selectedUnit
-          ? await EditUnit(selectedUnit.unitId, payload)
+          ? await EditUnit(unitId, payload)
           : await AddUnitdata(payload);
 
         if (res?.data.success === false)
@@ -241,10 +242,11 @@ const handleTranslate = (text, fields) => {
   };
 
   const parentUnitOptions = useMemo(() => {
+    const currentId = selectedUnit?.unitId ?? selectedUnit?.id;
     return unitOptions.filter(
       (u) =>
         u.isParentUnit === true &&
-        (!selectedUnit || u.id !== selectedUnit.unitId),
+        (!selectedUnit || u.id !== currentId),
     );
   }, [unitOptions, selectedUnit]);
 
@@ -284,15 +286,17 @@ const handleTranslate = (text, fields) => {
         symbolGujarati: selectedUnit.symbolGujarati || "",
         symbolHindi: selectedUnit.symbolHindi || "",
         isParentUnit: selectedUnit.isParentUnit || false,
-        decimalLimit: selectedUnit.decimalLimit?.toString() || "",
+        decimalLimit: selectedUnit.decimalLimit?.toString() ?? "",
         parentUnit: selectedUnit.parentUnit?.id
           ? selectedUnit.parentUnit.id.toString()
           : "",
-        equivalent: selectedUnit.equivalentValue?.toString() || "",
+        equivalent: selectedUnit.equivalentValue?.toString() ?? "",
         rangeType: selectedUnit.rangeType || "RANGE",
         ranges: mappedRanges,
-        stepValue: selectedUnit.stepValue?.toString() || "",
+        stepValue: selectedUnit.stepValue?.toString() ?? "",
       });
+    } else if (isModalOpen && !selectedUnit) {
+      formik.resetForm();
     }
   }, [selectedUnit, isModalOpen]);
 

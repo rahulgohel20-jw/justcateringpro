@@ -17,6 +17,21 @@ const functionItemSchema = yup.object().shape({
     .mixed()
     .required("Pax is required")
     .test("is-valid", "Pax is required", (val) => val != null && val !== ""),
+  shiftId: yup
+    .mixed()
+    .when("banquetHallId", {
+      is: (banquetHallId) =>
+        Array.isArray(banquetHallId)
+          ? banquetHallId.length > 0
+          : Boolean(banquetHallId),
+      then: (schema) =>
+        schema.test(
+          "is-valid-shift",
+          "Shift is required when Banquet Hall is selected",
+          (val) => val != null && val !== "" && Number(val) > 0,
+        ),
+      otherwise: (schema) => schema.notRequired(),
+    }),
 });
 
 const noDuplicateFunctionsTest = {
