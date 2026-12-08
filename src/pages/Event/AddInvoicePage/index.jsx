@@ -2,7 +2,7 @@ import { Fragment, useState, useEffect, useRef } from "react";
 import { toAbsoluteUrl } from "@/utils/Assets";
 import { Container } from "@/components/container";
 import { Breadcrumbs } from "@/layouts/demo1/breadcrumbs/Breadcrumbs";
-import { DatePicker, Input, Switch, Button, Spin } from "antd";
+import { DatePicker, Input, Switch, Button, Spin, Modal } from "antd";
 import ItemTable from "@/components/InvoiceTable/ItemTable";
 import InvoiceFooter from "@/components/InvoiceTable/InvoiceFooter";
 import {
@@ -101,6 +101,8 @@ const AddInvoicePage = ({
   const invoiceUserId = localStorage.getItem("userId");
   const isOfferRateUser = OFFER_RATE_USER_IDS.includes(String(invoiceUserId));
   const [originalRows, setOriginalRows] = useState([]);
+  const [activeNoteRowIndex, setActiveNoteRowIndex] = useState(null);
+  const [noteDraft, setNoteDraft] = useState("");
   const TAX_USER = ["501"];
   const VAT_USER = ["501", "334"];
 
@@ -640,6 +642,7 @@ const AddInvoicePage = ({
     try {
       // use the quotation's bank if it has one; otherwise "" so the primary bank is applied
       setSelectedBankId(qInfo.bankId ? String(qInfo.bankId) : "");
+      setHsnSac(qInfo.hsnCode || qInfo.hsnSac || getUserHsn());
 
       // Map functionQuotationItems → invoice rows
       const hasFunctionItems =
@@ -674,6 +677,7 @@ const AddInvoicePage = ({
             isNewRow: false,
             isRoom: item.isRoom === true,
             eventRoomId: item.eventRoomId ?? null,
+            notes: item.notes || item.notesEnglish || "",
           };
         })
         : qInfo.event?.eventFunctions?.length > 0
@@ -692,6 +696,7 @@ const AddInvoicePage = ({
             isEventFunction: true,
             id: 0,
             isNewRow: false,
+            notes: fn.notes || fn.notesEnglish || "",
           }))
           : [
             {
@@ -912,7 +917,7 @@ const AddInvoicePage = ({
           }
           if (invoiceDetails.bankId)
             setSelectedBankId(String(invoiceDetails.bankId));
-          setHsnSac(invoiceDetails.hsnSac || getUserHsn());
+          setHsnSac(invoiceDetails.hsnSac || invoiceDetails.hsnCode || getUserHsn());
           if (String(invoiceDetails.invoiceCode || "").trim()) {
             setInvoiceCode(invoiceDetails.invoiceCode);
           } else {
@@ -982,6 +987,7 @@ const AddInvoicePage = ({
                   isEventFunction: item.isEventFunction === true,
                   id: item.id || 0,
                   isNewRow: false,
+                  notes: item.notes || item.notesEnglish || "",
                 };
               },
             );
@@ -998,6 +1004,7 @@ const AddInvoicePage = ({
               isCustom: false,
               isEventFunction: true,
               id: 0,
+              notes: func.notes || func.notesEnglish || "",
             }),
             );
           }
@@ -1234,6 +1241,23 @@ const AddInvoicePage = ({
     // unsaved row (id 0) or server delete done → remove from the table
     setIsEdited(true);
     setRows((prev) => prev.filter((r) => r.key !== key));
+  };
+
+  const openRowNoteModal = (index) => {
+    const row = rows?.[index];
+    setNoteDraft(row?.notes || "");
+    setActiveNoteRowIndex(index);
+  };
+
+  const handleSaveRowNoteModal = () => {
+    if (activeNoteRowIndex === null) return;
+    setRows((prev) =>
+      prev.map((row, idx) =>
+        idx === activeNoteRowIndex ? { ...row, notes: noteDraft } : row,
+      ),
+    );
+    setIsEdited(true);
+    setActiveNoteRowIndex(null);
   };
 
   const handleAddRow = () => {
@@ -1498,6 +1522,7 @@ const AddInvoicePage = ({
           isExtraCharges: r.isExtraCharges || false,
           isRoom: r.isRoom || false,
           eventRoomId: r.isRoom ? r.eventRoomId || null : null,
+          notes: r.notes || "",
         })),
         notes: footerData.notes,
 
@@ -2304,6 +2329,7 @@ const AddInvoicePage = ({
               onInputChange={handleInputChange}
               onAddRow={handleAddRow}
               onDeleteRow={handleDeleteRow}
+              onOpenNotes={(_, index) => openRowNoteModal(index)}
               isOfferRateUser={isOfferRateUser}
               onRateBlur={handleRateBlur}
               hideTaxColumns={hideTaxColumns}
@@ -2631,6 +2657,30 @@ const AddInvoicePage = ({
           />
         </div>
       )}
+      <Modal
+        title={
+          <div className="flex items-center gap-2 text-sm font-semibold text-gray-800">
+            <i className="ki-filled ki-notepad text-primary text-base"></i>
+            <span>Notes — {rows?.[activeNoteRowIndex]?.name || "Function"}</span>
+          </div>
+        }
+        open={activeNoteRowIndex !== null}
+        onCancel={() => setActiveNoteRowIndex(null)}
+        onOk={handleSaveRowNoteModal}
+        okText="Save"
+        cancelText="Cancel"
+        width={380}
+        centered
+        styles={{ body: { paddingTop: 8, paddingBottom: 4 } }}
+      >
+        <textarea
+          rows={3}
+          className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-800 focus:border-primary focus:outline-none resize-none"
+          placeholder="Enter notes..."
+          value={noteDraft}
+          onChange={(e) => setNoteDraft(e.target.value)}
+        />
+      </Modal>
     </Fragment>
   );
 };

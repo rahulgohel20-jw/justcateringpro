@@ -162,8 +162,55 @@ const ChangeMenuItemRawMaterialPage = () => {
   );
 
   useEffect(() => {
-    fetchRawMaterialOptions("", "from", 1, false);
-    fetchRawMaterialOptions("", "to", 1, false);
+    if (!userId) return;
+
+    const controller = new AbortController();
+    fromAbortRef.current = controller;
+    toAbortRef.current = controller;
+
+    setFromLoading(true);
+    setToLoading(true);
+
+    SearchRawMaterial(
+      true,
+      userId,
+      1,
+      RAW_MATERIAL_PAGE_SIZE,
+      "",
+      controller.signal,
+      false,
+      "",
+      0,
+      false,
+      false,
+      true,
+    )
+      .then((res) => {
+        const { options, total } = mapRawMaterialResponse(res);
+        const hasMore =
+          total !== null
+            ? RAW_MATERIAL_PAGE_SIZE < total
+            : options.length === RAW_MATERIAL_PAGE_SIZE;
+
+        setFromOptions(options);
+        setToOptions(options);
+        setFromPage(1);
+        setToPage(1);
+        setFromHasMore(hasMore);
+        setToHasMore(hasMore);
+      })
+      .catch((err) => {
+        if (!isAbortError(err)) {
+          console.error("Error fetching raw materials:", err);
+          message.error(
+            err?.response?.data?.msg || "Failed to load raw materials",
+          );
+        }
+      })
+      .finally(() => {
+        if (fromAbortRef.current === controller) setFromLoading(false);
+        if (toAbortRef.current === controller) setToLoading(false);
+      });
 
     return () => {
       fromAbortRef.current?.abort();
@@ -173,7 +220,7 @@ const ChangeMenuItemRawMaterialPage = () => {
       if (toDebounceRef.current) clearTimeout(toDebounceRef.current);
       if (menuSearchDebounceRef.current) clearTimeout(menuSearchDebounceRef.current);
     };
-  }, [fetchRawMaterialOptions]);
+  }, [userId]);
 
   const handleDropdownSearch = (value, target) => {
     const trimmed = value.trim();

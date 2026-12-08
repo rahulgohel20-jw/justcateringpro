@@ -18,7 +18,7 @@ const AddFunctionType = ({
   isOpen,
   onClose,
   selectedFunction,
-  onSuccess = () => {},
+  onSuccess = () => { },
 }) => {
   const [debounceTimer, setDebounceTimer] = useState(null);
   const intl = useIntl();
@@ -141,7 +141,8 @@ const AddFunctionType = ({
   useEffect(() => {
     if (selectedFunction) {
       formik.setValues({
-        nameEnglish: selectedFunction.function_name || "",
+        nameEnglish:
+          selectedFunction.nameEnglish || selectedFunction.function_name || "",
         nameGujarati: selectedFunction.nameGujarati || "",
         nameHindi: selectedFunction.nameHindi || "",
         startTime: selectedFunction.start_time
@@ -151,7 +152,7 @@ const AddFunctionType = ({
           ? dayjs(selectedFunction.end_time, "HH:mm A")
           : null,
       });
-            const rawImgPath = selectedFunction.imgPath || "";
+      const rawImgPath = selectedFunction.imgPath || "";
       const hasValidImage = rawImgPath && !rawImgPath.endsWith("null");
       setImagePreview(hasValidImage ? rawImgPath : null);
       setFunctionImage(null);
@@ -299,7 +300,7 @@ const AddFunctionType = ({
             </button>
           </div>
         </form>
-      </div>  
+      </div>
     </div>
   );
 };

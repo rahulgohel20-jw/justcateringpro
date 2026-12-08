@@ -1,12 +1,12 @@
-import { Table, Input, Button, DatePicker } from "antd";
-import { DeleteOutlined } from "@ant-design/icons";
+import { Table, Input, Button, DatePicker, Tooltip } from "antd";
+import { DeleteOutlined, FileTextOutlined } from "@ant-design/icons";
 import dayjs from "dayjs";
 import customParseFormat from "dayjs/plugin/customParseFormat";
 import { FormattedMessage, useIntl } from "react-intl";
 
 dayjs.extend(customParseFormat);
 
-const ItemTable = ({ rows, onInputChange, onAddRow, onDeleteRow, isOfferRateUser = false, onRateBlur = () => {} , hideTaxColumns = false,  canEditFunction = false,     // 👈 new
+const ItemTable = ({ rows, onInputChange, onAddRow, onDeleteRow, onOpenNotes, isOfferRateUser = false, onRateBlur = () => { }, hideTaxColumns = false, canEditFunction = false,     // 👈 new
   canDeleteFunction = false, }) => {
   const parseDateValue = (dateValue) => {
     if (!dateValue) return null;
@@ -120,25 +120,25 @@ const ItemTable = ({ rows, onInputChange, onAddRow, onDeleteRow, isOfferRateUser
         );
       },
     },
-     ...(isOfferRateUser
+    ...(isOfferRateUser
       ? [
-          {
-            title: <FormattedMessage id="COMMON.RATE" defaultMessage="Rate" />,
-            dataIndex: "offeredRate",
-            render: (text, record, index) => (
-              <Input
-                type="tel"
-                readOnly
-                value={record.offeredRate}
-                disabled={false}
-                onChange={(e) =>
-                  onInputChange(index, "offeredRate", e.target.value)
-                }
-                className="text-center border-none shadow-none"
-              />
-            ),
-          },
-        ]
+        {
+          title: <FormattedMessage id="COMMON.RATE" defaultMessage="Rate" />,
+          dataIndex: "offeredRate",
+          render: (text, record, index) => (
+            <Input
+              type="tel"
+              readOnly
+              value={record.offeredRate}
+              disabled={false}
+              onChange={(e) =>
+                onInputChange(index, "offeredRate", e.target.value)
+              }
+              className="text-center border-none shadow-none"
+            />
+          ),
+        },
+      ]
       : []),
     {
       title: isOfferRateUser ? (
@@ -150,7 +150,7 @@ const ItemTable = ({ rows, onInputChange, onAddRow, onDeleteRow, isOfferRateUser
       render: (text, record, index) => (
         <Input
           type="tel"
-                onBlur={() => onRateBlur(index)}
+          onBlur={() => onRateBlur(index)}
 
           value={record.rate}
           disabled={false}
@@ -159,61 +159,77 @@ const ItemTable = ({ rows, onInputChange, onAddRow, onDeleteRow, isOfferRateUser
         />
       ),
     },
-   ...(!hideTaxColumns
-      ? [ {
-      title: <FormattedMessage id="COMMON.TAX_PERCENT" defaultMessage="Tax %" />,
-      dataIndex: "extraTaxPct",
-      render: (text, record, index) => (
-        <Input
-          type="tel"
-          min="0"
-          max="100"
-          value={record.extraTaxPct ?? "0"}
-          disabled={false}
-          onChange={(e) => onInputChange(index, "extraTaxPct", e.target.value)}
-          className="text-center border-none shadow-none"
-        />
-      ),
-    },
-    {
-      title: (
-        <FormattedMessage
-          id="COMMON.EXTRA_AMOUNT"
-          defaultMessage="Extra Amount (₹)"
-        />
-      ),
-      dataIndex: "taxRate",
-      render: (text, record, index) => (
-        <Input
-          type="tel"
-          min="0"
-          value={record.taxRate ?? "0"}
-          disabled={false}
-          onChange={(e) => onInputChange(index, "taxRate", e.target.value)}
-          className="text-center border-none shadow-none"
-        />
-      ),
-    },
-     ]   : []),
+    ...(!hideTaxColumns
+      ? [{
+        title: <FormattedMessage id="COMMON.TAX_PERCENT" defaultMessage="Tax %" />,
+        dataIndex: "extraTaxPct",
+        render: (text, record, index) => (
+          <Input
+            type="tel"
+            min="0"
+            max="100"
+            value={record.extraTaxPct ?? "0"}
+            disabled={false}
+            onChange={(e) => onInputChange(index, "extraTaxPct", e.target.value)}
+            className="text-center border-none shadow-none"
+          />
+        ),
+      },
+      {
+        title: (
+          <FormattedMessage
+            id="COMMON.EXTRA_AMOUNT"
+            defaultMessage="Extra Amount (₹)"
+          />
+        ),
+        dataIndex: "taxRate",
+        render: (text, record, index) => (
+          <Input
+            type="tel"
+            min="0"
+            value={record.taxRate ?? "0"}
+            disabled={false}
+            onChange={(e) => onInputChange(index, "taxRate", e.target.value)}
+            className="text-center border-none shadow-none"
+          />
+        ),
+      },
+      ] : []),
     {
       title: <FormattedMessage id="COMMON.AMOUNT" defaultMessage="Amount" />,
       dataIndex: "amount",
-    render: (_, record) => {
-  const amount = Number(record.amount) || 0;
-  return amount.toFixed(1);
-},
+      render: (_, record) => {
+        const amount = Number(record.amount) || 0;
+        return amount.toFixed(1);
+      },
     },
     {
       title: <FormattedMessage id="COMMON.ACTIONS" defaultMessage="Actions" />,
       key: "actions",
-      render: (_, record) =>
-        record.isCustom || record.isNewRow || canDeleteFunction ? (
-          <Button
-            type="text"
-            icon={<DeleteOutlined className="text-red-500" />}
-            onClick={() => onDeleteRow(record.key)}
-          />
-        ) : null,
+      render: (_, record, index) => (
+        <div className="flex items-center justify-center gap-1">
+          {onOpenNotes && (
+            <Tooltip title={record.notes ? "View / Edit Notes" : "Add Notes"}>
+              <Button
+                type="text"
+                icon={
+                  <FileTextOutlined
+                    className={record.notes ? "text-primary" : "text-gray-400"}
+                  />
+                }
+                onClick={() => onOpenNotes(record, index)}
+              />
+            </Tooltip>
+          )}
+          {(record.isCustom || record.isNewRow || canDeleteFunction) && (
+            <Button
+              type="text"
+              icon={<DeleteOutlined className="text-red-500" />}
+              onClick={() => onDeleteRow(record.key)}
+            />
+          )}
+        </div>
+      ),
     },
   ];
 

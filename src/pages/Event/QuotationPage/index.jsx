@@ -3,7 +3,7 @@ import { Container } from "@/components/container";
 import { toAbsoluteUrl } from "@/utils/Assets";
 import { KeenIcon } from "@/components";
 import { Breadcrumbs } from "@/layouts/demo1/breadcrumbs/Breadcrumbs";
-import { Tooltip, DatePicker, Popconfirm, message } from "antd";
+import { Tooltip, DatePicker, Popconfirm, message, Modal } from "antd";
 import { useLocation, useParams } from "react-router-dom";
 import { successMsgPopup } from "../../../underConstruction";
 import { useNavigate } from "react-router-dom";
@@ -170,6 +170,8 @@ const QuotationPage = () => {
   });
   const [bankList, setBankList] = useState([]);
   const [cashAccountList, setCashAccountList] = useState([]);
+  const [activeNoteFunctionIndex, setActiveNoteFunctionIndex] = useState(null);
+  const [noteDraft, setNoteDraft] = useState("");
   const [chequePaymentCatering, setChequePaymentCatering] = useState(0);
   const lastSyncedChequeRef = useRef(null);
   const cateringBaseRef = useRef(0);
@@ -1031,6 +1033,7 @@ const QuotationPage = () => {
                 taxRate: (item.defaultFunctionId != null && item.isEventFunction === false) ? "0" : formatAmount(calculatedTaxRate),
                 totalPrice: formatAmount(totalPrice),
                 options: item.options || "",
+                notes: item.notes || item.notesEnglish || "",
                 extraPax: item.extraPax ?? 0,
                 customPackageId:
                   item.customPackageId != null
@@ -1079,6 +1082,7 @@ const QuotationPage = () => {
                   extraTax: "0",
                   taxRate: "0",
                   options: "",
+                  notes: eventFunc.notes || eventFunc.notesEnglish || "",
                   extraPax: eventFunc.extraPax ?? 0,
                   customPackageId: "",
                   customPackageName: "",
@@ -1108,6 +1112,7 @@ const QuotationPage = () => {
                   isAddons: false,
                   itemId: null,
                   menuCatId: null,
+                  notes: "",
                 },
               ];
 
@@ -1654,6 +1659,32 @@ const QuotationPage = () => {
     setQuotationData((prev) => ({ ...prev, notes: value }));
     setIsEdited(true);
   };
+
+  const activeNoteFunc =
+    activeNoteFunctionIndex !== null
+      ? quotationData.functions?.[activeNoteFunctionIndex] || null
+      : null;
+
+  const openFunctionNoteModal = (idx) => {
+    const fn = quotationData.functions?.[idx];
+    setNoteDraft(fn?.notes || "");
+    setActiveNoteFunctionIndex(idx);
+  };
+
+  const handleSaveFunctionNoteModal = () => {
+    if (activeNoteFunctionIndex === null) return;
+    setQuotationData((prev) => {
+      const updatedFunctions = [...prev.functions];
+      if (!updatedFunctions[activeNoteFunctionIndex]) return prev;
+      updatedFunctions[activeNoteFunctionIndex] = {
+        ...updatedFunctions[activeNoteFunctionIndex],
+        notes: noteDraft,
+      };
+      return { ...prev, functions: updatedFunctions };
+    });
+    setIsEdited(true);
+    setActiveNoteFunctionIndex(null);
+  };
   const handleOpenJournalVoucher = () => {
     window.open("/journal-voucher", "_blank", "noopener,noreferrer");
   };
@@ -1844,6 +1875,7 @@ const QuotationPage = () => {
         amount: parseFloat(fn.totalPrice) || 0,
         extraPax: parseInt(fn.extraPax) || 0,
         options: fn.options || "",
+        notes: fn.notes || "",
         functionDate: fn.date ? fn.date.format("DD/MM/YYYY hh:mm A") : null,
         functionName: fn.name,
         id: fn.id || 0,
@@ -3419,7 +3451,7 @@ const QuotationPage = () => {
                 <div className="text-sm font-semibold text-gray-900 w-28 px-2">
                   <FormattedMessage id="COMMON.TOTAL_PRICE" defaultMessage="Total Price" />
                 </div>
-                <div className="text-sm font-semibold text-gray-900 w-16 text-center">
+                <div className="text-sm font-semibold text-gray-900 w-24 text-center">
                   <FormattedMessage id="COMMON.ACTION" defaultMessage="Action" />
                 </div>
               </div>
@@ -3627,8 +3659,16 @@ const QuotationPage = () => {
                   </div>
 
                   {/* Actions */}
-                  {/* Actions */}
-                  <div className="w-full md:w-16 flex justify-end md:justify-center">
+                  <div className="w-full md:w-24 flex justify-end md:justify-center gap-1.5">
+                    <Tooltip title={fn.notes ? "View / Edit Notes" : "Add Notes"}>
+                      <button
+                        type="button"
+                        onClick={() => openFunctionNoteModal(index)}
+                        className={`btn btn-sm btn-icon ${fn.notes ? "btn-primary" : "btn-light"}`}
+                      >
+                        <i className="ki-filled ki-notepad"></i>
+                      </button>
+                    </Tooltip>
                     <Tooltip title={fn.isFromQuotationItems ? "Cannot delete function from quotation items" : "Delete item"}>
                       <Popconfirm
                         title="Are you sure to delete this item?"
@@ -4920,6 +4960,32 @@ const QuotationPage = () => {
         onDepositsLoaded={setSecurityDeposits}
         formatAccountLabel={formatAccountLabel}
       />
+
+      <Modal
+        title={
+          <div className="flex items-center gap-2 text-sm font-semibold text-gray-800">
+            <i className="ki-filled ki-notepad text-primary text-base"></i>
+            <span>Notes — {activeNoteFunc?.name || "Function"}</span>
+          </div>
+        }
+        open={activeNoteFunctionIndex !== null}
+        onCancel={() => setActiveNoteFunctionIndex(null)}
+        onOk={handleSaveFunctionNoteModal}
+        okText="Save"
+        cancelText="Cancel"
+        width={380}
+        centered
+        styles={{ body: { paddingTop: 8, paddingBottom: 4 } }}
+      >
+        <textarea
+          rows={3}
+          className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-800 focus:border-primary focus:outline-none resize-none"
+          placeholder="Enter notes..."
+          value={noteDraft}
+          onChange={(e) => setNoteDraft(e.target.value)}
+          readOnly={isLocked}
+        />
+      </Modal>
     </Fragment>
   );
 };

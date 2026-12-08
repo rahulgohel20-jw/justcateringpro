@@ -811,6 +811,7 @@ const sendLog = useCallback(
         icon: "warning",
         confirmButtonColor: "#005BA8",
       });
+      setSubmitting(false);
       return;
     }
 
@@ -835,6 +836,7 @@ const sendLog = useCallback(
           confirmButton: "px-6 py-2 text-white font-semibold rounded-lg",
         },
       });
+      setSubmitting(false);
       return;
     }
 

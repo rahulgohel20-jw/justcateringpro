@@ -83,6 +83,7 @@ const UnitMaster = () => {
         if (res.data?.data?.["Unit Details"]) {
           const formatted = res.data.data["Unit Details"].map(
             (cust, index) => ({
+              ...cust,
               sr_no: index + 1,
               unit: getUnitNameByLang(cust),
               symbol: getSymbolByLang(cust),
@@ -215,6 +216,7 @@ const UnitMaster = () => {
         .then(({ data: { data } }) => {
           if (data && data["Unit Details"]) {
             const formatted = data["Unit Details"].map((cust, index) => ({
+              ...cust,
               sr_no: index + 1,
               unit: getUnitNameByLang(cust),
               symbol: getSymbolByLang(cust),
@@ -323,10 +325,19 @@ const UnitMaster = () => {
     try {
       setIsLoadingUnit(true);
       const res = await GetUnitById(unit.unitId);
+      const raw = res?.data?.data;
+      const fetched = Array.isArray(raw)
+        ? raw[0]
+        : Array.isArray(raw?.["Unit Details"])
+          ? raw["Unit Details"][0]
+          : raw;
 
-      if (res?.data?.success && res?.data?.data) {
-        const fullUnitData = res.data.data;
-        setSelectedUnit(fullUnitData);
+      if (res?.data?.success && fetched && (fetched.nameEnglish || fetched.id)) {
+        setSelectedUnit({
+          ...unit,
+          ...fetched,
+          unitId: fetched.id ?? unit.unitId,
+        });
         setIsEventTypeModalOpen(true);
       } else {
         console.warn("Could not fetch full unit details, using table data");
@@ -446,9 +457,8 @@ const UnitMaster = () => {
                           applySpellSuggestion(s);
                         }}
                         onMouseEnter={() => setSpellIndex(i)}
-                        className={`px-3 py-2 cursor-pointer text-sm text-primary capitalize ${
-                          i === spellIndex ? "bg-gray-100" : "hover:bg-gray-50"
-                        }`}
+                        className={`px-3 py-2 cursor-pointer text-sm text-primary capitalize ${i === spellIndex ? "bg-gray-100" : "hover:bg-gray-50"
+                          }`}
                       >
                         {s}
                       </li>

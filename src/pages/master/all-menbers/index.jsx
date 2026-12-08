@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import { BadgeDollarSign, FileText, Receipt } from "lucide-react";
 import { GetAllMemberByUserId } from "@/services/apiServices";
 import { Tooltip } from "antd";
@@ -23,6 +23,7 @@ const AllMemberMaster = () => {
   const [isMemberModalOpen, setIsMemberModalOpen] = useState(false);
   const [selectedMember, setSelectedMember] = useState(null);
   const [tableData, setTableData] = useState([]);
+  const [searchQuery, setSearchQuery] = useState("");
   const [isAssignEventModalOpen, setIsAssignEventModalOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const { hasModuleAccess } = useModuleAccess();
@@ -95,6 +96,21 @@ const canAccessExpense = hasModuleAccess("Account");
     setIsViewMemberModalOpen(true);
   };
 
+  const filteredData = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return tableData;
+    return tableData.filter(
+      (m) =>
+        m.full_name?.toLowerCase().includes(q) ||
+        m.email?.toLowerCase().includes(q) ||
+        m.contact?.toLowerCase().includes(q) ||
+        m.role?.toLowerCase().includes(q) ||
+        m.city?.toLowerCase().includes(q) ||
+        m.state?.toLowerCase().includes(q) ||
+        m.country?.toLowerCase().includes(q),
+    );
+  }, [tableData, searchQuery]);
+
   return (
     <Fragment>
       <Container>
@@ -121,6 +137,8 @@ const canAccessExpense = hasModuleAccess("Account");
                   defaultMessage: "Search Member...",
                 })}
                 type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
               />
             </div>
           </div>
@@ -184,7 +202,7 @@ const canAccessExpense = hasModuleAccess("Account");
   canAccessStockType,
   canAccessExpense,
 )}
-            data={tableData}
+            data={filteredData}
             paginationSize={10}
           />
         )}
