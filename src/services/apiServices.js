@@ -2496,6 +2496,40 @@ export const GetStockPdfReport = (id, catId, stockId, fromDate, toDate, isCompan
   );
 };
 
+export const GetKitchenWiseStockPdfReport = (
+  userId,
+  catId = -1,
+  fromDate = "",
+  toDate = "",
+  isCompanyDetails = 0,
+  kitchenTypeId = -1,
+) => {
+  return GET(
+    `datewisestockreport/generate-kitchen-wise-report?categoryId=${catId}&fromDate=${fromDate}&isCompanyDetails=${isCompanyDetails}&kitchenTypeId=${kitchenTypeId}&toDate=${toDate}&userId=${userId}`,
+  );
+};
+
+export const GetBatchWiseStockPdfReport = (
+  userId,
+  batchNo = "",
+  catId = -1,
+  rawMaterialId = -1,
+  isCompanyDetails = 0,
+) => {
+  const params = new URLSearchParams({
+    batchNo: batchNo || "",
+    categoryId: String(catId ?? -1),
+    isCompanyDetails: String(isCompanyDetails ?? 0),
+    rawMaterialId: String(rawMaterialId ?? -1),
+    userId: String(userId),
+  });
+  return GET(`datewisestockreport/generate-batch-wise-report?${params.toString()}`);
+};
+
+export const GetAllBatchNo = (userId) => {
+  return GET(`purchaseorder/getAllBatchNo?userId=${userId}`);
+};
+
 export const GetStockLedgerPdfReport = (id, rawMaterialId, fromDate, toDate, isCompanyDetails, unitId) => {
   return GET(
     `stockledger/pdf?rawMaterialId=${rawMaterialId}&userId=${id}&fromDate=${fromDate}&toDate=${toDate}&isCompanyDetails=${isCompanyDetails}&unitId=${unitId}`,
@@ -4158,6 +4192,10 @@ export const GetExpenseRightsByMember = (memberId, userId) => {
 
 export const addOrUpdateBatchWisestoreissue = (data) => {
   return POST(`/storeissuereturn/add-update-batchwise`, data);
+};
+
+export const addOrUpdateKitchenWisestoreissue = (data) => {
+  return POST(`/storeissuereturn/add-update-kitchenwise`, data);
 };
 
 export const addOrUpdateBatchWisestore = (data) => {

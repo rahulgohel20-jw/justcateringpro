@@ -139,6 +139,32 @@ export const columns = (onEdit, onDelete, onPrint, onExcel, onStorePoPdf, onStat
     header: (
       <FormattedMessage id="PURCHASE.PO_CODE" defaultMessage="PO Code." />
     ),
+    cell: ({ row }) => {
+      const isBatch =
+        !!row?.original?.isBatchWise ||
+        (Array.isArray(row?.original?.batchWiseDetails) &&
+          row.original.batchWiseDetails.length > 0);
+      const isKitchen =
+        !!row?.original?.isKitchenWise ||
+        (Array.isArray(row?.original?.kitchenDetails) &&
+          row.original.kitchenDetails.length > 0);
+
+      return (
+        <div className="flex flex-col items-start gap-1">
+          <span>{row.original.pocode}</span>
+          {isKitchen && (
+            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-purple-100 text-purple-700 whitespace-nowrap">
+              Kitchen Wise
+            </span>
+          )}
+          {isBatch && (
+            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-blue-100 text-blue-700 whitespace-nowrap">
+              Batch Wise
+            </span>
+          )}
+        </div>
+      );
+    },
 
     meta: { headerClassName: "w-[12%]", cellClassName: "w-[12%]" },
   },
@@ -222,6 +248,14 @@ export const columns = (onEdit, onDelete, onPrint, onExcel, onStorePoPdf, onStat
       ).toLowerCase();
 
       const isCompleted = status === "completed";
+      const isBatchWise =
+        !!row?.original?.isBatchWise ||
+        (Array.isArray(row?.original?.batchWiseDetails) &&
+          row.original.batchWiseDetails.length > 0);
+      const isKitchenWise =
+        !!row?.original?.isKitchenWise ||
+        (Array.isArray(row?.original?.kitchenDetails) &&
+          row.original.kitchenDetails.length > 0);
 
       return (
         <div className="flex items-center gap-1">
@@ -249,7 +283,7 @@ export const columns = (onEdit, onDelete, onPrint, onExcel, onStorePoPdf, onStat
             </Tooltip>
           )}
 
-          {onPrint && (
+          {onPrint && !isBatchWise && !isKitchenWise && (
             <Tooltip title="Print">
               <button
                 className="btn btn-sm btn-icon btn-clear"
@@ -284,7 +318,7 @@ export const columns = (onEdit, onDelete, onPrint, onExcel, onStorePoPdf, onStat
           )}
 
 
-          {!onPrint && !onExcel && !onStorePoPdf && (!onEdit || isCompleted) && (!onDelete || isCompleted) && (
+          {(!onPrint || isBatchWise || isKitchenWise) && !onExcel && !onStorePoPdf && (!onEdit || isCompleted) && (!onDelete || isCompleted) && (
             <span className="text-xs text-gray-400">—</span>
           )}
         </div>

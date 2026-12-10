@@ -80,6 +80,9 @@ const PATH_TO_RIGHTS_KEY = {
   "/bank/bank-book":                  "Bank Book",
   "/master/accountmaster":            "Account Contact",
   "/master/ExpenseType":              "Income/Expense Type",
+  "/adminmodulereport":               "Datewise Reports",
+  "/allreports":                      "Event Report",
+  "/report-config":                   "Report Configuration",
 };
 
 const HEADER_MENUS = [

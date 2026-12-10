@@ -465,6 +465,8 @@ const MenuReport = ({
   isAdminModuleReport = false,
   selectedParty,
   isManager,
+  venueId = -1,
+  banquetHallId = -1,
   exclusive,
   mobileNumber,
   catFontIds,
@@ -1520,6 +1522,16 @@ const MenuReport = ({
       priority: "",
       sourceId: 0,
       statusId: 0,
+      venueId: Array.isArray(venueId)
+        ? (venueId.length > 0 ? venueId : "")
+        : venueId != null && Number(venueId) !== -1 && venueId !== ""
+          ? [Number(venueId)]
+          : "",
+      banquetHallId: Array.isArray(banquetHallId)
+        ? (banquetHallId.length > 0 ? banquetHallId : "")
+        : banquetHallId != null && Number(banquetHallId) !== -1 && banquetHallId !== ""
+          ? [Number(banquetHallId)]
+          : "",
       ...overrides,
     };
   };
@@ -1576,6 +1588,7 @@ const MenuReport = ({
         agencyId: [],
         rawMaterialCatIds: [],
         itemId: shortMenuSelectedItems,
+        isExtraCharges: options.isExtraCharges,
       });
     }
 

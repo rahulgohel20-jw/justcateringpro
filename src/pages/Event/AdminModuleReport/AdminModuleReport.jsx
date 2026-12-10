@@ -5,8 +5,11 @@ import {
   GettemplatebyuserId,
   GetAllCustomThemeByUserIdAndModuleId,
   Ftechpartydata,
-    GetAllCustomer,
+  GetAllCustomer,
+  GetVenueType,
+  GetAllBanquet,
 } from "@/services/apiServices";
+import { useModuleAccess } from "@/hooks/useModuleAccess";
 import { FormattedMessage, useIntl } from "react-intl";
 import { Container } from "@/components/container";
 import MenuReport from "../../../partials/modals/menu-report/MenuReport";
@@ -46,6 +49,8 @@ export default function AdminModuleReport() {
   const activeLang = localStorage.getItem("lang") || "en";
   const userId = localStorage.getItem("userId");
   const { allowedTemplateIds } = useReportPermission();
+  const { hasModuleAccess } = useModuleAccess();
+  const canAccessBanquet = hasModuleAccess("Banquet");
 
   const [activeTab, setActiveTab] = useState("agency"); // "agency" | "order"
   const [isManager, setIsManager] = useState(false);
@@ -62,6 +67,10 @@ export default function AdminModuleReport() {
   const [agencyType, setAgencyType] = useState("");
   const [selectedParty, setSelectedParty] = useState("");
   const [parties, setParties] = useState([]);
+  const [venueList, setVenueList] = useState([]);
+  const [selectedVenue, setSelectedVenue] = useState(-1);
+  const [banquetList, setBanquetList] = useState([]);
+  const [selectedBanquet, setSelectedBanquet] = useState(-1);
 
   const [isMenuReportOpen, setIsMenuReportOpen] = useState(false);
   const [selectedModuleId, setSelectedModuleId] = useState(null);
@@ -72,11 +81,11 @@ export default function AdminModuleReport() {
   const [eventName, setEventName] = useState("");
   const [partyNumber, setPartyNumber] = useState("");
   const [selectedTemplateIsDate, setSelectedTemplateIsDate] = useState(0);
-const [menuParties, setMenuParties] = useState([]);
-const [partyError, setPartyError] = useState(false);
-const [isQuotationThemeOpen, setIsQuotationThemeOpen] = useState(false);
+  const [menuParties, setMenuParties] = useState([]);
+  const [partyError, setPartyError] = useState(false);
+  const [isQuotationThemeOpen, setIsQuotationThemeOpen] = useState(false);
 
-const [quotationDirect, setQuotationDirect] = useState(null);
+  const [quotationDirect, setQuotationDirect] = useState(null);
   const getLangValue = (obj, baseKey) => {
     if (!obj) return "";
     if (activeLang === "hi")
@@ -85,39 +94,58 @@ const [quotationDirect, setQuotationDirect] = useState(null);
       return obj[`${baseKey}Gujarati`] || obj[`${baseKey}English`];
     return obj[`${baseKey}English`];
   };
-// Contact type ID 1 = Customer/Party (contact.contactType.id in the API response)
-const isPartyRecord = (cust) => {
-  const ct = cust?.contact?.contactType;
-  return (
-    ct?.id === 1 ||
-    (ct?.nameEnglish || "").trim().toLowerCase() === "customer"
-  );
-};
-
-useEffect(() => {
-  if (!CONTACT_PARTY_TABS.includes(activeTab)) return;
-
-  const fetchMenuParties = async () => {
-    try {
-      const res = await GetAllCustomer(userId);
-      const list = res?.data?.data?.["Party Details"] || [];
-
-      const mapped = list.filter(isPartyRecord).map((cust) => ({
-        id: cust.id,
-        name: getLangValue(cust, "name") || "-",
-        mobileno: cust.mobileno || "",
-      }));
-
-      setMenuParties(
-        Array.from(new Map(mapped.map((p) => [p.id, p])).values()),
-      );
-    } catch (error) {
-      console.error("Error fetching menu parties:", error);
-    }
+  // Contact type ID 1 = Customer/Party (contact.contactType.id in the API response)
+  const isPartyRecord = (cust) => {
+    const ct = cust?.contact?.contactType;
+    return (
+      ct?.id === 1 ||
+      (ct?.nameEnglish || "").trim().toLowerCase() === "customer"
+    );
   };
 
-  fetchMenuParties();
-}, [activeTab, activeLang]);
+  useEffect(() => {
+    if (!CONTACT_PARTY_TABS.includes(activeTab)) return;
+
+    const fetchMenuParties = async () => {
+      try {
+        const res = await GetAllCustomer(userId);
+        const list = res?.data?.data?.["Party Details"] || [];
+
+        const mapped = list.filter(isPartyRecord).map((cust) => ({
+          id: cust.id,
+          name: getLangValue(cust, "name") || "-",
+          mobileno: cust.mobileno || "",
+        }));
+
+        setMenuParties(
+          Array.from(new Map(mapped.map((p) => [p.id, p])).values()),
+        );
+      } catch (error) {
+        console.error("Error fetching menu parties:", error);
+      }
+    };
+
+    fetchMenuParties();
+  }, [activeTab, activeLang]);
+
+  useEffect(() => {
+    if (!userId) return;
+    GetVenueType(true, userId)
+      .then((res) => {
+        const list = res?.data?.data?.["Venue Details"] || [];
+        setVenueList(Array.isArray(list) ? list : []);
+      })
+      .catch((err) => console.error("Error fetching venues:", err));
+
+    if (canAccessBanquet) {
+      GetAllBanquet(userId)
+        .then((res) => {
+          const list = res?.data?.data || [];
+          setBanquetList(Array.isArray(list) ? list : []);
+        })
+        .catch((err) => console.error("Error fetching banquets:", err));
+    }
+  }, [userId, canAccessBanquet]);
   useEffect(() => {
     const fetchParty = async () => {
       try {
@@ -135,14 +163,14 @@ useEffect(() => {
           name:
             getLangValue(event, "partyName") ||
             event.partyName.toUpperCase() +
-              " " +
-              "(" +
-              event.eventStartDate +
-              ")" +
-              " " +
-              "(" +
-              event.eventName +
-              ")" ||
+            " " +
+            "(" +
+            event.eventStartDate +
+            ")" +
+            " " +
+            "(" +
+            event.eventName +
+            ")" ||
             "-",
         }));
         const unique = Array.from(
@@ -227,8 +255,8 @@ useEffect(() => {
     switch (moduleName) {
       case "Order Summary Theme":
         return "ki-notepad-edit";
-        case "Order History Theme":
-  return "ki-time";
+      case "Order History Theme":
+        return "ki-time";
       default:
         return "ki-document";
     }
@@ -249,16 +277,16 @@ useEffect(() => {
         res?.data?.data &&
         Array.isArray(res.data.data)
       ) {
-       templates = res.data.data.map((item) => ({
-  id: item.id,
-  templateMasterId: item.templateMaster.id, // ← ADD THIS
-  name: item.templateMaster.name,
-  description: item.templateMaster.description,
-  mappingId: item.templateMappingResponseDto?.id || item.id,
-  isDate: item.templateMappingResponseDto?.isDate || 0,
-  nameEnglish: item.templateModuleMaster?.nameEnglish || "",
-  typeName: item.templateMappingResponseDto?.nameEnglish || "", 
-}));
+        templates = res.data.data.map((item) => ({
+          id: item.id,
+          templateMasterId: item.templateMaster.id, // ← ADD THIS
+          name: item.templateMaster.name,
+          description: item.templateMaster.description,
+          mappingId: item.templateMappingResponseDto?.id || item.id,
+          isDate: item.templateMappingResponseDto?.isDate || 0,
+          nameEnglish: item.templateModuleMaster?.nameEnglish || "",
+          typeName: item.templateMappingResponseDto?.nameEnglish || "",
+        }));
       }
 
       setModuleTemplates((prev) => ({
@@ -278,134 +306,134 @@ useEffect(() => {
 
   // Now generates a report for one specific template directly (no toggle set involved)
   const handleGenerateReport = (module, template) => {
-  if (!module || !template) return;
+    if (!module || !template) return;
 
-  // Validate date range before opening the report modal
-  if (!startDate || !endDate) {
-    Swal.fire({
-      icon: "warning",
-      title: intl.formatMessage({
-        id: "COMMON.SELECT_DATE_RANGE",
-        defaultMessage: "Please select both Start Date and End Date",
-      }),
-    });
-    return;
-  }
+    // Validate date range before opening the report modal
+    if (!startDate || !endDate) {
+      Swal.fire({
+        icon: "warning",
+        title: intl.formatMessage({
+          id: "COMMON.SELECT_DATE_RANGE",
+          defaultMessage: "Please select both Start Date and End Date",
+        }),
+      });
+      return;
+    }
 
-  if (new Date(endDate) < new Date(startDate)) {
-    Swal.fire({
-      icon: "warning",
-      title: intl.formatMessage({
-        id: "COMMON.INVALID_DATE_RANGE",
-        defaultMessage: "End Date cannot be before Start Date",
-      }),
-    });
-    return;
-  }
-  if (PARTY_REQUIRED_TABS.includes(activeTab) && !selectedParty) {
-    setPartyError(true);
-    Swal.fire({
-      icon: "warning",
-      title: intl.formatMessage({
-        id: "COMMON.SELECT_PARTY_REQUIRED",
-        defaultMessage: "Please select a Party",
-      }),
-    });
-    return;
-  }
-  setSelectedCard(template.id);
-  setSelectedModuleId(module.id);
-  setSelectedMappingId(template.mappingId);
-  setSelectedTemplateIdForReport(template.id);
-  setSelectedTemplateName(template.name);
-  setSelectedTemplateIsDate(template.isDate || 0);
+    if (new Date(endDate) < new Date(startDate)) {
+      Swal.fire({
+        icon: "warning",
+        title: intl.formatMessage({
+          id: "COMMON.INVALID_DATE_RANGE",
+          defaultMessage: "End Date cannot be before Start Date",
+        }),
+      });
+      return;
+    }
+    if (PARTY_REQUIRED_TABS.includes(activeTab) && !selectedParty) {
+      setPartyError(true);
+      Swal.fire({
+        icon: "warning",
+        title: intl.formatMessage({
+          id: "COMMON.SELECT_PARTY_REQUIRED",
+          defaultMessage: "Please select a Party",
+        }),
+      });
+      return;
+    }
+    setSelectedCard(template.id);
+    setSelectedModuleId(module.id);
+    setSelectedMappingId(template.mappingId);
+    setSelectedTemplateIdForReport(template.id);
+    setSelectedTemplateName(template.name);
+    setSelectedTemplateIsDate(template.isDate || 0);
 
-  if (module.nameEnglish === "Chef Agency Theme") {
-    setAgencyType("chef");
-    setIsManager(false);
-  } else if (module.nameEnglish === "Labour Agency Theme") {
-    setAgencyType("labour");
-    setIsManager(false);
-  } else if (module.nameEnglish === "Outside Agency Theme") {
-    setAgencyType("outside");
-    setIsManager(false);
-  }  else if (module.nameEnglish === "Inside Agency Theme") {
-    setAgencyType("inside");
-    setIsManager(false);
-  
-  } else if (module.nameEnglish === "Order Summary Theme") {
-    setAgencyType("order_summary");
-    setIsManager(true);
-  } else if (module.nameEnglish === "Raw Material Theme") {
-    setAgencyType("chef");
-    setIsManager(false);
-  } else if (module.nameEnglish === "Order History Theme") {
-  setAgencyType("order_history");
-  setIsManager(false);
-  }  else if (module.nameEnglish === "Menu Report Theme") {
-  setAgencyType("menu");
-  setIsManager(false);
-}
-else if (module.nameEnglish === "QUOTATION REPORTS") {
-  setQuotationDirect({
-    moduleId: module.id,
-    moduleName: module.name,
-    themeId: template.id,
-    mappingId: template.mappingId,
-  });
-  return;
-}
- else {
-    setAgencyType("");
-    setIsManager(false);
-  }
+    if (module.nameEnglish === "Chef Agency Theme") {
+      setAgencyType("chef");
+      setIsManager(false);
+    } else if (module.nameEnglish === "Labour Agency Theme") {
+      setAgencyType("labour");
+      setIsManager(false);
+    } else if (module.nameEnglish === "Outside Agency Theme") {
+      setAgencyType("outside");
+      setIsManager(false);
+    } else if (module.nameEnglish === "Inside Agency Theme") {
+      setAgencyType("inside");
+      setIsManager(false);
 
-  setIsMenuReportOpen(true);
-};
-const SHOW_ALL_TEMPLATE_MODULES = [
-  "Order Summary Theme",
-  "Order History Theme",
-  "Menu Report Theme",
+    } else if (module.nameEnglish === "Order Summary Theme") {
+      setAgencyType("order_summary");
+      setIsManager(true);
+    } else if (module.nameEnglish === "Raw Material Theme") {
+      setAgencyType("chef");
+      setIsManager(false);
+    } else if (module.nameEnglish === "Order History Theme") {
+      setAgencyType("order_history");
+      setIsManager(false);
+    } else if (module.nameEnglish === "Menu Report Theme") {
+      setAgencyType("menu");
+      setIsManager(false);
+    }
+    else if (module.nameEnglish === "QUOTATION REPORTS") {
+      setQuotationDirect({
+        moduleId: module.id,
+        moduleName: module.name,
+        themeId: template.id,
+        mappingId: template.mappingId,
+      });
+      return;
+    }
+    else {
+      setAgencyType("");
+      setIsManager(false);
+    }
 
-   // Menu Report tab: show every template
-];
+    setIsMenuReportOpen(true);
+  };
+  const SHOW_ALL_TEMPLATE_MODULES = [
+    "Order Summary Theme",
+    "Order History Theme",
+    "Menu Report Theme",
 
-const getFilteredTemplates = (module) => {
-  const templates = moduleTemplates[module.id] || [];
+    // Menu Report tab: show every template
+  ];
 
-  return templates.filter((template) => {
-    // Permission check
-    if (allowedTemplateIds !== null) {
-      if (allowedTemplateIds.size > 0) {
-        if (!allowedTemplateIds.has(template.templateMasterId)) return false;
-      } else {
-        return false;
+  const getFilteredTemplates = (module) => {
+    const templates = moduleTemplates[module.id] || [];
+
+    return templates.filter((template) => {
+      // Permission check
+      if (allowedTemplateIds !== null) {
+        if (allowedTemplateIds.size > 0) {
+          if (!allowedTemplateIds.has(template.templateMasterId)) return false;
+        } else {
+          return false;
+        }
       }
-    }
 
-    // 👇 ADD THIS BLOCK HERE
-    // Per-module type restriction (Inside Agency -> Type 1 only)
-    const allowedType = MODULE_ALLOWED_TYPE[module.nameEnglish];
-    if (allowedType) {
-      return (template.typeName || "").trim() === allowedType;
-    }
+      // 👇 ADD THIS BLOCK HERE
+      // Per-module type restriction (Inside Agency -> Type 1 only)
+      const allowedType = MODULE_ALLOWED_TYPE[module.nameEnglish];
+      if (allowedType) {
+        return (template.typeName || "").trim() === allowedType;
+      }
 
-    // Quotation: only the allowed type (must come BEFORE the show-all check)
-    if (module.nameEnglish === "QUOTATION REPORTS") {
-      return (template.typeName || "").trim() === QUOTATION_ALLOWED_TYPE;
-    }
+      // Quotation: only the allowed type (must come BEFORE the show-all check)
+      if (module.nameEnglish === "QUOTATION REPORTS") {
+        return (template.typeName || "").trim() === QUOTATION_ALLOWED_TYPE;
+      }
 
 
-    // Modules that list all their templates
-    if (SHOW_ALL_TEMPLATE_MODULES.includes(module.nameEnglish)) return true;
+      // Modules that list all their templates
+      if (SHOW_ALL_TEMPLATE_MODULES.includes(module.nameEnglish)) return true;
 
-    if (module.nameEnglish === "Raw Material Theme") {
-      return template.name === "Datewise Raw Material Report";
-    }
+      if (module.nameEnglish === "Raw Material Theme") {
+        return template.name === "Datewise Raw Material Report";
+      }
 
-    return template.isDate === 1;
-  });
-};
+      return template.isDate === 1;
+    });
+  };
 
   // Filter modules based on active tab
   const visibleModules = modules.filter((m) => {
@@ -413,11 +441,11 @@ const getFilteredTemplates = (module) => {
     if (activeTab === "order") return ORDER_MODULES.includes(m.nameEnglish);
     if (activeTab === "raw") return RAW_MATERIAL_MODULES.includes(m.nameEnglish);
     if (activeTab === "history")
-  return ORDER_HISTORY_MODULES.includes(m.nameEnglish);
-if (activeTab === "menu")
-  return MENU_MODULES.includes(m.nameEnglish);
-if (activeTab === "quotation")
-  return QUOTATION_MODULES.includes(m.nameEnglish);
+      return ORDER_HISTORY_MODULES.includes(m.nameEnglish);
+    if (activeTab === "menu")
+      return MENU_MODULES.includes(m.nameEnglish);
+    if (activeTab === "quotation")
+      return QUOTATION_MODULES.includes(m.nameEnglish);
     return false;
   });
   const partyOptionsSource = CONTACT_PARTY_TABS.includes(activeTab)
@@ -451,92 +479,86 @@ if (activeTab === "quotation")
               setActiveTab("agency");
               setSelectedParty("");
             }}
-            className={`flex items-center gap-2 px-5 py-2 rounded-lg text-sm font-semibold transition-all duration-200 ${
-              activeTab === "agency"
-                ? "bg-white text-primary shadow-sm"
-                : "text-gray-500 hover:text-gray-700"
-            }`}
+            className={`flex items-center gap-2 px-5 py-2 rounded-lg text-sm font-semibold transition-all duration-200 ${activeTab === "agency"
+              ? "bg-white text-primary shadow-sm"
+              : "text-gray-500 hover:text-gray-700"
+              }`}
           >
             <i className="ki-filled ki-people text-base" />
- <FormattedMessage id="REPORTS.AGENCY_REPORT" defaultMessage="Agency Report" />          </button>
+            <FormattedMessage id="REPORTS.AGENCY_REPORT" defaultMessage="Agency Report" />          </button>
           <button
             onClick={() => {
               setActiveTab("order");
               setSelectedParty("");
             }}
-            className={`flex items-center gap-2 px-5 py-2 rounded-lg text-sm font-semibold transition-all duration-200 ${
-              activeTab === "order"
-                ? "bg-white text-primary shadow-sm"
-                : "text-gray-500 hover:text-gray-700"
-            }`}
+            className={`flex items-center gap-2 px-5 py-2 rounded-lg text-sm font-semibold transition-all duration-200 ${activeTab === "order"
+              ? "bg-white text-primary shadow-sm"
+              : "text-gray-500 hover:text-gray-700"
+              }`}
           >
             <i className="ki-filled ki-notepad-edit text-base" />
-<FormattedMessage id="REPORTS.ORDER_REPORT" defaultMessage="Order Report" />          </button>
+            <FormattedMessage id="REPORTS.ORDER_REPORT" defaultMessage="Order Report" />          </button>
           <button
             onClick={() => {
               setActiveTab("raw");
               setSelectedParty("");
             }}
-            className={`flex items-center gap-2 px-5 py-2 rounded-lg text-sm font-semibold transition-all duration-200 ${
-              activeTab === "raw"
-                ? "bg-white text-primary shadow-sm"
-                : "text-gray-500 hover:text-gray-700"
-            }`}
+            className={`flex items-center gap-2 px-5 py-2 rounded-lg text-sm font-semibold transition-all duration-200 ${activeTab === "raw"
+              ? "bg-white text-primary shadow-sm"
+              : "text-gray-500 hover:text-gray-700"
+              }`}
           >
             <i className="ki-filled ki-basket text-base" />
             <FormattedMessage id="REPORTS.RAW_MATERIAL_REPORT" defaultMessage="Raw Material Report" />
           </button>
           <button
-  onClick={() => {
-    setActiveTab("history");
-    setSelectedParty("");
-  }}
-  className={`flex items-center gap-2 px-5 py-2 rounded-lg text-sm font-semibold transition-all duration-200 ${
-    activeTab === "history"
-      ? "bg-white text-primary shadow-sm"
-      : "text-gray-500 hover:text-gray-700"
-  }`}
->
-  <i className="ki-filled ki-time text-base" />
-  <FormattedMessage
-    id="REPORTS.ORDER_HISTORY_REPORT"
-    defaultMessage="Order History Report"
-  />
-</button>
-      <button
-  onClick={() => {
-    setActiveTab("menu");
-    setSelectedParty("");
-  }}
-  className={`flex items-center gap-2 px-5 py-2 rounded-lg text-sm font-semibold transition-all duration-200 ${
-    activeTab === "menu"
-      ? "bg-white text-primary shadow-sm"
-      : "text-gray-500 hover:text-gray-700"
-  }`}
->
-  <i className="ki-filled ki-time text-base" />
-  <FormattedMessage
-    id="REPORTS.ORDER_HISTORY_REPORT"
-    defaultMessage="Menu Report"
-  />
-</button>
-  <button
-  onClick={() => {
-    setActiveTab("quotation");
-    setSelectedParty("");
-  }}
-  className={`flex items-center gap-2 px-5 py-2 rounded-lg text-sm font-semibold transition-all duration-200 ${
-    activeTab === "quotation"
-      ? "bg-white text-primary shadow-sm"
-      : "text-gray-500 hover:text-gray-700"
-  }`}
->
-  <i className="ki-filled ki-time text-base" />
-  <FormattedMessage
-    id="REPORTS.ORDER_HISTORY_REPORT"
-    defaultMessage="Quotation Report"
-  />
-</button>
+            onClick={() => {
+              setActiveTab("history");
+              setSelectedParty("");
+            }}
+            className={`flex items-center gap-2 px-5 py-2 rounded-lg text-sm font-semibold transition-all duration-200 ${activeTab === "history"
+              ? "bg-white text-primary shadow-sm"
+              : "text-gray-500 hover:text-gray-700"
+              }`}
+          >
+            <i className="ki-filled ki-time text-base" />
+            <FormattedMessage
+              id="REPORTS.ORDER_HISTORY_REPORT"
+              defaultMessage="Order History Report"
+            />
+          </button>
+          <button
+            onClick={() => {
+              setActiveTab("menu");
+              setSelectedParty("");
+            }}
+            className={`flex items-center gap-2 px-5 py-2 rounded-lg text-sm font-semibold transition-all duration-200 ${activeTab === "menu"
+              ? "bg-white text-primary shadow-sm"
+              : "text-gray-500 hover:text-gray-700"
+              }`}
+          >
+            <i className="ki-filled ki-time text-base" />
+            <FormattedMessage
+              id="REPORTS.ORDER_HISTORY_REPORT"
+              defaultMessage="Menu Report"
+            />
+          </button>
+          <button
+            onClick={() => {
+              setActiveTab("quotation");
+              setSelectedParty("");
+            }}
+            className={`flex items-center gap-2 px-5 py-2 rounded-lg text-sm font-semibold transition-all duration-200 ${activeTab === "quotation"
+              ? "bg-white text-primary shadow-sm"
+              : "text-gray-500 hover:text-gray-700"
+              }`}
+          >
+            <i className="ki-filled ki-time text-base" />
+            <FormattedMessage
+              id="REPORTS.ORDER_HISTORY_REPORT"
+              defaultMessage="Quotation Report"
+            />
+          </button>
         </div>
 
         {loading ? (
@@ -547,12 +569,12 @@ if (activeTab === "quotation")
           <>
             {/* Filters Row */}
             <div className="bg-white border border-gray-200 rounded-2xl p-5 mb-6 shadow-sm">
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 {/* Start Date */}
                 <div>
                   <label className="block text-sm font-semibold text-gray-700 mb-1.5">
-                   <FormattedMessage id="COMMON.START_DATE" defaultMessage="Start Date" />
-                     <span className="text-red-500 ml-0.5">*</span>
+                    <FormattedMessage id="COMMON.START_DATE" defaultMessage="Start Date" />
+                    <span className="text-red-500 ml-0.5">*</span>
                   </label>
                   <div className="relative">
                     <input
@@ -568,7 +590,7 @@ if (activeTab === "quotation")
                 <div>
                   <label className="block text-sm font-semibold text-gray-700 mb-1.5">
                     End Date
-                      <span className="text-red-500 ml-0.5">*</span>
+                    <span className="text-red-500 ml-0.5">*</span>
                   </label>
                   <div className="relative">
                     <input
@@ -583,47 +605,99 @@ if (activeTab === "quotation")
                 </div>
 
                 {/* Select Party */}
-              {/* Select Party */}
-{/* Select Party */}
-{PARTY_FILTER_TABS.includes(activeTab) && (
-  <div>
-    <label className="block text-sm font-semibold text-gray-700 mb-1.5">
-  <FormattedMessage id="COMMON.SELECT_PARTY" defaultMessage="Select Party" />
-  {PARTY_REQUIRED_TABS.includes(activeTab) && (
-    <span className="text-red-500 ml-0.5">*</span>
-  )}
-</label>
-    <Select
-      showSearch
-      allowClear
-      style={{ width: "100%", height: 42 }}
-      placeholder={intl.formatMessage({
-        id: "COMMON.CHOOSE_PARTY",
-        defaultMessage: "Choose Party",
-      })}
-      value={selectedParty || undefined}
-      filterOption={(input, option) =>
-        (option?.label ?? "").toLowerCase().includes(input.toLowerCase())
-      }
-      options={partyOptionsSource.map((p) => ({ value: p.id, label: p.name }))}
-      onChange={(partyId) => {
-         setPartyError(false);
-        if (!partyId) {
-          setSelectedParty("");
-          setEventName("");
-          setPartyNumber("");
-          return;
-        }
-        setSelectedParty(partyId);
-        const party = partyOptionsSource.find(
-          (p) => String(p.id) === String(partyId),
-        );
-        setEventName(party?.name || "");
-        setPartyNumber(party?.mobileno || "");
-      }}
-    />
-  </div>
-)}
+                {/* Select Party */}
+                {/* Select Party */}
+                {PARTY_FILTER_TABS.includes(activeTab) && (
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-1.5">
+                      <FormattedMessage id="COMMON.SELECT_PARTY" defaultMessage="Select Party" />
+                      {PARTY_REQUIRED_TABS.includes(activeTab) && (
+                        <span className="text-red-500 ml-0.5">*</span>
+                      )}
+                    </label>
+                    <Select
+                      showSearch
+                      allowClear
+                      style={{ width: "100%", height: 42 }}
+                      placeholder={intl.formatMessage({
+                        id: "COMMON.CHOOSE_PARTY",
+                        defaultMessage: "Choose Party",
+                      })}
+                      value={selectedParty || undefined}
+                      filterOption={(input, option) =>
+                        (option?.label ?? "").toLowerCase().includes(input.toLowerCase())
+                      }
+                      options={partyOptionsSource.map((p) => ({ value: p.id, label: p.name }))}
+                      onChange={(partyId) => {
+                        setPartyError(false);
+                        if (!partyId) {
+                          setSelectedParty("");
+                          setEventName("");
+                          setPartyNumber("");
+                          return;
+                        }
+                        setSelectedParty(partyId);
+                        const party = partyOptionsSource.find(
+                          (p) => String(p.id) === String(partyId),
+                        );
+                        setEventName(party?.name || "");
+                        setPartyNumber(party?.mobileno || "");
+                      }}
+                    />
+                  </div>
+                )}
+
+                {/* Venue (Agency Report only) */}
+                {activeTab === "agency" && (
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-1.5">
+                      <FormattedMessage id="COMMON.VENUE" defaultMessage="Venue" />
+                    </label>
+                    <Select
+                      showSearch
+                      style={{ width: "100%", height: 42 }}
+                      placeholder="All"
+                      value={selectedVenue}
+                      filterOption={(input, option) =>
+                        (option?.label ?? "").toLowerCase().includes(input.toLowerCase())
+                      }
+                      options={[
+                        { value: -1, label: "All" },
+                        ...venueList.map((v) => ({
+                          value: v.id,
+                          label: getLangValue(v, "name") || v.nameEnglish || "-",
+                        })),
+                      ]}
+                      onChange={(val) => setSelectedVenue(val ?? -1)}
+                    />
+                  </div>
+                )}
+
+                {/* Banquet (Agency Report only, and only if Banquet module is granted) */}
+                {activeTab === "agency" && canAccessBanquet && (
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-1.5">
+                      <FormattedMessage id="COMMON.BANQUET" defaultMessage="Banquet" />
+                    </label>
+                    <Select
+                      showSearch
+                      style={{ width: "100%", height: 42 }}
+                      placeholder="All"
+                      value={selectedBanquet}
+                      filterOption={(input, option) =>
+                        (option?.label ?? "").toLowerCase().includes(input.toLowerCase())
+                      }
+                      options={[
+                        { value: -1, label: "All" },
+                        ...banquetList.map((b) => ({
+                          value: b.id,
+                          label: b.hallName || getLangValue(b, "name") || b.nameEnglish || "-",
+                        })),
+                      ]}
+                      onChange={(val) => setSelectedBanquet(val ?? -1)}
+                    />
+                  </div>
+                )}
               </div>
             </div>
 
@@ -681,7 +755,7 @@ if (activeTab === "quotation")
                                     handleGenerateReport(module, template)
                                   }
                                 >
-                                   <FormattedMessage id="COMMON.GENERATE_REPORT" defaultMessage="Generate Report" />
+                                  <FormattedMessage id="COMMON.GENERATE_REPORT" defaultMessage="Generate Report" />
                                 </button>
                               </div>
                             </div>
@@ -690,8 +764,8 @@ if (activeTab === "quotation")
                       ) : (
                         <div className="bg-white border border-gray-200 rounded-2xl p-8 text-center">
                           <p className="text-gray-400 text-sm">
-                          <FormattedMessage id="COMMON.NO_TEMPLATES_AVAILABLE" defaultMessage="No templates available" />
-  
+                            <FormattedMessage id="COMMON.NO_TEMPLATES_AVAILABLE" defaultMessage="No templates available" />
+
                           </p>
                         </div>
                       )}
@@ -728,20 +802,22 @@ if (activeTab === "quotation")
         agencyType={agencyType}
         selectedParty={selectedParty}
         isManager={isManager}
+        venueId={activeTab === "agency" && selectedVenue !== -1 ? [selectedVenue] : ""}
+        banquetHallId={activeTab === "agency" && selectedBanquet !== -1 ? [selectedBanquet] : ""}
       />
-     <InvoiceTheme
-  open={!!quotationDirect}
-  onClose={() => setQuotationDirect(null)}
-  directTheme={quotationDirect}
-  eventId={-1}
-  isinvoice={1}
-  isDecor={false}
-  mobileNumber={partyNumber}
-  partyName={eventName}
-  startDate={startDate}
-  endDate={endDate}
-  partyId={selectedParty}
-/>
+      <InvoiceTheme
+        open={!!quotationDirect}
+        onClose={() => setQuotationDirect(null)}
+        directTheme={quotationDirect}
+        eventId={-1}
+        isinvoice={1}
+        isDecor={false}
+        mobileNumber={partyNumber}
+        partyName={eventName}
+        startDate={startDate}
+        endDate={endDate}
+        partyId={selectedParty}
+      />
     </Fragment>
   );
 }

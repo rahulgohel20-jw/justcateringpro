@@ -4,7 +4,7 @@ import { Breadcrumbs } from "@/layouts/demo1/breadcrumbs/Breadcrumbs";
 import { Container } from "@/components/container";
 import Chart from "react-apexcharts";
 import { TableComponent } from "@/components/table/TableComponent";
-import { columns , STATUS_MAP,formatEventDate  } from "./constant";
+import { columns, STATUS_MAP, formatEventDate } from "./constant";
 import ClientRaiseNewIssue from "../../partials/modals/TicketModal/ClientRaiseNewIssue";
 import {
   Search,
@@ -24,7 +24,7 @@ import {
   GetClientdashboardpiechart1,
   GetClientdashboardpiechart2,
   GetClientdashboardpiechart3,
-   GetEventByFilter,
+  GetEventByFilter,
   GetAllInvoicedatabyfilter,
   Getmostsellingitems,
 } from "@/services/apiServices";
@@ -93,11 +93,11 @@ const ClientDashboard = () => {
   const [isTicketModalOpen, setIsTicketModalOpen] = useState(false);
   const [eventStatus, setEventStatus] = useState("");
   const authData = JSON.parse(localStorage.getItem("auth-storage") || "{}");
-const isFirstRender = useRef(true);
+  const isFirstRender = useRef(true);
 
-const roleId =
-  authData?.state?.user?.userBasicDetails?.role?.id ||
-  authData?.user?.userBasicDetails?.role?.id;
+  const roleId =
+    authData?.state?.user?.userBasicDetails?.role?.id ||
+    authData?.user?.userBasicDetails?.role?.id;
   const getDateRange = (range, custom = null) => {
     const today = dayjs();
     let start, end;
@@ -147,29 +147,29 @@ const roleId =
   };
 
 
-const exportEventsToExcel = () => {
-  if (!eventData.length) return;
+  const exportEventsToExcel = () => {
+    if (!eventData.length) return;
 
-  try {
-    const excelData = eventData.map((item, index) => ({
-      "Sr. No.": index + 1,
-      "Customer Name": item.CustomerName || "",
-      "Event Name": item.Eventname || "",
-      "Event Start Date": formatEventDate(item.eventStartDateTime),
-"Event End Date": formatEventDate(item.eventEndDateTime),
-      Venue: item.Venue || "",
-      Status: STATUS_MAP?.[item.status] ?? "Inquiry",
-    }));
+    try {
+      const excelData = eventData.map((item, index) => ({
+        "Sr. No.": index + 1,
+        "Customer Name": item.CustomerName || "",
+        "Event Name": item.Eventname || "",
+        "Event Start Date": formatEventDate(item.eventStartDateTime),
+        "Event End Date": formatEventDate(item.eventEndDateTime),
+        Venue: item.Venue || "",
+        Status: STATUS_MAP?.[item.status] ?? "Inquiry",
+      }));
 
-    const worksheet = XLSX.utils.json_to_sheet(excelData);
-    const workbook = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(workbook, worksheet, "Events");
-    XLSX.writeFile(workbook, `Events_${dayjs().format("DD-MM-YYYY")}.xlsx`);
-  } catch (err) {
-    console.error("Excel export failed:", err);
-    // optionally: Swal.fire("Error", "Could not export events", "error");
-  }
-};
+      const worksheet = XLSX.utils.json_to_sheet(excelData);
+      const workbook = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(workbook, worksheet, "Events");
+      XLSX.writeFile(workbook, `Events_${dayjs().format("DD-MM-YYYY")}.xlsx`);
+    } catch (err) {
+      console.error("Excel export failed:", err);
+      // optionally: Swal.fire("Error", "Could not export events", "error");
+    }
+  };
 
   // ---------------- PIE CHART DATA ----------------
   const handlePeriodChange = async (period, type) => {
@@ -214,58 +214,58 @@ const exportEventsToExcel = () => {
   };
 
 
-const fetchEventData = async (
-  range,
-  partyName = "",
-  status = eventStatus
-) => {
-  setIsLoadingEvents(true);
+  const fetchEventData = async (
+    range,
+    partyName = "",
+    status = eventStatus
+  ) => {
+    setIsLoadingEvents(true);
 
-  const { startDate, endDate } =
-    range === "custom"
-      ? getDateRange("custom", customEventDates)
-      : getDateRange(range);
+    const { startDate, endDate } =
+      range === "custom"
+        ? getDateRange("custom", customEventDates)
+        : getDateRange(range);
 
-  const res = await GetEventByFilter(
-    endDate,
-    "",
-    status || -1,
-    partyName || undefined,
-    startDate,
-    userId
-  );
+    const res = await GetEventByFilter(
+      endDate,
+      "",
+      status || -1,
+      partyName || undefined,
+      startDate,
+      userId
+    );
 
-  const todayEvents = res?.data?.data?.TodayEvents || [];
-  const upcomingEvents = res?.data?.data?.UpCommingEvents || [];
+    const todayEvents = res?.data?.data?.TodayEvents || [];
+    const upcomingEvents = res?.data?.data?.UpCommingEvents || [];
 
-  const list = [...todayEvents, ...upcomingEvents];
+    const list = [...todayEvents, ...upcomingEvents];
 
-  setEventData(
-    list.map((cust, i) => ({
-      Invoice: i + 1,
+    setEventData(
+      list.map((cust, i) => ({
+        Invoice: i + 1,
 
-      CustomerName: cust.party?.nameEnglish || "",
+        CustomerName: cust.party?.nameEnglish || "",
 
-      Eventname: cust.eventType?.nameEnglish || "",
+        Eventname: cust.eventType?.nameEnglish || "",
 
-      // Keep start date
-      eventStartDateTime: cust.eventStartDateTime || "",
+        // Keep start date
+        eventStartDateTime: cust.eventStartDateTime || "",
 
-      // Add end date
-      eventEndDateTime: cust.eventEndDateTime || "",
+        // Add end date
+        eventEndDateTime: cust.eventEndDateTime || "",
 
-      // Keep this as ID for filtering/table logic
-      status: cust.status,
+        // Keep this as ID for filtering/table logic
+        status: cust.status,
 
-      Venue:
-        cust.venue?.nameEnglish ??
-        cust.banquetHallName ??
-        "",
-    }))
-  );
+        Venue:
+          cust.venue?.nameEnglish ??
+          cust.banquetHallName ??
+          "",
+      }))
+    );
 
-  setIsLoadingEvents(false);
-};
+    setIsLoadingEvents(false);
+  };
   // ---------------- INVOICES ----------------
   const fetchInvoices = async (range) => {
     const { startDate, endDate } =
@@ -319,28 +319,28 @@ const fetchEventData = async (
 
   // ---------------- EFFECTS ----------------
   // Initial load
-// initial load — pass no search term
-useEffect(() => {
-  fetchdashboarddata();
-  handlePeriodChange("month", "expense");
-  handlePeriodChange("month", "invoice");
-  fetchEventData("month", "", eventStatus); 
-  fetchInvoices("month");
-  fetchMostSelling("month");
-}, []);
+  // initial load — pass no search term
+  useEffect(() => {
+    fetchdashboarddata();
+    handlePeriodChange("month", "expense");
+    handlePeriodChange("month", "invoice");
+    fetchEventData("month", "", eventStatus);
+    fetchInvoices("month");
+    fetchMostSelling("month");
+  }, []);
 
-useEffect(() => {
-  if (isFirstRender.current) {
-    isFirstRender.current = false;
-    return;
-  }
-  const t = setTimeout(() => {
-    setEventSearch(eventSearchInput);
-    fetchEventData(eventDateRange, eventSearchInput);
-  }, 400);
-  return () => clearTimeout(t);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-}, [eventSearchInput]);
+  useEffect(() => {
+    if (isFirstRender.current) {
+      isFirstRender.current = false;
+      return;
+    }
+    const t = setTimeout(() => {
+      setEventSearch(eventSearchInput);
+      fetchEventData(eventDateRange, eventSearchInput);
+    }, 400);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [eventSearchInput]);
 
   useEffect(() => {
     const handler = debounce((v) => setInvoiceSearch(v));
@@ -353,8 +353,8 @@ useEffect(() => {
   }, [itemSearchInput]);
 
   const handleEventCustomApply = () => {
-  if (customEventDates) fetchEventData("custom", eventSearch);
-};
+    if (customEventDates) fetchEventData("custom", eventSearch);
+  };
 
 
   const handleInvoiceCustomApply = () => {
@@ -618,72 +618,72 @@ useEffect(() => {
 
 
           {roleId === 2 && (
-  <>
+            <>
 
-          {/* Total Receivable Amount Card */}
-          <div className="flex items-center justify-between bg-[#F3E8FF] p-6 rounded-2xl shadow-sm">
-            <div>
-              <p className="text-sm text-gray-600 font-medium mb-1">
-                <FormattedMessage
-                  id="DASHBOARD.TOTAL_RECEIVABLE_INVOICE"
-                  defaultMessage="Total Receivable Invoice Amount"
-                />
-              </p>
-              <div className="flex gap-2 items-center">
-                <h2 className="text-3xl font-bold text-gray-900">
-                  {showInvoiceAmount
-                    ? dashboarddata?.totalInvoiceAmount || 0
-                    : "••••••"}
-                </h2>
-                <button onClick={() => setShowInvoiceAmount((prev) => !prev)}>
-                  {showInvoiceAmount ? <Eye /> : <EyeOff />}
-                </button>
+              {/* Total Receivable Amount Card */}
+              <div className="flex items-center justify-between bg-[#F3E8FF] p-6 rounded-2xl shadow-sm">
+                <div>
+                  <p className="text-sm text-gray-600 font-medium mb-1">
+                    <FormattedMessage
+                      id="DASHBOARD.TOTAL_RECEIVABLE_INVOICE"
+                      defaultMessage="Total Receivable Invoice Amount"
+                    />
+                  </p>
+                  <div className="flex gap-2 items-center">
+                    <h2 className="text-3xl font-bold text-gray-900">
+                      {showInvoiceAmount
+                        ? dashboarddata?.totalInvoiceAmount || 0
+                        : "••••••"}
+                    </h2>
+                    <button onClick={() => setShowInvoiceAmount((prev) => !prev)}>
+                      {showInvoiceAmount ? <Eye /> : <EyeOff />}
+                    </button>
+                  </div>
+                </div>
+                <div className="w-16 h-16 flex items-center justify-center bg-[#A78BFA] rounded-full shadow-md">
+                  <img
+                    src={toAbsoluteUrl(
+                      `/media/brand-logos/total_receivable_amt.svg`,
+                    )}
+                    alt="Total Events"
+                    className="w-8 h-8"
+                  />
+                </div>
               </div>
-            </div>
-            <div className="w-16 h-16 flex items-center justify-center bg-[#A78BFA] rounded-full shadow-md">
-              <img
-                src={toAbsoluteUrl(
-                  `/media/brand-logos/total_receivable_amt.svg`,
-                )}
-                alt="Total Events"
-                className="w-8 h-8"
-              />
-            </div>
-          </div>
 
-          <div className="flex items-center justify-between bg-[#f3f3f3] p-6 rounded-2xl shadow-sm">
-            <div>
-              <p className="text-sm text-gray-600 font-medium mb-1">
-                <FormattedMessage
-                  id="DASHBOARD.TOTAL_RECEIVABLE_QUOTATION"
-                  defaultMessage="Total Receivable Quotation Amount
+              <div className="flex items-center justify-between bg-[#f3f3f3] p-6 rounded-2xl shadow-sm">
+                <div>
+                  <p className="text-sm text-gray-600 font-medium mb-1">
+                    <FormattedMessage
+                      id="DASHBOARD.TOTAL_RECEIVABLE_QUOTATION"
+                      defaultMessage="Total Receivable Quotation Amount
 "
-                />
-              </p>
-              <div className="flex gap-2 items-center">
-                <h2 className="text-3xl font-bold text-gray-900">
-                  {showQuotationAmount
-                    ? dashboarddata?.totalQuotationAmount || 0
-                    : "••••••"}
-                </h2>
-                <button onClick={() => setShowQuotationAmount((prev) => !prev)}>
-                  {showQuotationAmount ? <Eye /> : <EyeOff />}
-                </button>
+                    />
+                  </p>
+                  <div className="flex gap-2 items-center">
+                    <h2 className="text-3xl font-bold text-gray-900">
+                      {showQuotationAmount
+                        ? dashboarddata?.totalQuotationAmount || 0
+                        : "••••••"}
+                    </h2>
+                    <button onClick={() => setShowQuotationAmount((prev) => !prev)}>
+                      {showQuotationAmount ? <Eye /> : <EyeOff />}
+                    </button>
+                  </div>
+                </div>
+                <div className="w-16 h-16 flex items-center justify-center bg-[#cccccc] rounded-full shadow-md">
+                  <img
+                    src={toAbsoluteUrl(
+                      `/media/brand-logos/total_receivable_amt.svg`,
+                    )}
+                    alt="Total Events"
+                    className="w-8 h-8"
+                  />
+                </div>
               </div>
-            </div>
-            <div className="w-16 h-16 flex items-center justify-center bg-[#cccccc] rounded-full shadow-md">
-              <img
-                src={toAbsoluteUrl(
-                  `/media/brand-logos/total_receivable_amt.svg`,
-                )}
-                alt="Total Events"
-                className="w-8 h-8"
-              />
-            </div>
-          </div>
 
             </>
-)}
+          )}
         </div>
 
         {/* ---------------- UPGRADED PIE CHARTS ---------------- */}
@@ -764,25 +764,25 @@ useEffect(() => {
         </div>
 
         {/* -------------------- EVENTS SECTION -------------------- */}
-      <div className="border border-primary p-3 rounded-lg mb-6">
+        <div className="border border-primary p-3 rounded-lg mb-6">
 
-  <div className="flex flex-col gap-3 mb-4">
+          <div className="flex flex-col gap-3 mb-4">
 
-    <div className="flex items-center justify-between">
-      <h2 className="text-base font-semibold text-gray-800">
-        Events
-      </h2>
+            <div className="flex items-center justify-between">
+              <h2 className="text-base font-semibold text-gray-800">
+                Events
+              </h2>
 
-      <button
-        type="button"
-        onClick={exportEventsToExcel}
-        disabled={!eventData?.length}
-        className="bg-success  text-white px-4 py-2 rounded-md text-sm font-medium
+              <button
+                type="button"
+                onClick={exportEventsToExcel}
+                disabled={!eventData?.length}
+                className="bg-success  text-white px-4 py-2 rounded-md text-sm font-medium
                    hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed"
-      >
-        Export Excel
-      </button>
-    </div>
+              >
+                Export Excel
+              </button>
+            </div>
             <div className="flex flex-col md:flex-row md:items-center gap-3 w-full">
               <input
                 type="text"
@@ -793,17 +793,17 @@ useEffect(() => {
               />
 
               <select
-  className="border rounded px-3 py-2 text-sm cursor-pointer h-10"
-  value={eventDateRange}
-  onChange={(e) => {
-    const value = e.target.value;
-    setEventDateRange(value);
+                className="border rounded px-3 py-2 text-sm cursor-pointer h-10"
+                value={eventDateRange}
+                onChange={(e) => {
+                  const value = e.target.value;
+                  setEventDateRange(value);
 
-    if (value !== "custom") {
-      fetchEventData(value, eventSearch);
-    }
-  }}
->
+                  if (value !== "custom") {
+                    fetchEventData(value, eventSearch);
+                  }
+                }}
+              >
                 <option value="today">Today</option>
                 <option value="week">This Week</option>
                 <option value="month">This Month</option>
@@ -811,13 +811,13 @@ useEffect(() => {
               </select>
 
               <EventStatusDropdown
-  value={eventStatus}
-  onChange={(e) => {
-    const val = e.target.value;
-    setEventStatus(val);
-    fetchEventData(eventDateRange, eventSearch, val);
-  }}
-/>
+                value={eventStatus}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setEventStatus(val);
+                  fetchEventData(eventDateRange, eventSearch, val);
+                }}
+              />
 
               {eventDateRange === "custom" && (
                 <>
@@ -835,15 +835,15 @@ useEffect(() => {
               )}
 
               <button
-  className="p-2 rounded-lg border bg-white shadow-sm"
-  onClick={() =>
-    eventDateRange === "custom"
-      ? fetchEventData("custom", eventSearch)
-      : fetchEventData(eventDateRange, eventSearch)
-  }
->
-  <RefreshCcw className="w-4 h-4" />
-</button>
+                className="p-2 rounded-lg border bg-white shadow-sm"
+                onClick={() =>
+                  eventDateRange === "custom"
+                    ? fetchEventData("custom", eventSearch)
+                    : fetchEventData(eventDateRange, eventSearch)
+                }
+              >
+                <RefreshCcw className="w-4 h-4" />
+              </button>
             </div>
           </div>
 
@@ -854,10 +854,10 @@ useEffect(() => {
           ) : (
             <div className="overflow-x-auto">
               <TableComponent
-    columns={columns}
-    data={eventData}
-    paginationSize={10}
-  />
+                columns={columns}
+                data={eventData}
+                paginationSize={10}
+              />
             </div>
           )}
         </div>
@@ -1025,7 +1025,7 @@ useEffect(() => {
               </h2>
             </div>
 
-            <div className="border border-[#D9E6FF] rounded-lg p-3 sm:p-4 mb-4">
+            <div className="border border-[#D9E6FF] rounded-lg p-3 sm:p-4">
               <div className="flex items-start gap-3">
                 <div className="w-10 h-10 sm:w-12 sm:h-12 flex items-center justify-center rounded-full flex-shrink-0">
                   <img
@@ -1036,17 +1036,25 @@ useEffect(() => {
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="font-semibold text-sm sm:text-base text-gray-800">
-                    Manan Gandhi
+                    Just Catering Support
                   </p>
                   <p className="text-xs sm:text-sm text-gray-600">
-                    <FormattedMessage
-                      id="HELP.POC_INFO"
-                      defaultMessage="Manan Gandhi is Point of Contact (POC). Feel free to connect between 10 AM to 7 PM."
-                    />
+                    Need help? Connect with us on WhatsApp at{" "}
+                    <span className="font-semibold text-gray-800">
+                      +91 7861870857
+                    </span>
+                    .
                   </p>
                 </div>
               </div>
-              <button className="mt-3 w-full flex items-center justify-center gap-2 bg-[#E8F8EE] border border-[#25D366] text-[#128C7E] py-2 rounded-md text-xs sm:text-sm font-medium hover:bg-[#d6f4e3] transition">
+              <a
+                href={`https://wa.me/917861870857?text=${encodeURIComponent(
+                  "Hello, I need support with Just Catering.",
+                )}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-3 w-full flex items-center justify-center gap-2 bg-[#E8F8EE] border border-[#25D366] text-[#128C7E] py-2 rounded-md text-xs sm:text-sm font-medium hover:bg-[#d6f4e3] transition"
+              >
                 <img
                   src={toAbsoluteUrl(`/media/brand-logos/whatsapp.png`)}
                   alt="WhatsApp"
@@ -1056,40 +1064,11 @@ useEffect(() => {
                   id="HELP.CONTACT_WHATSAPP"
                   defaultMessage="Contact On WhatsApp"
                 />
-              </button>
-            </div>
-
-            <div className="border border-[#D9E6FF] rounded-lg p-3 sm:p-4">
-              <div className="flex items-start gap-3">
-                <div className="w-10 h-10 sm:w-12 sm:h-12 flex items-center justify-center rounded-full flex-shrink-0">
-                  <img
-                    src={toAbsoluteUrl(`/media/brand-logos/query.png`)}
-                    alt="Query"
-                    className="w-6 h-6 sm:w-7 sm:h-7 object-contain"
-                  />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="font-semibold text-sm sm:text-base text-gray-800">
-                    <FormattedMessage
-                      id="HELP.NEED_HELP"
-                      defaultMessage="Need Quick Help 24/7?"
-                    />
-                  </p>
-                  <p className="text-xs sm:text-sm text-gray-600">
-                    Contact us for Support on{" "}
-                    <span className="font-medium text-gray-800">
-                      8209792623
-                    </span>
-                  </p>
-                </div>
-              </div>
-              <button className="mt-3 w-full flex items-center justify-center gap-2 bg-[#E8F0FF] border border-primary text-primary py-2 rounded-md text-xs sm:text-sm font-medium hover:bg-[#dce8ff] transition">
-                <Phone size={16} className="sm:w-[18px] sm:h-[18px]" />
-                <span>Request a Call Back</span>
-              </button>
+              </a>
             </div>
           </div>
         </div>
+
         {/* Floating Tutorial + Ticket buttons */}
         <div className="fixed right-0 bottom-4 sm:bottom-6 z-[200] flex flex-col">
           {/* Tutorial Tab */}
@@ -1170,7 +1149,7 @@ useEffect(() => {
           onClose={() => setOpenTutorial(false)}
         />
       </Container>
-    </Fragment>
+    </Fragment >
   );
 };
 

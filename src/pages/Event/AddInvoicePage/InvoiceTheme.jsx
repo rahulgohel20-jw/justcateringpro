@@ -1073,6 +1073,8 @@ const InvoiceTheme = ({ open, onClose, eventId, isinvoice, isDecor = false, mobi
           managerIds: [],
           itemId: [],
           rawMaterialCatIds: [],
+          venueId: "",
+          banquetHallId: "",
           catFontId: catFontId || -1,
           itemFontId: itemFontId || -1,
           sloganFontId: sloganFontId || -1,

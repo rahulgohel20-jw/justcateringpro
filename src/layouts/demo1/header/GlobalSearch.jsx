@@ -5,6 +5,7 @@ import { useIntl } from "react-intl";
 import { Search, X } from "lucide-react";
 import { useAuthStore } from "../../../store/useAuthStore";
 import { useModuleAccess } from "../../../hooks/useModuleAccess";
+import { GATED_MODULES } from "../../../hooks/useMenu";
 import { allMenuItems } from "@/config/menu.config"; // same import as before
 
 // Menu titles are JSX (<FormattedMessage/>), so pull the text out of them
@@ -25,18 +26,18 @@ const DROP_W = 320;
 const GlobalSearch = ({ isSuperUser, pathToRightsKey = {} }) => {
   const navigate = useNavigate();
   const intl = useIntl();
-// Pages every logged-in user may open (edit as needed)
-const ALWAYS_ALLOWED = new Set(["/dashboard", "/"]);
+  // Pages every logged-in user may open (edit as needed)
+  const ALWAYS_ALLOWED = new Set(["/dashboard", "/"]);
 
-// Read the logged-in user's rights straight from localStorage
-const readAuth = () => {
-  try {
-    const state = JSON.parse(localStorage.getItem("auth-storage"))?.state;
-    return { rights: state?.rights || {}, user: state?.user || {} };
-  } catch {
-    return { rights: {}, user: {} };
-  }
-};  const { hasModuleAccess } = useModuleAccess();
+  // Read the logged-in user's rights straight from localStorage
+  const readAuth = () => {
+    try {
+      const state = JSON.parse(localStorage.getItem("auth-storage"))?.state;
+      return { rights: state?.rights || {}, user: state?.user || {} };
+    } catch {
+      return { rights: {}, user: {} };
+    }
+  }; const { hasModuleAccess } = useModuleAccess();
 
   const [focused, setFocused] = useState(false);
   const [query, setQuery] = useState("");
@@ -56,60 +57,62 @@ const readAuth = () => {
     }
   })();
 
- const pages = useMemo(() => {
-  const { rights } = readAuth();
-  const out = [];
-  const seen = new Set();
+  const pages = useMemo(() => {
+    const { rights } = readAuth();
+    const out = [];
+    const seen = new Set();
 
-  const canView = (item, path, moduleName) => {
-    // plan/module gate applies to everyone, including admins
-    if (moduleName && !hasModuleAccess(moduleName)) return false;
-    if (isSuperUser) return true;
-    if (ALWAYS_ALLOWED.has(path)) return true;
-
-    // members: must have an explicit view right for this page
-    const rightsKey = pathToRightsKey[path];
-    if (rightsKey) return rights[rightsKey]?.view === true;
-
-    // pages not mapped to a right: hidden for members (default deny)
-    return false;
-  };
-
-  const walk = (items, trail, inheritedModule) => {
-    (items || []).forEach((item) => {
-      const label = clean(textOf(item.title, intl));
-      const moduleName = item.moduleName ?? inheritedModule;
-      const nextTrail = label ? [...trail, label] : trail;
-
-      if (item.children?.length) {
-        walk(item.children, nextTrail, moduleName);
-        return;
+    const canView = (item, path, moduleName) => {
+      // plan/module gate applies only to gated paid modules
+      if (moduleName && GATED_MODULES.includes(moduleName) && !hasModuleAccess(moduleName)) {
+        return false;
       }
+      if (isSuperUser) return true;
+      if (ALWAYS_ALLOWED.has(path)) return true;
 
-      const path = item.path;
-      if (!path || path === "#" || !label) return;
-      if (item.requiresEvent) return;
-      if (item.allowedUserIds && !item.allowedUserIds.includes(String(userId))) return;
-      if (!canView(item, path, moduleName)) return;
+      // members: must have an explicit view right for this page
+      const rightsKey = pathToRightsKey[path] || item.pageName;
+      if (rightsKey) return rights[rightsKey]?.view === true;
 
-      const key = `${path}|${label}`;
-      if (seen.has(key)) return;
-      seen.add(key);
+      // pages not mapped to a right: hidden for members (default deny)
+      return false;
+    };
 
-      out.push({
-        path,
-        label,
-        group: trail.join(" › "),
-        haystack: `${label} ${trail.join(" ")} ${item.pageName || ""}`.toLowerCase(),
+    const walk = (items, trail, inheritedModule) => {
+      (items || []).forEach((item) => {
+        const label = clean(textOf(item.title, intl));
+        const moduleName = item.moduleName ?? inheritedModule;
+        const nextTrail = label ? [...trail, label] : trail;
+
+        if (item.children?.length) {
+          walk(item.children, nextTrail, moduleName);
+          return;
+        }
+
+        const path = item.path;
+        if (!path || path === "#" || !label) return;
+        if (item.requiresEvent) return;
+        if (item.allowedUserIds && !item.allowedUserIds.includes(String(userId))) return;
+        if (!canView(item, path, moduleName)) return;
+
+        const key = `${path}|${label}`;
+        if (seen.has(key)) return;
+        seen.add(key);
+
+        out.push({
+          path,
+          label,
+          group: trail.join(" › "),
+          haystack: `${label} ${trail.join(" ")} ${item.pageName || ""}`.toLowerCase(),
+        });
       });
-    });
-  };
+    };
 
-  walk(allMenuItems(navigate), [], undefined);
-  return out;
-  // focused: re-read localStorage every time the box is opened
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-}, [intl.locale, isSuperUser, userId, focused]);
+    walk(allMenuItems(navigate), [], undefined);
+    return out;
+    // focused: re-read localStorage every time the box is opened
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [intl.locale, isSuperUser, userId, focused]);
   const results = useMemo(() => {
     const tokens = query.toLowerCase().split(/\s+/).filter(Boolean);
     if (!tokens.length) return [];
@@ -232,14 +235,12 @@ const readAuth = () => {
                 type="button"
                 onMouseEnter={() => setActive(i)}
                 onClick={() => go(p)}
-                className={`w-full text-left px-4 py-2.5 flex flex-col ${
-                  i === active ? "bg-primary/10" : "hover:bg-gray-50"
-                }`}
+                className={`w-full text-left px-4 py-2.5 flex flex-col ${i === active ? "bg-primary/10" : "hover:bg-gray-50"
+                  }`}
               >
                 <span
-                  className={`text-xs font-medium ${
-                    i === active ? "text-primary" : "text-gray-800"
-                  }`}
+                  className={`text-xs font-medium ${i === active ? "text-primary" : "text-gray-800"
+                    }`}
                 >
                   {p.label}
                 </span>
@@ -257,9 +258,8 @@ const readAuth = () => {
     <>
       <div
         ref={wrapRef}
-        className={`hidden md:flex items-center gap-2 h-9 px-3 rounded-full border bg-white transition-all duration-200 ${
-          focused ? "w-64 border-primary" : "w-44 border-gray-300 hover:border-gray-400"
-        }`}
+        className={`hidden md:flex items-center gap-2 h-9 px-3 rounded-full border bg-white transition-all duration-200 ${focused ? "w-64 border-primary" : "w-44 border-gray-300 hover:border-gray-400"
+          }`}
       >
         <Search size={16} className="text-gray-400 shrink-0" />
         <input

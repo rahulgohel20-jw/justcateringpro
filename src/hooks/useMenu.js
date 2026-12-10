@@ -21,8 +21,9 @@ const HEADER_OWNED_TITLES = [
   "Account",
 ];
 
+export const GATED_MODULES = ["Account", "Stock", "CRM", "AI Menu", "Menu Share Link", "Banquet", "Captain Recipe", "Assign Manager", "Food Taste Festival", "Event Flow", "Decor", "Menu Extra Features", "kyc", "followup", "Security Deposit", "Purchase Approve", "Guest Signature", "Exhibition Quotation", "Generate with Ai Solgan", "Generate multiple invoices", "POS", "Multi Images Upload", "Generate with Ai Solgan", "Generate multiple invoices", "POS", " Multi Images Upload", "Generate with Ai Solgan", "Generate multiple invoices", "POS", "Multi Images Selection", "Bank Selection Quotaion", "Preparation Master", "labour helper", "Notes Management", "BatchWise Purchase", "Direct Share on Whatsapp", "Service-wise Cheque and GST Breakdown Quot/inv ", "Kitchen Wise Store issue"];
+
 const applyUpgradedModules = (menuItems, upgradedModules, currentUser) => {
-  const GATED_MODULES = ["Account", "Stock", "CRM", "AI Menu", "Menu Share Link", "Banquet", "Captain Recipe", "Assign Manager", "Food Taste Festival", "Event Flow", "Decor", "Menu Extra Features", "kyc", "followup", "Security Deposit", "Purchase Approve", "Guest Signature", "Exhibition Quotation", "Generate with Ai Solgan", "Generate multiple invoices", "POS", "Multi Images Upload", "Generate with Ai Solgan", "Generate multiple invoices", "POS", " Multi Images Upload", "Generate with Ai Solgan", "Generate multiple invoices", "POS", "Multi Images Selection", "Bank Selection Quotaion", "Preparation Master", "labour helper", "Notes Management", "BatchWise Purchase", "Direct Share on Whatsapp", "Service-wise Cheque and GST Breakdown Quot/inv ", "Kitchen Wise Store issue"];
 
   const modules =
     upgradedModules?.length > 0

@@ -22,6 +22,7 @@ import {
   GetIssueDetailbyPOCode,
   AddStoreIssueReturn,
   addOrUpdateBatchWisestoreissue,
+  addOrUpdateKitchenWisestoreissue,
   GetSIRById,
   GetStockTypeByUserId,
   AddLogs,
@@ -164,7 +165,13 @@ const AddStorePOReturn = () => {
   });
   const getPODetails = (data) => {
     if (data?.isBatchWise) return data.batchWiseDetails || [];
-    if (data?.isKitchenWise) return data.kitchenDetails || data.kitchenWiseDetails || [];
+    if (
+      data?.isKitchenWise ||
+      (Array.isArray(data?.kitchenDetails) && data.kitchenDetails.length > 0) ||
+      (Array.isArray(data?.kitchenWiseDetails) && data.kitchenWiseDetails.length > 0)
+    ) {
+      return data.kitchenDetails || data.kitchenWiseDetails || [];
+    }
     return data?.details || [];
   };
 
@@ -304,10 +311,18 @@ const AddStorePOReturn = () => {
 
       const batchSource = data.batchDetails ?? data.batchWiseDetails ?? [];
       const isBatch = !!data.isBatchWise || batchSource.length > 0;
-      const issuedDetails = isBatch ? batchSource : (data.details ?? []);
+      const kitchenSource = data.kitchenDetails ?? data.kitchenWiseDetails ?? [];
+      const isKitchen =
+        !isBatch && (!!data.isKitchenWise || kitchenSource.length > 0);
+      const issuedDetails = isBatch
+        ? batchSource
+        : isKitchen && kitchenSource.length > 0
+          ? kitchenSource
+          : (data.details ?? []);
 
       const returnedItems = issuedDetails.map((detail) => {
         const batchList = detail.batchList || [];
+        const kitchenList = detail.kitchenList || [];
 
         let detailRows = [];
         if (isBatch) {
@@ -338,6 +353,24 @@ const AddStorePOReturn = () => {
           }
         }
 
+        let kitchenRows = [];
+        if (isKitchen && kitchenList.length > 0) {
+          const withReturn = kitchenList.filter(
+            (k) => Number(k.returnedQty ?? k.qty) > 0,
+          );
+          kitchenRows = withReturn.map((k) => {
+            const kId = k.kitchenId ?? k.kitchenTypeId;
+            return {
+              kitchenId: kId,
+              kitchenName: k.kitchenName || k.kitchenTypeName || "",
+              qty: String(k.returnedQty ?? k.qty ?? ""),
+              issuedQty: Number(k.qty ?? detail.qty ?? 0),
+              unit: k.unitName || detail.unitName || "",
+              unitId: k.unitId ?? detail.unitId ?? 0,
+            };
+          });
+        }
+
         return {
           rawMaterialId: detail.rawMaterialId,
           item_name: detail.rawMaterialName || "",
@@ -346,7 +379,11 @@ const AddStorePOReturn = () => {
           sgst: 0,
           igst: 0,
           totalqty: detail.qty ?? 0,
-          qty: isBatch ? sumRowsQty(detailRows, detail.unitName || "") : (detail.returnedQty ?? 0),
+          qty: isBatch
+            ? sumRowsQty(detailRows, detail.unitName || "")
+            : isKitchen && kitchenRows.length > 0
+              ? sumRowsQty(kitchenRows, detail.unitName || "")
+              : (detail.returnedQty ?? detail.qty ?? 0),
           returnedQty: detail.returnedQty ?? 0,
           remainingQty: detail.remainingQty ?? 0,
           maxQty: (detail.returnedQty ?? 0),
@@ -357,16 +394,23 @@ const AddStorePOReturn = () => {
           isBatchWise: isBatch,
           batchList,
           detailRows,
+          isKitchenWise: isKitchen,
+          kitchenList,
+          kitchenRows,
         };
       });
       setItems(returnedItems);
-      setItems(returnedItems);
 
-      const poCode = data.storeIssuePocode || data.pocode;
+      const poCode = data.storeIssuePocode || data.pocode || data.voucher;
       if (poCode) {
         const poRes = await GetIssueDetailbyPOCode(poCode, userId);
         const poData = poRes?.data?.data;
         const poDetails = getPODetails(poData);
+        const poIsKitchen =
+          !poData?.isBatchWise &&
+          (!!poData?.isKitchenWise ||
+            (Array.isArray(poData?.kitchenDetails) && poData.kitchenDetails.length > 0) ||
+            (Array.isArray(poData?.kitchenWiseDetails) && poData.kitchenWiseDetails.length > 0));
 
         if (poDetails.length > 0) {
           const allPOItems = poDetails.map((detail) => ({
@@ -387,26 +431,62 @@ const AddStorePOReturn = () => {
             total_price: "0.00",
             isBatchWise: !!poData.isBatchWise,
             batchList: detail.batchList || [],
+            isKitchenWise: poIsKitchen,
+            kitchenList: detail.kitchenList || [],
           }));
           setAvailableItems(allPOItems);
 
-          // give edit items the full batch list from the PO
+          // give edit items the full batch / kitchen list from the PO
           setItems((prev) =>
             prev.map((it) => {
-              if (!it.isBatchWise) return it;
               const po = allPOItems.find(
                 (p) => p.rawMaterialId === it.rawMaterialId,
               );
-              const merged = [...(po?.batchList || [])];
-              (it.batchList || []).forEach((b) => {
-                if (!merged.some((m) => m.batchNo === b.batchNo))
-                  merged.push(b);
-              });
-              return {
-                ...it,
-                batchList: merged,
-                detailRows: it.detailRows || [],
-              };
+              if (it.isBatchWise) {
+                const merged = [...(po?.batchList || [])];
+                (it.batchList || []).forEach((b) => {
+                  if (!merged.some((m) => m.batchNo === b.batchNo))
+                    merged.push(b);
+                });
+                return {
+                  ...it,
+                  batchList: merged,
+                  detailRows: it.detailRows || [],
+                };
+              }
+              if (it.isKitchenWise || po?.isKitchenWise) {
+                const mergedKitchens = [...(po?.kitchenList || [])];
+                (it.kitchenList || []).forEach((k) => {
+                  const kId = k.kitchenId ?? k.kitchenTypeId;
+                  if (!mergedKitchens.some((m) => String(m.kitchenId ?? m.kitchenTypeId) === String(kId)))
+                    mergedKitchens.push(k);
+                });
+                let nextKitchenRows = it.kitchenRows || [];
+                if (
+                  nextKitchenRows.length === 0 &&
+                  mergedKitchens.length === 1 &&
+                  Number(it.returnedQty || it.qty) > 0
+                ) {
+                  const k = mergedKitchens[0];
+                  nextKitchenRows = [
+                    {
+                      kitchenId: k.kitchenId ?? k.kitchenTypeId,
+                      kitchenName: k.kitchenName || k.kitchenTypeName || "",
+                      qty: String(it.returnedQty || it.qty),
+                      issuedQty: Number(k.qty ?? it.totalqty ?? 0),
+                      unit: k.unitName || it.unit || "",
+                      unitId: k.unitId ?? it.unitId ?? 0,
+                    },
+                  ];
+                }
+                return {
+                  ...it,
+                  isKitchenWise: true,
+                  kitchenList: mergedKitchens,
+                  kitchenRows: nextKitchenRows,
+                };
+              }
+              return it;
             }),
           );
         }
@@ -463,6 +543,12 @@ const AddStorePOReturn = () => {
         date: parsedPoDate,
       }));
 
+      const isKitchen =
+        !data.isBatchWise &&
+        (!!data.isKitchenWise ||
+          (Array.isArray(data.kitchenDetails) && data.kitchenDetails.length > 0) ||
+          (Array.isArray(data.kitchenWiseDetails) && data.kitchenWiseDetails.length > 0));
+
       const mapped = getPODetails(data).map((detail) => ({
         rawMaterialId: detail.rawMaterialId,
         item_name: detail.rawMaterialName || "",
@@ -483,7 +569,7 @@ const AddStorePOReturn = () => {
         ),
         isBatchWise: !!data.isBatchWise,
         batchList: detail.batchList || [],
-        isKitchenWise: !!data.isKitchenWise,
+        isKitchenWise: isKitchen,
         kitchenList: detail.kitchenList || [],
       }));
       console.log("mapped:", mapped);
@@ -641,10 +727,12 @@ const AddStorePOReturn = () => {
           .filter((kid) => !already.has(String(kid)))
           .map((kid) => {
             const src =
-              (it.kitchenList || []).find((k) => String(k.kitchenId) === String(kid)) || {};
+              (it.kitchenList || []).find(
+                (k) => String(k.kitchenId ?? k.kitchenTypeId) === String(kid),
+              ) || {};
             return {
               kitchenId: kid,
-              kitchenName: getKitchenName(kid, src.kitchenName),
+              kitchenName: getKitchenName(kid, src.kitchenName || src.kitchenTypeName),
               qty: "",
               issuedQty: Number(src.qty) || 0,
               unit: src.unitName || it.unit || "",
@@ -743,21 +831,28 @@ const AddStorePOReturn = () => {
       }
     }
 
-    const invalidKitchenItem = items.find(
-      (item) =>
-        Boolean(item.isKitchenWise) &&
-        !(item.kitchenRows || []).some(
-          (row) => row.kitchenId != null && Number(row.qty || 0) > 0,
-        ),
-    );
-    if (invalidKitchenItem) {
-      Swal.fire({
-        icon: "warning",
-        title: "Kitchen Qty Required",
-        text: `Add at least one kitchen quantity for "${invalidKitchenItem.item_name}".`,
-      });
-      return;
+    const shouldUseKitchenSave =
+      !shouldUseBatchSave && items.some((item) => Boolean(item.isKitchenWise));
+
+    if (shouldUseKitchenSave) {
+      const invalidKitchenItem = items.find(
+        (item) =>
+          Boolean(item.isKitchenWise) &&
+          !(item.kitchenRows || []).some(
+            (row) => row.kitchenId != null && Number(row.qty || 0) > 0,
+          ),
+      );
+      if (invalidKitchenItem) {
+        Swal.fire({
+          icon: "warning",
+          title: "Kitchen Qty Required",
+          text: `Add at least one kitchen quantity for "${invalidKitchenItem.item_name}".`,
+        });
+        return;
+      }
     }
+
+
 
     try {
       const details = items.map((item) => ({
@@ -801,6 +896,32 @@ const AddStorePOReturn = () => {
           .filter((item) => item.batchList.length > 0),
       };
 
+      const kitchenPayload = {
+        id: isEdit ? Number(editData.id) : 0,
+        storeIssueId: form.poId,
+        stockTypeId: Number(form.stock_type_id) || null,
+        voucher: form.voucher_no || "",
+        invoicetype: "",
+        partyId: form.party_id || null,
+        eventId: form.event_id || null,
+        remarks: form.remark || "",
+        returndate: formatDate(form.date),
+        userId: Number(userId),
+        details: items
+          .filter((item) => Boolean(item.isKitchenWise))
+          .map((item) => ({
+            rawMaterialId: item.rawMaterialId || 0,
+            kitchenList: (item.kitchenRows || [])
+              .filter((row) => row.kitchenId != null && Number(row.qty || 0) > 0)
+              .map((row) => ({
+                kitchenTypeId: Number(row.kitchenId || 0),
+                qty: Number(row.qty || 0),
+                unitId: Number(row.unitId ?? item.unitId) || 0,
+              })),
+          }))
+          .filter((item) => item.kitchenList.length > 0),
+      };
+
       const payload = {
         id: isEdit ? Number(editData.id) : 0,
         storeIssueId: form.poId,
@@ -826,7 +947,9 @@ const AddStorePOReturn = () => {
       console.log("payload:", payload);
       const response = shouldUseBatchSave
         ? await addOrUpdateBatchWisestoreissue(batchPayload)
-        : await AddStoreIssueReturn(payload);
+        : shouldUseKitchenSave
+          ? await addOrUpdateKitchenWisestoreissue(kitchenPayload)
+          : await AddStoreIssueReturn(payload);
 
       if (response?.data?.success) {
         const savedSirId = isEdit ? editData.id : response?.data?.data?.id || 0;
@@ -1571,13 +1694,17 @@ const AddStorePOReturn = () => {
                                       }
                                       style={{ width: 360 }}
                                       options={(item.kitchenList || []).map((k) => {
+                                        const kId = k.kitchenId ?? k.kitchenTypeId;
                                         const used = (item.kitchenRows || []).some(
-                                          (r) => String(r.kitchenId) === String(k.kitchenId),
+                                          (r) => String(r.kitchenId) === String(kId),
                                         );
-                                        const kName = getKitchenName(k.kitchenId, k.kitchenName);
+                                        const kName = getKitchenName(
+                                          kId,
+                                          k.kitchenName || k.kitchenTypeName,
+                                        );
                                         const text = `${kName} • Issued: ${k.qty ?? 0} ${k.unitName || item.unit || ""}`;
                                         return {
-                                          value: k.kitchenId,
+                                          value: kId,
                                           searchLabel: text,
                                           disabled: used,
                                           label: (
@@ -1633,10 +1760,13 @@ const AddStorePOReturn = () => {
 
                                   {(item.kitchenRows || []).map((row, rowIdx) => {
                                     const src = (item.kitchenList || []).find(
-                                      (k) => String(k.kitchenId) === String(row.kitchenId),
+                                      (k) => String(k.kitchenId ?? k.kitchenTypeId) === String(row.kitchenId),
                                     );
                                     const issued = src?.qty ?? row.issuedQty ?? "—";
-                                    const kName = getKitchenName(row.kitchenId, row.kitchenName);
+                                    const kName = getKitchenName(
+                                      row.kitchenId,
+                                      row.kitchenName || src?.kitchenName || src?.kitchenTypeName,
+                                    );
 
                                     return (
                                       <div
@@ -1704,3 +1834,4 @@ const AddStorePOReturn = () => {
 };
 
 export default AddStorePOReturn;
+

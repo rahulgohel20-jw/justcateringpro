@@ -25,7 +25,7 @@ import AddContactCategory from "../../../partials/modals/add-contact-category/Ad
 import { useExtraExpense } from "./hooks/useExtraExpense";
 import AddContactName from "@/pages/master/MenuItemMaster/components/AddContactName";
 import AddLabourshift from "@/partials/modals/add-labour-shift/AddLabourshift";
-import { FormattedMessage  , useIntl } from "react-intl";
+import { FormattedMessage, useIntl } from "react-intl";
 
 import AllLabour from "./component/AllLabour";
 import {
@@ -292,7 +292,7 @@ const LabourOtherManagementPage = ({ mode }) => {
   const [shiftOptions, setShiftOptions] = useState([]);
   const [selectedcontactType, setSelectedcontactType] = useState(null);
   const [isContactModalOpen, setIsContactModalOpen] = useState(false);
-const [showShareModal, setShowShareModal] = useState(false);
+  const [showShareModal, setShowShareModal] = useState(false);
   const [labourData, setLabourData] = useState([]);
   const [labourCategories, setLabourCategories] = useState([]);
   const [allContacts, setAllContacts] = useState({});
@@ -317,38 +317,38 @@ const [showShareModal, setShowShareModal] = useState(false);
   const userId = localStorage.getItem("userId");
   const progressAnimRef = useRef(null);
   const [saveProgress, setSaveProgress] = useState(0);
-  const isSavingRef = useRef(false); 
+  const isSavingRef = useRef(false);
   const [isKycModalOpen, setIsKycModalOpen] = useState(false);
-const [kycRow, setKycRow] = useState(null);
+  const [kycRow, setKycRow] = useState(null);
 
-const scrollRef = useRef(null);
-const [canScrollLeft, setCanScrollLeft] = useState(false);
-const [canScrollRight, setCanScrollRight] = useState(false);
+  const scrollRef = useRef(null);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(false);
 
-const updateScrollButtons = useCallback(() => {
-  const el = scrollRef.current;
-  if (!el) return;
-  setCanScrollLeft(el.scrollLeft > 4);
-  setCanScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
-}, []);
+  const updateScrollButtons = useCallback(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    setCanScrollLeft(el.scrollLeft > 4);
+    setCanScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
+  }, []);
 
-useEffect(() => {
-  updateScrollButtons();
-  window.addEventListener("resize", updateScrollButtons);
-  return () => window.removeEventListener("resize", updateScrollButtons);
-}, [eventData?.eventFunctions, updateScrollButtons]);
+  useEffect(() => {
+    updateScrollButtons();
+    window.addEventListener("resize", updateScrollButtons);
+    return () => window.removeEventListener("resize", updateScrollButtons);
+  }, [eventData?.eventFunctions, updateScrollButtons]);
 
-const scroll = (direction) => {
-  if (scrollRef.current) {
-    const scrollAmount = 250;
-    scrollRef.current.scrollBy({
-      left: direction === "left" ? -scrollAmount : scrollAmount,
-      behavior: "smooth",
-    });
-    // update buttons shortly after the smooth scroll settles
-    setTimeout(updateScrollButtons, 350);
-  }
-};
+  const scroll = (direction) => {
+    if (scrollRef.current) {
+      const scrollAmount = 250;
+      scrollRef.current.scrollBy({
+        left: direction === "left" ? -scrollAmount : scrollAmount,
+        behavior: "smooth",
+      });
+      // update buttons shortly after the smooth scroll settles
+      setTimeout(updateScrollButtons, 350);
+    }
+  };
 
 
 
@@ -368,7 +368,7 @@ const scroll = (direction) => {
   })();
   const [checklistData, setChecklistData] = useState([]);
   const [checklistLoading, setChecklistLoading] = useState(false);
-  
+
   const permMenuPlanning = usePermission("Menu Planning");
   const { hasModuleAccess } = useModuleAccess();
   const canAccessAccounting = hasModuleAccess("Account");
@@ -389,7 +389,7 @@ const scroll = (direction) => {
   const fetchVenues = useCallback(async () => {
     try {
       const res = await GETallGodown(userId);
-      const list = res?.data?.data || []; 
+      const list = res?.data?.data || [];
       setVenueOptions([
         { id: "at_venue", name: "At Venue" },
         ...list.map((v) => ({
@@ -435,8 +435,8 @@ const scroll = (direction) => {
 
     const defaultDateTime = eventData?.eventStartDateTime
       ? dayjs(eventData.eventStartDateTime, "DD/MM/YYYY hh:mm A").format(
-          "DD/MM/YYYY hh:mm A",
-        )
+        "DD/MM/YYYY hh:mm A",
+      )
       : dayjs().format("DD/MM/YYYY hh:mm A");
 
     const parentRow = labourData.find((r) => r.id === parentRowId);
@@ -462,8 +462,8 @@ const scroll = (direction) => {
           place: "At Venue",
           transportPrice: "",
           notesEnglish: "",
-  notesGujarati: "",
-  notesHindi: "",
+          notesGujarati: "",
+          notesHindi: "",
         },
       ],
     }));
@@ -514,11 +514,11 @@ const scroll = (direction) => {
       const mapped =
         Array.isArray(apiShifts) && apiShifts.length
           ? apiShifts.map((s) => ({
-              id: s.id,
-              name: s.nameEnglish,
-              time: s.shiftTime,
-              price: s.price ?? "",
-            }))
+            id: s.id,
+            name: s.nameEnglish,
+            time: s.shiftTime,
+            price: s.price ?? "",
+          }))
           : SHIFTS.map((s) => ({ name: s, time: null }));
 
       setShiftOptions(mapped);
@@ -574,256 +574,258 @@ const scroll = (direction) => {
     [eventData, activeTab],
   );
 
- const handleWhatsAppClick = useCallback((row, shift) => {
-  setPendingWhatsAppData({ row, shift });
-  setShowShareModal(true);          // was: setShowLangModal(true)
-}, []);
+  const handleWhatsAppClick = useCallback((row, shift) => {
+    setPendingWhatsAppData({ row, shift });
+    setShowShareModal(true);          // was: setShowLangModal(true)
+  }, []);
 
-// Called when the user clicks "Share" inside the modal
-const handleShareMethodSelected = useCallback(({ method, name, mobile }) => {
-  setPendingWhatsAppData((prev) =>
-    prev ? { ...prev, method, recipientName: name, recipientMobile: mobile } : prev,
-  );
-  setShowShareModal(false);
-  setShowLangModal(true);           // continue to the language picker
-}, []);
- const handleLangSelectedForWhatsApp = useCallback(
-  async (lang) => {
-    setShowLangModal(false);
-    if (!pendingWhatsAppData) return;
-
-    const { row, shift } = pendingWhatsAppData;
-
-    try {
-      const res = await GetEventLabourBySupplier(
-        activeFunction?.id,
-        eventData?.id,
-        row.contactId,
-      );
-
-      const data = res?.data?.data?.eventLabor?.[0];
-      if (!data) return;
-
-      const mobile = data.mobileNo || "";
-      if (!mobile) {
-        Swal.fire({ icon: "warning", title: "No mobile number found!" });
-        return;
-      }
-
-      const venue = eventData?.venue?.nameEnglish || "";
-      const notes = row.notesEnglish || "";
-
-      let shiftsToSend = shift ? [shift] : data.labourShift || [];
-
-      const shiftLines = shiftsToSend.map((s) => {
-        const shiftName = (s.laborshift || s.shift || "").replace(
-          /^\w/,
-          (c) => c.toUpperCase(),
-        );
-        const time = s.labordatetime ? s.labordatetime.split(" ")[1] : "";
-        const qty = s.qty ?? s.quantity ?? "";
-        const dateStr = s.labordatetime
-          ? dayjs(s.labordatetime, "DD/MM/YYYY hh:mm A").format("DD.MM.YYYY")
-          : "";
-        return { line: `${shiftName}: ${time}`, qty, dateStr };
-      });
-
-      const firstShift = shiftLines[0] || {};
-
-      let pdfUrl = "";
-      try {
-        const formData = new FormData();
-        formData.append("eventId", eventData?.id);
-        formData.append("partyId", -1);
-        formData.append("eventFunctionId", -1);
-        formData.append("adminTemplateModuleId", 12);
-        formData.append("type", null);
-        formData.append("userId", userId);
-        formData.append("lang", lang);
-        formData.append("isCategoryImage", 1);
-        formData.append("isCategoryInstruction", 0);
-        formData.append("isCategorySlogan", 1);
-        formData.append("isItemImage", 1);
-        formData.append("isCombo", 1);
-        formData.append("isItemInstruction", 0);
-        formData.append("isItemSlogan", 1);
-        formData.append("isCompanyDetails", 1);
-        formData.append("isExcel", 0);
-        formData.append("isCompanyLogo", 0);
-        formData.append("isPartyDetails", 0);
-        formData.append("isWithQty", 0);
-        formData.append("isFunctionWise", 0);
-        formData.append("isContinuous", 0);
-        formData.append("pageSize", "A4");
-        formData.append("isWithPrice", 0);
-        formData.append("isShowExtraRate", 0);
-        formData.append("agencyId[]", row.contactId);
-
-        const reportRes = await AddExclusiveReport(formData);
-
-        if (reportRes?.data?.success) {
-          pdfUrl = reportRes.data.report_path || "";
-        }
-      } catch (reportErr) {
-        console.error("PDF generation failed:", reportErr);
-      }
-
-      // ── NEW: notify via WhatsAppPdf API ──
-      if (pdfUrl) {
-        try {
-          const { companyMobileNo, companyName } = getCompanyAuthInfo();
-          const wres = await WhatsAppPdf({
-            companyMobileNo,
-            companyName,
-            mobileNo: mobile.replace(/\D/g, ""),
-            moduleName: "Labour Report",
-            partyName: data.contactname || "",
-            url: pdfUrl,
-            userId: Number(userId) || 0,
-          });
-
-          if (wres?.data?.success) {
-            Swal.fire({
-              icon: "success",
-              title: "Report sent successfully!",
-              timer: 1500,
-              showConfirmButton: false,
-            });
-          }
-        } catch (whatsAppErr) {
-          console.error("WhatsAppPdf notify failed:", whatsAppErr);
-          // non-blocking — don't stop the wa.me flow below if this fails
-        }
-      }
-
-      // const message =
-      //   `TO, ${data.contactname}\n` +
-      //   `Date-(${firstShift.dateStr || ""})\n` +
-      //   `Required : ${data.labortypename}\n` +
-      //   `Venue : ${venue}\n` +
-      //   `${firstShift.line || ""}\n` +
-      //   `Qty. - ${firstShift.qty || ""},\n` +
-      //   `Notes: ${notes || "-"}` +
-      //   (pdfUrl ? `\n\nReport PDF:\n${pdfUrl}` : "");
-
-      // const url = `https://api.whatsapp.com/send?phone=${mobile}&text=${encodeURIComponent(message)}`;
-      // window.open(url, "_blank", "noopener,noreferrer");
-    } catch (err) {
-      console.error("WhatsApp error:", err);
-      Swal.fire({ icon: "error", title: "Failed to fetch labour details" });
-    } finally {
-      setPendingWhatsAppData(null);
-    }
-  },
-  [pendingWhatsAppData, activeFunction?.id, eventData, userId],
-);
-
-const handleWebWhatsAppClick = useCallback(
-  async (row, shift) => {
-    try {
-      const res = await GetEventLabourBySupplier(
-        activeFunction?.id,
-        eventData?.id,
-        row.contactId,
-      );
-
-      const data = res?.data?.data?.eventLabor?.[0];
-      if (!data) return;
-
-      const mobile = data.mobileNo || "";
-      if (!mobile) {
-        Swal.fire({ icon: "warning", title: "No mobile number found!" });
-        return;
-      }
-
-      const venue =
-        activeFunction?.function_venue ||
-        activeFunction?.venue?.nameEnglish ||
-        activeFunction?.banquetHallShifts?.[0]?.banquetHallName ||
-        "";
-
-      let shiftsToSend = shift ? [shift] : data.labourShift || [];
-
-      const dateStr = shiftsToSend[0]?.labordatetime
-        ? dayjs(shiftsToSend[0].labordatetime, "DD/MM/YYYY hh:mm A").format("DD.MM.YYYY")
-        : "";
-
-      const timeStr = shiftsToSend[0]?.labordatetime                          
-        ? dayjs(shiftsToSend[0].labordatetime, "DD/MM/YYYY hh:mm A").format("hh:mm A")
-        : "";
-
-      const shiftLines = shiftsToSend
-  .map((s) => {
-    const shiftName = (s.laborshift || s.shift || "").replace(
-      /^\w/,
-      (c) => c.toUpperCase(),
+  // Called when the user clicks "Share" inside the modal
+  const handleShareMethodSelected = useCallback(({ method, name, mobile }) => {
+    setPendingWhatsAppData((prev) =>
+      prev ? { ...prev, method, recipientName: name, recipientMobile: mobile } : prev,
     );
-    const qty = s.qty ?? s.quantity ?? "";
-    const price = s.price ?? "";                                         
-    const shiftTimeStr = s.labordatetime
-      ? dayjs(s.labordatetime, "DD/MM/YYYY hh:mm A").format("hh:mm A")
-      : "";
-    return `${shiftName}${shiftTimeStr ? ` (${shiftTimeStr})` : ""} : ${qty} Qty${price ? ` @ ₹${price}` : ""}`;  // ⬅ price appended
-  })
-  .join(",\n");
+    setShowShareModal(false);
+    setShowLangModal(true);           // continue to the language picker
+  }, []);
+  const handleLangSelectedForWhatsApp = useCallback(
+    async (lang) => {
+      setShowLangModal(false);
+      if (!pendingWhatsAppData) return;
 
-  console.log("shiftLines", shiftLines)
+      const { row, shift } = pendingWhatsAppData;
 
-      // Reuse the same report-generation flow to get a PDF link to attach
-      let pdfUrl = "";
       try {
-        const formData = new FormData();
-        formData.append("eventId", eventData?.id);
-        formData.append("partyId", -1);
-        formData.append("eventFunctionId", -1);
-        formData.append("adminTemplateModuleId", 12);
-        formData.append("type", null);
-        formData.append("userId", userId);
-        formData.append("lang", 0);
-        formData.append("isCategoryImage", 1);
-        formData.append("isCategoryInstruction", 0);
-        formData.append("isCategorySlogan", 1);
-        formData.append("isItemImage", 1);
-        formData.append("isCombo", 1);
-        formData.append("isItemInstruction", 0);
-        formData.append("isItemSlogan", 1);
-        formData.append("isCompanyDetails", 1);
-        formData.append("isExcel", 0);
-        formData.append("isCompanyLogo", 0);
-        formData.append("isPartyDetails", 0);
-        formData.append("isWithQty", 0);
-        formData.append("isFunctionWise", 0);
-        formData.append("isContinuous", 0);
-        formData.append("pageSize", "A4");
-        formData.append("isWithPrice", 0);
-        formData.append("agencyId[]", row.contactId);
+        const res = await GetEventLabourBySupplier(
+          activeFunction?.id,
+          eventData?.id,
+          row.contactId,
+        );
 
-        const reportRes = await AddExclusiveReport(formData);
-        if (reportRes?.data?.success) {
-          pdfUrl = reportRes.data.report_path || "";
+        const data = res?.data?.data?.eventLabor?.[0];
+        if (!data) return;
+
+        const mobile = data.mobileNo || "";
+        if (!mobile) {
+          Swal.fire({ icon: "warning", title: "No mobile number found!" });
+          return;
         }
-      } catch (reportErr) {
-        console.error("PDF generation failed:", reportErr);
-      }
 
-      const message =
-        `TO, ${data.contactname || row.contact || ""}\n` +
-        `Required : ${data.labortypename || row.labourType || ""}\n` +
-        `Date ${dateStr}\n` +
-                                      
-        `Venue : ${venue}\n` +
-        `${shiftLines}` ;
+        const venue = eventData?.venue?.nameEnglish || "";
+        const notes = row.notesEnglish || "";
+
+        let shiftsToSend = shift ? [shift] : data.labourShift || [];
+
+        const shiftLines = shiftsToSend.map((s) => {
+          const shiftName = (s.laborshift || s.shift || "").replace(
+            /^\w/,
+            (c) => c.toUpperCase(),
+          );
+          const time = s.labordatetime ? s.labordatetime.split(" ")[1] : "";
+          const qty = s.qty ?? s.quantity ?? "";
+          const dateStr = s.labordatetime
+            ? dayjs(s.labordatetime, "DD/MM/YYYY hh:mm A").format("DD.MM.YYYY")
+            : "";
+          return { line: `${shiftName}: ${time}`, qty, dateStr };
+        });
+
+        const firstShift = shiftLines[0] || {};
+
+        let pdfUrl = "";
+        try {
+          const formData = new FormData();
+          formData.append("eventId", eventData?.id);
+          formData.append("partyId", -1);
+          formData.append("eventFunctionId", -1);
+          formData.append("adminTemplateModuleId", 12);
+          formData.append("type", null);
+          formData.append("userId", userId);
+          formData.append("lang", lang);
+          formData.append("isCategoryImage", 1);
+          formData.append("isCategoryInstruction", 0);
+          formData.append("isCategorySlogan", 1);
+          formData.append("isItemImage", 1);
+          formData.append("isCombo", 1);
+          formData.append("isItemInstruction", 0);
+          formData.append("isItemSlogan", 1);
+          formData.append("isCompanyDetails", 1);
+          formData.append("isExcel", 0);
+          formData.append("isCompanyLogo", 0);
+          formData.append("isPartyDetails", 0);
+          formData.append("isWithQty", 0);
+          formData.append("isFunctionWise", 0);
+          formData.append("isContinuous", 0);
+          formData.append("pageSize", "A4");
+          formData.append("isWithPrice", 0);
+          formData.append("isShowExtraRate", 0);
+          formData.append("agencyId[]", row.contactId);
+          formData.append("venueId", "");
+          formData.append("banquetHallId", "");
+
+          const reportRes = await AddExclusiveReport(formData);
+
+          if (reportRes?.data?.success) {
+            pdfUrl = reportRes.data.report_path || "";
+          }
+        } catch (reportErr) {
+          console.error("PDF generation failed:", reportErr);
+        }
+
+        // ── NEW: notify via WhatsAppPdf API ──
+        if (pdfUrl) {
+          try {
+            const { companyMobileNo, companyName } = getCompanyAuthInfo();
+            const wres = await WhatsAppPdf({
+              companyMobileNo,
+              companyName,
+              mobileNo: mobile.replace(/\D/g, ""),
+              moduleName: "Labour Report",
+              partyName: data.contactname || "",
+              url: pdfUrl,
+              userId: Number(userId) || 0,
+            });
+
+            if (wres?.data?.success) {
+              Swal.fire({
+                icon: "success",
+                title: "Report sent successfully!",
+                timer: 1500,
+                showConfirmButton: false,
+              });
+            }
+          } catch (whatsAppErr) {
+            console.error("WhatsAppPdf notify failed:", whatsAppErr);
+            // non-blocking — don't stop the wa.me flow below if this fails
+          }
+        }
+
+        // const message =
+        //   `TO, ${data.contactname}\n` +
+        //   `Date-(${firstShift.dateStr || ""})\n` +
+        //   `Required : ${data.labortypename}\n` +
+        //   `Venue : ${venue}\n` +
+        //   `${firstShift.line || ""}\n` +
+        //   `Qty. - ${firstShift.qty || ""},\n` +
+        //   `Notes: ${notes || "-"}` +
+        //   (pdfUrl ? `\n\nReport PDF:\n${pdfUrl}` : "");
+
+        // const url = `https://api.whatsapp.com/send?phone=${mobile}&text=${encodeURIComponent(message)}`;
+        // window.open(url, "_blank", "noopener,noreferrer");
+      } catch (err) {
+        console.error("WhatsApp error:", err);
+        Swal.fire({ icon: "error", title: "Failed to fetch labour details" });
+      } finally {
+        setPendingWhatsAppData(null);
+      }
+    },
+    [pendingWhatsAppData, activeFunction?.id, eventData, userId],
+  );
+
+  const handleWebWhatsAppClick = useCallback(
+    async (row, shift) => {
+      try {
+        const res = await GetEventLabourBySupplier(
+          activeFunction?.id,
+          eventData?.id,
+          row.contactId,
+        );
+
+        const data = res?.data?.data?.eventLabor?.[0];
+        if (!data) return;
+
+        const mobile = data.mobileNo || "";
+        if (!mobile) {
+          Swal.fire({ icon: "warning", title: "No mobile number found!" });
+          return;
+        }
+
+        const venue =
+          activeFunction?.function_venue ||
+          activeFunction?.venue?.nameEnglish ||
+          activeFunction?.banquetHallShifts?.[0]?.banquetHallName ||
+          "";
+
+        let shiftsToSend = shift ? [shift] : data.labourShift || [];
+
+        const dateStr = shiftsToSend[0]?.labordatetime
+          ? dayjs(shiftsToSend[0].labordatetime, "DD/MM/YYYY hh:mm A").format("DD.MM.YYYY")
+          : "";
+
+        const timeStr = shiftsToSend[0]?.labordatetime
+          ? dayjs(shiftsToSend[0].labordatetime, "DD/MM/YYYY hh:mm A").format("hh:mm A")
+          : "";
+
+        const shiftLines = shiftsToSend
+          .map((s) => {
+            const shiftName = (s.laborshift || s.shift || "").replace(
+              /^\w/,
+              (c) => c.toUpperCase(),
+            );
+            const qty = s.qty ?? s.quantity ?? "";
+            const price = s.price ?? "";
+            const shiftTimeStr = s.labordatetime
+              ? dayjs(s.labordatetime, "DD/MM/YYYY hh:mm A").format("hh:mm A")
+              : "";
+            return `${shiftName}${shiftTimeStr ? ` (${shiftTimeStr})` : ""} : ${qty} Qty${price ? ` @ ₹${price}` : ""}`;  // ⬅ price appended
+          })
+          .join(",\n");
+
+        console.log("shiftLines", shiftLines)
+
+        // Reuse the same report-generation flow to get a PDF link to attach
+        let pdfUrl = "";
+        try {
+          const formData = new FormData();
+          formData.append("eventId", eventData?.id);
+          formData.append("partyId", -1);
+          formData.append("eventFunctionId", -1);
+          formData.append("adminTemplateModuleId", 12);
+          formData.append("type", null);
+          formData.append("userId", userId);
+          formData.append("lang", 0);
+          formData.append("isCategoryImage", 1);
+          formData.append("isCategoryInstruction", 0);
+          formData.append("isCategorySlogan", 1);
+          formData.append("isItemImage", 1);
+          formData.append("isCombo", 1);
+          formData.append("isItemInstruction", 0);
+          formData.append("isItemSlogan", 1);
+          formData.append("isCompanyDetails", 1);
+          formData.append("isExcel", 0);
+          formData.append("isCompanyLogo", 0);
+          formData.append("isPartyDetails", 0);
+          formData.append("isWithQty", 0);
+          formData.append("isFunctionWise", 0);
+          formData.append("isContinuous", 0);
+          formData.append("pageSize", "A4");
+          formData.append("isWithPrice", 0);
+          formData.append("agencyId[]", row.contactId);
+
+          const reportRes = await AddExclusiveReport(formData);
+          if (reportRes?.data?.success) {
+            pdfUrl = reportRes.data.report_path || "";
+          }
+        } catch (reportErr) {
+          console.error("PDF generation failed:", reportErr);
+        }
+
+        const message =
+          `TO, ${data.contactname || row.contact || ""}\n` +
+          `Required : ${data.labortypename || row.labourType || ""}\n` +
+          `Date ${dateStr}\n` +
+
+          `Venue : ${venue}\n` +
+          `${shiftLines}`;
         // (pdfUrl ? `\n\n${pdfUrl}` : "");
 
-      const url = `https://api.whatsapp.com/send?phone=${mobile}&text=${encodeURIComponent(message)}`;
-      window.open(url, "_blank", "noopener,noreferrer");
-    } catch (err) {
-      console.error("Web WhatsApp error:", err);
-      Swal.fire({ icon: "error", title: "Failed to fetch labour details" });
-    }
-  },
-  [activeFunction, eventData, userId],
-);
+        const url = `https://api.whatsapp.com/send?phone=${mobile}&text=${encodeURIComponent(message)}`;
+        window.open(url, "_blank", "noopener,noreferrer");
+      } catch (err) {
+        console.error("Web WhatsApp error:", err);
+        Swal.fire({ icon: "error", title: "Failed to fetch labour details" });
+      }
+    },
+    [activeFunction, eventData, userId],
+  );
   const filteredLabourData = useMemo(
     () =>
       labourData.filter((row) => {
@@ -862,12 +864,12 @@ const handleWebWhatsAppClick = useCallback(
 
       const allCategories = res?.data?.data?.["Contact Category Details"] || [];
 
-     const labour = allCategories.filter((cat) => {
-  const typeName = cat?.contactType?.nameEnglish?.trim()?.toLowerCase();
-  return ALLOWED_CONTACT_TYPES.includes(typeName);
-});
+      const labour = allCategories.filter((cat) => {
+        const typeName = cat?.contactType?.nameEnglish?.trim()?.toLowerCase();
+        return ALLOWED_CONTACT_TYPES.includes(typeName);
+      });
 
-setLabourCategories(labour);
+      setLabourCategories(labour);
     } catch (error) {
       console.error("❌ Error fetching contact categories:", error);
     }
@@ -877,7 +879,7 @@ setLabourCategories(labour);
     activeRowIdRef.current = activeRowId;
   }, [activeRowId]);
 
-  useEffect(() => {}, [labourCategories]);
+  useEffect(() => { }, [labourCategories]);
   useEffect(() => {
     const fetchEventData = async () => {
       if (!eventId) return;
@@ -891,7 +893,7 @@ setLabourCategories(labour);
           setEventData(event);
 
           if (event?.eventFunctions?.length > 0) {
-       
+
             setActiveTab(event.eventFunctions[0].id);
             setActiveFunctionName(
               event.eventFunctions[0].function?.nameEnglish,
@@ -992,7 +994,7 @@ setLabourCategories(labour);
         setRowCategoryMap(categoryMap);
         setFilteredContacts(contactMap);
         setShiftRows(newShiftRows);
-           initialLabourSnapshotRef.current = {
+        initialLabourSnapshotRef.current = {
           labourData: JSON.parse(JSON.stringify(formattedRows)),
           shiftRows: JSON.parse(JSON.stringify(newShiftRows)),
         };
@@ -1079,7 +1081,7 @@ setLabourCategories(labour);
         setHasUnsavedChanges(false);
         setChecklistData([]);
       }
-     
+
     } else {
       setActiveTab(newFunctionId);
       setActiveFunctionName(newFunctionName);
@@ -1126,10 +1128,10 @@ setLabourCategories(labour);
         prev.map((r) =>
           r.id === rowId
             ? {
-                ...r,
-                contact: contactName,
-                contactId: selectedContact?.id || null,
-              }
+              ...r,
+              contact: contactName,
+              contactId: selectedContact?.id || null,
+            }
             : r,
         ),
       );
@@ -1284,7 +1286,7 @@ setLabourCategories(labour);
     const groupedLabor = {};
 
     labourData.forEach((row, rowIndex) => {
-   
+
       const selectedCategory = labourCategories.find(
         (c) => c.nameEnglish === row.labourType,
       );
@@ -1298,7 +1300,7 @@ setLabourCategories(labour);
         groupedLabor[key] = {
           contactid: row.contactId ?? null,
           labortypeid: selectedCategory.id,
-          sortOrder: rowIndex, 
+          sortOrder: rowIndex,
           labourShift: [],
         };
       }
@@ -1311,11 +1313,11 @@ setLabourCategories(labour);
           price: 0,
           qty: 0,
           totalprice: 0,
-           notesEnglish: "",   
-  notesGujarati: "",
-  notesHindi: "",
+          notesEnglish: "",
+          notesGujarati: "",
+          notesHindi: "",
           shiftTranPrice: 0,
-          sortOrder: 0, 
+          sortOrder: 0,
         });
         return;
       }
@@ -1334,20 +1336,20 @@ setLabourCategories(labour);
           }
         }
 
-       
-groupedLabor[key].labourShift.push({
-  labordatetime: formattedDateTime || "",
-  laborshift: shift.shift || "",
-  place: shift.place || "At Venue",
-  price: parseFloat(shift.price || 0),
-  qty: parseFloat(shift.quantity || 0),
-  totalprice: parseFloat(shift.total || 0),
-  notesEnglish: shift.notesEnglish || "",   
-  notesGujarati: shift.notesGujarati || "", 
-  notesHindi: shift.notesHindi || "",       
-  shiftTranPrice: parseFloat(shift.transportPrice || 0),
-  sortOrder: shiftIndex,
-});
+
+        groupedLabor[key].labourShift.push({
+          labordatetime: formattedDateTime || "",
+          laborshift: shift.shift || "",
+          place: shift.place || "At Venue",
+          price: parseFloat(shift.price || 0),
+          qty: parseFloat(shift.quantity || 0),
+          totalprice: parseFloat(shift.total || 0),
+          notesEnglish: shift.notesEnglish || "",
+          notesGujarati: shift.notesGujarati || "",
+          notesHindi: shift.notesHindi || "",
+          shiftTranPrice: parseFloat(shift.transportPrice || 0),
+          sortOrder: shiftIndex,
+        });
       });
     });
     const payload = {
@@ -1370,43 +1372,43 @@ groupedLabor[key].labourShift.push({
         setSaveProgress(0);
         setHasUnsavedChanges(false);
         try {
-  const functionName = activeFunction?.function?.nameEnglish || `Function #${activeFunction?.id}`;
-  const totalCategories = labourData.length;
-  const totalVendors = labourData.filter((r) => r.contactId).length;
-  const totalShiftsCount = Object.values(shiftRows).reduce(
-    (sum, shifts) => sum + (shifts?.length || 0),
-    0,
-  );
-  const grandTotalCost = Object.values(groupedLabor).reduce(
-    (sum, entry) =>
-      sum +
-      entry.labourShift.reduce((s, sh) => s + (Number(sh.totalprice) || 0), 0),
-    0,
-  );
+          const functionName = activeFunction?.function?.nameEnglish || `Function #${activeFunction?.id}`;
+          const totalCategories = labourData.length;
+          const totalVendors = labourData.filter((r) => r.contactId).length;
+          const totalShiftsCount = Object.values(shiftRows).reduce(
+            (sum, shifts) => sum + (shifts?.length || 0),
+            0,
+          );
+          const grandTotalCost = Object.values(groupedLabor).reduce(
+            (sum, entry) =>
+              sum +
+              entry.labourShift.reduce((s, sh) => s + (Number(sh.totalprice) || 0), 0),
+            0,
+          );
 
-  const changeSummary = buildLabourLogSummary(
-    initialLabourSnapshotRef.current,
-    labourData,
-    shiftRows,
-  );
+          const changeSummary = buildLabourLogSummary(
+            initialLabourSnapshotRef.current,
+            labourData,
+            shiftRows,
+          );
 
-  const description =
-    `Agency Distribution ${isUpdate ? "Updated" : "Saved"} — ` +
-    `Event No: ${eventData?.eventNo || eventId} | Customer: ${eventData?.party?.nameEnglish || "N/A"} | ` +
-    `Venue: ${eventData?.venue?.nameEnglish || "N/A"} | Function: ${functionName} | ` +
-    `Categories: ${totalCategories} | Vendors: ${totalVendors} | Shifts: ${totalShiftsCount} | ` +
-    `Estimated Cost: ₹${grandTotalCost.toLocaleString()} | Updated By: ${userEmail || "Unknown User"} | ${changeSummary}`;
+          const description =
+            `Agency Distribution ${isUpdate ? "Updated" : "Saved"} — ` +
+            `Event No: ${eventData?.eventNo || eventId} | Customer: ${eventData?.party?.nameEnglish || "N/A"} | ` +
+            `Venue: ${eventData?.venue?.nameEnglish || "N/A"} | Function: ${functionName} | ` +
+            `Categories: ${totalCategories} | Vendors: ${totalVendors} | Shifts: ${totalShiftsCount} | ` +
+            `Estimated Cost: ₹${grandTotalCost.toLocaleString()} | Updated By: ${userEmail || "Unknown User"} | ${changeSummary}`;
 
-  await AddLogs({
-    id: 0,
-    eventId: Number(eventData?.id || eventId) || 0,
-    description,
-    eventType: isUpdate ? "Labour Agency Update" : "Labour Agency Save",
-    user: userEmail,
-  });
-} catch (logErr) {
-  console.error("Log failed (non-blocking):", logErr);
-}
+          await AddLogs({
+            id: 0,
+            eventId: Number(eventData?.id || eventId) || 0,
+            description,
+            eventType: isUpdate ? "Labour Agency Update" : "Labour Agency Save",
+            user: userEmail,
+          });
+        } catch (logErr) {
+          console.error("Log failed (non-blocking):", logErr);
+        }
 
         Swal.fire({
           icon: "success",
@@ -1467,9 +1469,9 @@ groupedLabor[key].labourShift.push({
                 total: shift.totalprice || "",
                 place: shift.place || "At Venue",
                 transportPrice: shift.shiftTranPrice ?? "",
-                 notesEnglish: shift.notesEnglish || "",   
-  notesGujarati: shift.notesGujarati || "",
-  notesHindi: shift.notesHindi || "",
+                notesEnglish: shift.notesEnglish || "",
+                notesGujarati: shift.notesGujarati || "",
+                notesHindi: shift.notesHindi || "",
               }));
             }
           });
@@ -1533,32 +1535,32 @@ groupedLabor[key].labourShift.push({
       }, intervalMs);
     });
   };
-const handleSaveNotes = useCallback(
-  (notesData) => {
-    if (currentShiftNote) {
-      setHasUnsavedChanges(true);
+  const handleSaveNotes = useCallback(
+    (notesData) => {
+      if (currentShiftNote) {
+        setHasUnsavedChanges(true);
 
-      // Save notes into the specific shift row, not the parent labour row
-      setShiftRows((prev) => ({
-        ...prev,
-        [currentShiftNote.parentRowId]: (prev[currentShiftNote.parentRowId] || []).map((shift) =>
-          shift.id === currentShiftNote.shiftId
-            ? {
+        // Save notes into the specific shift row, not the parent labour row
+        setShiftRows((prev) => ({
+          ...prev,
+          [currentShiftNote.parentRowId]: (prev[currentShiftNote.parentRowId] || []).map((shift) =>
+            shift.id === currentShiftNote.shiftId
+              ? {
                 ...shift,
                 notesEnglish: notesData.notesEnglish || "",
                 notesGujarati: notesData.notesGujarati || "",
                 notesHindi: notesData.notesHindi || "",
               }
-            : shift
-        ),
-      }));
-    }
-    setIsNotesOpen(false);
-    setCurrentNoteRowId(null);
-    setCurrentShiftNote(null);
-  },
-  [currentShiftNote],
-);
+              : shift
+          ),
+        }));
+      }
+      setIsNotesOpen(false);
+      setCurrentNoteRowId(null);
+      setCurrentShiftNote(null);
+    },
+    [currentShiftNote],
+  );
 
   const openSelectMenureport = useCallback(() => {
     setMenuReportEventId(eventId);
@@ -1574,10 +1576,10 @@ const handleSaveNotes = useCallback(
   }
   const handleAddLabourType = async (newCategory) => {
     const category = {
-  id: newCategory.id,
-  nameEnglish: newCategory.nameEnglish,
-  contactType: newCategory.contactType || { nameEnglish: LABOUR_TYPE },
-};
+      id: newCategory.id,
+      nameEnglish: newCategory.nameEnglish,
+      contactType: newCategory.contactType || { nameEnglish: LABOUR_TYPE },
+    };
 
     setLabourCategories((prev) => [...prev, category]);
 
@@ -1624,27 +1626,27 @@ const handleSaveNotes = useCallback(
   };
 
   const handleAssignKyc = async (selectedItems, partyId) => {
-  const payload = {
-    eventId: eventData?.id || 0,
-    eventFunctionId: activeFunction?.id || 0,
-    partyId: partyId || 0,
-    laborHelperIds: selectedItems.map((item) => item.id),
+    const payload = {
+      eventId: eventData?.id || 0,
+      eventFunctionId: activeFunction?.id || 0,
+      partyId: partyId || 0,
+      laborHelperIds: selectedItems.map((item) => item.id),
+    };
+
+    const res = await saveEventLaborHelpers(payload);
+
+    if (res?.data?.success === false) {
+      throw new Error(res?.data?.msg || "Failed to assign labour helpers");
+    }
+
+    Swal.fire({
+      icon: "success",
+      title: "Success",
+      text: res?.data?.msg || "Labour helpers assigned successfully.",
+      timer: 1500,
+      showConfirmButton: false,
+    });
   };
-
-  const res = await saveEventLaborHelpers(payload);
-
-  if (res?.data?.success === false) {
-    throw new Error(res?.data?.msg || "Failed to assign labour helpers");
-  }
-
-  Swal.fire({
-    icon: "success",
-    title: "Success",
-    text: res?.data?.msg || "Labour helpers assigned successfully.",
-    timer: 1500,
-    showConfirmButton: false,
-  });
-};
 
   return (
     <Fragment>
@@ -1690,369 +1692,368 @@ const handleSaveNotes = useCallback(
       )}
 
       <Container>
-         <div className="w-full max-w-full overflow-x-auto">
-        {/* Breadcrumbs */}
-        <div className="gap-2 mb-3">
-  <div className="flex justify-between items-center mb-4">
-    <div className="flex flex-wrap items-center gap-x-6 gap-y-3 min-w-0">
-      <h2 className="text-xl text-black font-semibold shrink-0">
-        <FormattedMessage id="AGENCY_DISTRIBUTION.TITLE" defaultMessage="5. Agency Distribution" />
-      </h2>
+        <div className="w-full max-w-full overflow-x-auto">
+          {/* Breadcrumbs */}
+          <div className="gap-2 mb-3">
+            <div className="flex justify-between items-center mb-4">
+              <div className="flex flex-wrap items-center gap-x-6 gap-y-3 min-w-0">
+                <h2 className="text-xl text-black font-semibold shrink-0">
+                  <FormattedMessage id="AGENCY_DISTRIBUTION.TITLE" defaultMessage="5. Agency Distribution" />
+                </h2>
 
-      {/* DESKTOP & TABLET */}
-      <div className="hidden md:flex flex-wrap gap-2 min-w-0">
-  {permMenuPlanning.view && (
-    <button
-      onClick={() => navigate(`/menu-preparation/${eventId}`)}
-      className="flex items-center gap-2 px-3.5 py-2 rounded-lg border border-gray-300 bg-white text-gray-700 text-sm font-semibold hover:border-gray-400 transition-colors"
-    >
-      <i className="ki-filled ki-menu text-primary text-md"></i>
-      <FormattedMessage
-        id="MENU_PLANNING.BUTTON"
-        defaultMessage="2. Menu Planning"
-      />
-    </button>
-  )}
+                {/* DESKTOP & TABLET */}
+                <div className="hidden md:flex flex-wrap gap-2 min-w-0">
+                  {permMenuPlanning.view && (
+                    <button
+                      onClick={() => navigate(`/menu-preparation/${eventId}`)}
+                      className="flex items-center gap-2 px-3.5 py-2 rounded-lg border border-gray-300 bg-white text-gray-700 text-sm font-semibold hover:border-gray-400 transition-colors"
+                    >
+                      <i className="ki-filled ki-menu text-primary text-md"></i>
+                      <FormattedMessage
+                        id="MENU_PLANNING.BUTTON"
+                        defaultMessage="2. Menu Planning"
+                      />
+                    </button>
+                  )}
 
-  {permMenuExecution.view && (
-    <button
-      onClick={() => navigate(`/menu-allocation/${eventId}`)}
-      className="flex items-center gap-2 px-3.5 py-2 rounded-lg border border-gray-300 bg-white text-gray-700 text-sm font-semibold hover:border-gray-400 transition-colors"
-    >
-      <i className="ki-filled ki-menu text-primary text-md"></i>
-      <FormattedMessage
-        id="MENU_EXECUTION.BUTTON"
-        defaultMessage="3. Menu Execution"
-      />
-    </button>
-  )}
+                  {permMenuExecution.view && (
+                    <button
+                      onClick={() => navigate(`/menu-allocation/${eventId}`)}
+                      className="flex items-center gap-2 px-3.5 py-2 rounded-lg border border-gray-300 bg-white text-gray-700 text-sm font-semibold hover:border-gray-400 transition-colors"
+                    >
+                      <i className="ki-filled ki-menu text-primary text-md"></i>
+                      <FormattedMessage
+                        id="MENU_EXECUTION.BUTTON"
+                        defaultMessage="3. Menu Execution"
+                      />
+                    </button>
+                  )}
 
-  {permRawMaterial.view && (
-    <button
-      className="flex items-center gap-2 px-3.5 py-2 rounded-lg border border-gray-300 bg-white text-gray-700 text-sm font-semibold hover:border-gray-400 transition-colors"
-      onClick={() =>
-        navigate(`/raw-material-allocation/${eventId}`)
-      }
-    >
-      <i className="ki-filled ki-gift text-primary text-md"></i>
-      <FormattedMessage
-        id="RAW_MATERIAL_DISTRIBUTION.BUTTON"
-        defaultMessage="4. Raw Material Distribution"
-      />
-    </button>
-  )}
+                  {permRawMaterial.view && (
+                    <button
+                      className="flex items-center gap-2 px-3.5 py-2 rounded-lg border border-gray-300 bg-white text-gray-700 text-sm font-semibold hover:border-gray-400 transition-colors"
+                      onClick={() =>
+                        navigate(`/raw-material-allocation/${eventId}`)
+                      }
+                    >
+                      <i className="ki-filled ki-gift text-primary text-md"></i>
+                      <FormattedMessage
+                        id="RAW_MATERIAL_DISTRIBUTION.BUTTON"
+                        defaultMessage="4. Raw Material Distribution"
+                      />
+                    </button>
+                  )}
 
-  {permPerDishCosting.view && (
-    <button
-      className="flex items-center gap-2 px-3.5 py-2 rounded-lg border border-gray-300 bg-white text-gray-700 text-sm font-semibold hover:border-gray-400 transition-colors"
-      onClick={() => navigate(`/dish-costing/${eventId}`)}
-    >
-      <i className="ki-filled ki-grid text-primary text-md"></i>
-      6. Per Dish-costing
-    </button>
-  )}
-  <button
-    onClick={() => navigate("/")}
-    className="flex items-center gap-2 px-3.5 py-2 rounded-lg border border-gray-300 bg-white text-gray-700 text-sm font-semibold hover:border-gray-400 transition-colors"
-  >
-    <Calendar size={16} className="text-primary" /> Back to Calendar
-  </button>
-</div>
-
-              {/* MOBILE ONLY - Dropdown */}
-              <div className="relative md:hidden">
-  <button
-    onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-    className="flex items-center gap-2 px-3.5 py-2 rounded-lg border border-gray-300 bg-white text-gray-700 text-sm font-semibold hover:border-gray-400 transition-colors"
-  >
-    <i className="ki-filled ki-menu text-primary text-sm"></i>
-    <span>Menu</span>
-    <i
-      className={`ki-filled ${isDropdownOpen ? "ki-up" : "ki-down"} text-gray-500 text-sm`}
-    ></i>
-  </button>
-
-  {isDropdownOpen && (
-    <div className="absolute right-0 mt-2 w-64 bg-white border border-gray-300 rounded-lg shadow-lg z-50 overflow-hidden">
-      {permMenuPlanning.view && (
-        <button
-          onClick={() => {
-            navigate(`/menu-preparation/${eventId}`);
-            setIsDropdownOpen(false);
-          }}
-          className="w-full text-left px-4 py-3 hover:bg-gray-50 flex items-center gap-2 border-b border-gray-200 text-gray-700"
-        >
-          <i className="ki-filled ki-menu text-primary"></i>
-          <FormattedMessage
-            id="MENU_PLANNING.BUTTON"
-            defaultMessage="2. Menu Planning"
-          />
-        </button>
-      )}
-
-      {permMenuExecution.view && (
-        <button
-          onClick={() => {
-            navigate(`/menu-allocation/${eventId}`);
-            setIsDropdownOpen(false);
-          }}
-          className="w-full text-left px-4 py-3 hover:bg-gray-50 flex items-center gap-2 border-b border-gray-200 text-gray-700"
-        >
-          <i className="ki-filled ki-menu text-primary"></i>
-          <FormattedMessage
-            id="MENU_EXECUTION.BUTTON"
-            defaultMessage="3. Menu Execution"
-          />
-        </button>
-      )}
-
-      {permRawMaterial.view && (
-        <button
-          onClick={() => {
-            navigate(`/raw-material-allocation/${eventId}`);
-            setIsDropdownOpen(false);
-          }}
-          className="w-full text-left px-4 py-3 hover:bg-gray-50 flex items-center gap-2 border-b border-gray-200 text-gray-700"
-        >
-          <i className="ki-filled ki-gift text-primary"></i>
-          <FormattedMessage
-            id="RAW_MATERIAL_DISTRIBUTION.BUTTON"
-            defaultMessage="4. Raw Material Distribution"
-          />
-        </button>
-      )}
-
-      {permPerDishCosting.view && (
-        <button
-          onClick={() => {
-            navigate(`/dish-costing/${eventId}`);
-            setIsDropdownOpen(false);
-          }}
-          className="w-full text-left px-4 py-3 hover:bg-gray-50 flex items-center gap-2 text-gray-700"
-        >
-          <i className="ki-filled ki-grid text-primary"></i>
-          6. Per Dish-costing
-        </button>
-      )}
-    </div>
-  )}
-</div>
-            </div>
-          </div>
-        </div>
-        {/* Event Info Card */}
-<div className="card w-full max-w-full rtl:[background-position:right_center] [background-position:right_center] bg-no-repeat bg-[length:500px] user-access-bg mb-5 overflow-hidden">
-  <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 p-4">          
-      {" "}
-            {/* ROW 1 */}
-           <div className="flex items-start gap-3 min-w-0">
-              <i className="ki-filled ki-calendar-tick text-success text-lg"></i>
-              <div className="flex flex-col">
-                <span className="text-sm">
-                  <FormattedMessage
-                    id="EVENT_MENU_ALLOCATION.EVENT_ID"
-                    defaultMessage="Event ID:"
-                  />
-                </span>
-                <span
-                  className="text-sm font-medium text-gray-900 underline cursor-pointer"
-                  onClick={() => setIsAllCustomerToogleOpen(true)}
-                >
-                  {eventData?.eventNo || "-"}
-                </span>
-              </div>
-            </div>
-           <div className="flex items-start gap-3 min-w-0">
-              <i className="ki-filled ki-user text-success text-lg"></i>
-              <div className="flex flex-col">
-                <span className="text-sm">
-                  <FormattedMessage
-                    id="EVENT_MENU_ALLOCATION.PARTY_NAME"
-                    defaultMessage="Party Name:"
-                  />
-                </span>
-                <span className="text-sm font-medium text-gray-900">
-                  {eventData?.party?.nameEnglish || "-"}
-                </span>
-              </div>
-            </div>
-           <div className="flex items-start gap-3 min-w-0">
-              <i className="ki-filled ki-geolocation-home text-success text-lg"></i>
-              <div className="flex flex-col">
-                <span className="text-sm">
-                  <FormattedMessage
-                    id="EVENT_MENU_ALLOCATION.EVENT_NAME"
-                    defaultMessage="Event Name:"
-                  />
-                </span>
-                <span className="text-sm font-medium text-gray-900">
-                  {eventData?.eventType?.nameEnglish || "-"}
-                </span>
-              </div>
-            </div>
-           <div className="flex items-start gap-3 min-w-0">
-              <i className="ki-filled ki-calendar-tick text-success text-lg"></i>
-              <div className="flex flex-col">
-                <span className="text-sm">
-                  <FormattedMessage
-                    id="EVENT_MENU_ALLOCATION.EVENT_DATE_TIME"
-                    defaultMessage="Event Date & Time:"
-                  />
-                </span>
-                <span className="text-sm font-medium text-gray-900">
-                  {eventData?.eventStartDateTime || ""}
-                </span>
-              </div>
-            </div>
-            {/* FORCE NEW ROW */}
-           
-            {/* ROW 2 LEFT — Event Venue */}
-           <div className="flex items-start gap-3 min-w-0">
-              <i className="ki-filled ki-calendar-tick text-success text-lg"></i>
-              <div className="flex flex-col">
-                <span className="text-sm">
-                  <FormattedMessage
-                    id="EVENT_MENU_ALLOCATION.EVENT_VENUE"
-                    defaultMessage="Event Venue/Banquet:"
-                  />
-                </span>
-                <span className="text-sm font-medium text-gray-900">
-                  {eventData?.venue?.nameEnglish || eventData?.banquetHallName || "-"}
-                </span>
-              </div>
-            </div>
-            {/* ROW 2 RIGHT — Buttons */}
-<div className="col-span-full flex justify-end gap-2 pt-3 border-t border-gray-200">              {" "}
-              {/* Report Button */}
-              <button
-                onClick={handleSave}
-                disabled={!hasUnsavedChanges || isSaving}
-                className={`text-sm px-3 py-2 rounded-md transition
-          ${
-            hasUnsavedChanges && !isSaving
-              ? "bg-[#005BA8] text-white"
-              : "bg-gray-300 text-gray-500 cursor-not-allowed"
-          }`}
-              >
-                <FormattedMessage id="COMMON.SAVE" defaultMessage="Save" />
-              </button>
-            </div>
-          </div>
-        </div>
-        
-   {/* Function Tabs */}
-<div className="relative mb-4 w-full max-w-full overflow-hidden">
-  {canScrollLeft && (
-    <button
-      onClick={() => scroll("left")}
-      className="absolute left-1 top-1/2 -translate-y-1/2 z-90 bg-primary shadow-md rounded-full p-1 hover:bg-primary/90"
-    >
-      <ChevronLeft size={18} className="text-white" />
-    </button>
-  )}
-
-  {/* left fade */}
-  {canScrollLeft && (
-    <div className="pointer-events-none absolute left-0 top-0 bottom-0 w-10 z-10 " />
-  )}
-
-  <div
-    ref={scrollRef}
-    onScroll={updateScrollButtons}
-className="flex gap-3 border rounded overflow-x-auto py-2 px-10 text-gray-500 bg-gray-200 scroll-smooth snap-x snap-mandatory w-full"  >
-    {eventData?.eventFunctions?.map((fn) => (
-      <div
-  key={fn.id}
-  onClick={() =>
-    handleFunctionChange(fn.id, fn.function?.nameEnglish, fn.pax || 0)
-  }
-  className="cursor-pointer flex-shrink-0 snap-start"
->
-        <FunctionCard functionData={fn} isSelected={activeTab === fn.id} />
-      </div>
-    ))}
-  </div>
-
-  {/* right fade */}
-  {canScrollRight && (
-    <div className="pointer-events-none absolute right-0 top-0 bottom-0 w-10 z-10 bg-gradient-to-l from-gray-200 to-transparent" />
-  )}
-
-  {canScrollRight && (
-    <button
-      onClick={() => scroll("right")}
-      className="absolute right-1 top-1/2 -translate-y-1/2 z-20 bg-primary shadow-md rounded-full p-1 hover:bg-primary/90"
-    >
-      <ChevronRight size={18} className="text-white" />
-    </button>
-  )}
-</div>
-        {/* Action Bar */}
-        <div className="card mb-5">
-          <div className="card-body p-4">
-            <div className="flex flex-col lg:flex-row lg:items-center gap-4">
-              {/* Categories */}
-              <div className="flex flex-wrap gap-2">
-                {CATEGORIES.map((category) => (
+                  {permPerDishCosting.view && (
+                    <button
+                      className="flex items-center gap-2 px-3.5 py-2 rounded-lg border border-gray-300 bg-white text-gray-700 text-sm font-semibold hover:border-gray-400 transition-colors"
+                      onClick={() => navigate(`/dish-costing/${eventId}`)}
+                    >
+                      <i className="ki-filled ki-grid text-primary text-md"></i>
+                      6. Per Dish-costing
+                    </button>
+                  )}
                   <button
-                    key={category}
-                    onClick={() => setActiveCategory(category)}
-                    className={`btn btn-md ${activeCategory === category ? "btn-primary" : "btn-light"}`}
+                    onClick={() => navigate("/")}
+                    className="flex items-center gap-2 px-3.5 py-2 rounded-lg border border-gray-300 bg-white text-gray-700 text-sm font-semibold hover:border-gray-400 transition-colors"
                   >
-                    {category}
+                    <Calendar size={16} className="text-primary" /> Back to Calendar
                   </button>
-                ))}
-              </div>
-
-              <div className="flex flex-col sm:flex-row sm:items-center gap-4 lg:flex-1 sm:justify-between">
-                {/* Person Count */}
-                <div className="flex items-center gap-3 whitespace-nowrap">
-                  <i className="ki-filled ki-users text-primary"></i>
-                  <span className="text-2sm font-medium text-gray-700">
-                    <FormattedMessage
-                      id="COMMON.PERSON"
-                      defaultMessage="Person"
-                    />
-                  </span>
-                  <span className="text-sm font-semibold bg-gray-300 rounded-md px-3 py-1">
-                    {selectedFunctionPax || "-"}
-                  </span>
                 </div>
 
-                {/* Search + Buttons */}
-                <div className="flex flex-col sm:flex-row items-stretch gap-3 min-w-0">
-  <input
-    type="text"
-    placeholder="Search labour type..."
-    className="input h-10 w-full sm:w-[220px]"
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                  />
-                  <div className="flex gap-2">
+                {/* MOBILE ONLY - Dropdown */}
+                <div className="relative md:hidden">
+                  <button
+                    onClick={() => setIsDropdownOpen(!isDropdownOpen)}
+                    className="flex items-center gap-2 px-3.5 py-2 rounded-lg border border-gray-300 bg-white text-gray-700 text-sm font-semibold hover:border-gray-400 transition-colors"
+                  >
+                    <i className="ki-filled ki-menu text-primary text-sm"></i>
+                    <span>Menu</span>
+                    <i
+                      className={`ki-filled ${isDropdownOpen ? "ki-up" : "ki-down"} text-gray-500 text-sm`}
+                    ></i>
+                  </button>
+
+                  {isDropdownOpen && (
+                    <div className="absolute right-0 mt-2 w-64 bg-white border border-gray-300 rounded-lg shadow-lg z-50 overflow-hidden">
+                      {permMenuPlanning.view && (
+                        <button
+                          onClick={() => {
+                            navigate(`/menu-preparation/${eventId}`);
+                            setIsDropdownOpen(false);
+                          }}
+                          className="w-full text-left px-4 py-3 hover:bg-gray-50 flex items-center gap-2 border-b border-gray-200 text-gray-700"
+                        >
+                          <i className="ki-filled ki-menu text-primary"></i>
+                          <FormattedMessage
+                            id="MENU_PLANNING.BUTTON"
+                            defaultMessage="2. Menu Planning"
+                          />
+                        </button>
+                      )}
+
+                      {permMenuExecution.view && (
+                        <button
+                          onClick={() => {
+                            navigate(`/menu-allocation/${eventId}`);
+                            setIsDropdownOpen(false);
+                          }}
+                          className="w-full text-left px-4 py-3 hover:bg-gray-50 flex items-center gap-2 border-b border-gray-200 text-gray-700"
+                        >
+                          <i className="ki-filled ki-menu text-primary"></i>
+                          <FormattedMessage
+                            id="MENU_EXECUTION.BUTTON"
+                            defaultMessage="3. Menu Execution"
+                          />
+                        </button>
+                      )}
+
+                      {permRawMaterial.view && (
+                        <button
+                          onClick={() => {
+                            navigate(`/raw-material-allocation/${eventId}`);
+                            setIsDropdownOpen(false);
+                          }}
+                          className="w-full text-left px-4 py-3 hover:bg-gray-50 flex items-center gap-2 border-b border-gray-200 text-gray-700"
+                        >
+                          <i className="ki-filled ki-gift text-primary"></i>
+                          <FormattedMessage
+                            id="RAW_MATERIAL_DISTRIBUTION.BUTTON"
+                            defaultMessage="4. Raw Material Distribution"
+                          />
+                        </button>
+                      )}
+
+                      {permPerDishCosting.view && (
+                        <button
+                          onClick={() => {
+                            navigate(`/dish-costing/${eventId}`);
+                            setIsDropdownOpen(false);
+                          }}
+                          className="w-full text-left px-4 py-3 hover:bg-gray-50 flex items-center gap-2 text-gray-700"
+                        >
+                          <i className="ki-filled ki-grid text-primary"></i>
+                          6. Per Dish-costing
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+          {/* Event Info Card */}
+          <div className="card w-full max-w-full rtl:[background-position:right_center] [background-position:right_center] bg-no-repeat bg-[length:500px] user-access-bg mb-5 overflow-hidden">
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 p-4">
+              {" "}
+              {/* ROW 1 */}
+              <div className="flex items-start gap-3 min-w-0">
+                <i className="ki-filled ki-calendar-tick text-success text-lg"></i>
+                <div className="flex flex-col">
+                  <span className="text-sm">
+                    <FormattedMessage
+                      id="EVENT_MENU_ALLOCATION.EVENT_ID"
+                      defaultMessage="Event ID:"
+                    />
+                  </span>
+                  <span
+                    className="text-sm font-medium text-gray-900 underline cursor-pointer"
+                    onClick={() => setIsAllCustomerToogleOpen(true)}
+                  >
+                    {eventData?.eventNo || "-"}
+                  </span>
+                </div>
+              </div>
+              <div className="flex items-start gap-3 min-w-0">
+                <i className="ki-filled ki-user text-success text-lg"></i>
+                <div className="flex flex-col">
+                  <span className="text-sm">
+                    <FormattedMessage
+                      id="EVENT_MENU_ALLOCATION.PARTY_NAME"
+                      defaultMessage="Party Name:"
+                    />
+                  </span>
+                  <span className="text-sm font-medium text-gray-900">
+                    {eventData?.party?.nameEnglish || "-"}
+                  </span>
+                </div>
+              </div>
+              <div className="flex items-start gap-3 min-w-0">
+                <i className="ki-filled ki-geolocation-home text-success text-lg"></i>
+                <div className="flex flex-col">
+                  <span className="text-sm">
+                    <FormattedMessage
+                      id="EVENT_MENU_ALLOCATION.EVENT_NAME"
+                      defaultMessage="Event Name:"
+                    />
+                  </span>
+                  <span className="text-sm font-medium text-gray-900">
+                    {eventData?.eventType?.nameEnglish || "-"}
+                  </span>
+                </div>
+              </div>
+              <div className="flex items-start gap-3 min-w-0">
+                <i className="ki-filled ki-calendar-tick text-success text-lg"></i>
+                <div className="flex flex-col">
+                  <span className="text-sm">
+                    <FormattedMessage
+                      id="EVENT_MENU_ALLOCATION.EVENT_DATE_TIME"
+                      defaultMessage="Event Date & Time:"
+                    />
+                  </span>
+                  <span className="text-sm font-medium text-gray-900">
+                    {eventData?.eventStartDateTime || ""}
+                  </span>
+                </div>
+              </div>
+              {/* FORCE NEW ROW */}
+
+              {/* ROW 2 LEFT — Event Venue */}
+              <div className="flex items-start gap-3 min-w-0">
+                <i className="ki-filled ki-calendar-tick text-success text-lg"></i>
+                <div className="flex flex-col">
+                  <span className="text-sm">
+                    <FormattedMessage
+                      id="EVENT_MENU_ALLOCATION.EVENT_VENUE"
+                      defaultMessage="Event Venue/Banquet:"
+                    />
+                  </span>
+                  <span className="text-sm font-medium text-gray-900">
+                    {eventData?.venue?.nameEnglish || eventData?.banquetHallName || "-"}
+                  </span>
+                </div>
+              </div>
+              {/* ROW 2 RIGHT — Buttons */}
+              <div className="col-span-full flex justify-end gap-2 pt-3 border-t border-gray-200">              {" "}
+                {/* Report Button */}
+                <button
+                  onClick={handleSave}
+                  disabled={!hasUnsavedChanges || isSaving}
+                  className={`text-sm px-3 py-2 rounded-md transition
+          ${hasUnsavedChanges && !isSaving
+                      ? "bg-[#005BA8] text-white"
+                      : "bg-gray-300 text-gray-500 cursor-not-allowed"
+                    }`}
+                >
+                  <FormattedMessage id="COMMON.SAVE" defaultMessage="Save" />
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Function Tabs */}
+          <div className="relative mb-4 w-full max-w-full overflow-hidden">
+            {canScrollLeft && (
+              <button
+                onClick={() => scroll("left")}
+                className="absolute left-1 top-1/2 -translate-y-1/2 z-90 bg-primary shadow-md rounded-full p-1 hover:bg-primary/90"
+              >
+                <ChevronLeft size={18} className="text-white" />
+              </button>
+            )}
+
+            {/* left fade */}
+            {canScrollLeft && (
+              <div className="pointer-events-none absolute left-0 top-0 bottom-0 w-10 z-10 " />
+            )}
+
+            <div
+              ref={scrollRef}
+              onScroll={updateScrollButtons}
+              className="flex gap-3 border rounded overflow-x-auto py-2 px-10 text-gray-500 bg-gray-200 scroll-smooth snap-x snap-mandatory w-full"  >
+              {eventData?.eventFunctions?.map((fn) => (
+                <div
+                  key={fn.id}
+                  onClick={() =>
+                    handleFunctionChange(fn.id, fn.function?.nameEnglish, fn.pax || 0)
+                  }
+                  className="cursor-pointer flex-shrink-0 snap-start"
+                >
+                  <FunctionCard functionData={fn} isSelected={activeTab === fn.id} />
+                </div>
+              ))}
+            </div>
+
+            {/* right fade */}
+            {canScrollRight && (
+              <div className="pointer-events-none absolute right-0 top-0 bottom-0 w-10 z-10 bg-gradient-to-l from-gray-200 to-transparent" />
+            )}
+
+            {canScrollRight && (
+              <button
+                onClick={() => scroll("right")}
+                className="absolute right-1 top-1/2 -translate-y-1/2 z-20 bg-primary shadow-md rounded-full p-1 hover:bg-primary/90"
+              >
+                <ChevronRight size={18} className="text-white" />
+              </button>
+            )}
+          </div>
+          {/* Action Bar */}
+          <div className="card mb-5">
+            <div className="card-body p-4">
+              <div className="flex flex-col lg:flex-row lg:items-center gap-4">
+                {/* Categories */}
+                <div className="flex flex-wrap gap-2">
+                  {CATEGORIES.map((category) => (
                     <button
-                      onClick={openSelectMenureport}
-                      className="btn btn-success btn-sm h-10 flex-1 sm:flex-initial"
+                      key={category}
+                      onClick={() => setActiveCategory(category)}
+                      className={`btn btn-md ${activeCategory === category ? "btn-primary" : "btn-light"}`}
                     >
-                      <i className="ki-filled ki-document"></i>
-                      <FormattedMessage
-                        id="EVENT_MENU_ALLOCATION.REPORT"
-                        defaultMessage="Report"
-                      />
+                      {category}
                     </button>
-                    <button
-                      onClick={() => {
-                        fetchChecklist();
-                        setIsChecklistOpen(true);
-                      }}
-                      className="btn btn-primary btn-sm h-10 flex-1 sm:flex-initial"
-                    >
-                      <i className="ki-filled ki-document"></i>
+                  ))}
+                </div>
+
+                <div className="flex flex-col sm:flex-row sm:items-center gap-4 lg:flex-1 sm:justify-between">
+                  {/* Person Count */}
+                  <div className="flex items-center gap-3 whitespace-nowrap">
+                    <i className="ki-filled ki-users text-primary"></i>
+                    <span className="text-2sm font-medium text-gray-700">
                       <FormattedMessage
-                        id="EVENT_MENU_ALLOCATION.REPORT"
-                        defaultMessage="Checklist"
+                        id="COMMON.PERSON"
+                        defaultMessage="Person"
                       />
-                    </button>
-                    {/* {canAccessAccounting && (
+                    </span>
+                    <span className="text-sm font-semibold bg-gray-300 rounded-md px-3 py-1">
+                      {selectedFunctionPax || "-"}
+                    </span>
+                  </div>
+
+                  {/* Search + Buttons */}
+                  <div className="flex flex-col sm:flex-row items-stretch gap-3 min-w-0">
+                    <input
+                      type="text"
+                      placeholder="Search labour type..."
+                      className="input h-10 w-full sm:w-[220px]"
+                      value={searchTerm}
+                      onChange={(e) => setSearchTerm(e.target.value)}
+                    />
+                    <div className="flex gap-2">
+                      <button
+                        onClick={openSelectMenureport}
+                        className="btn btn-success btn-sm h-10 flex-1 sm:flex-initial"
+                      >
+                        <i className="ki-filled ki-document"></i>
+                        <FormattedMessage
+                          id="EVENT_MENU_ALLOCATION.REPORT"
+                          defaultMessage="Report"
+                        />
+                      </button>
+                      <button
+                        onClick={() => {
+                          fetchChecklist();
+                          setIsChecklistOpen(true);
+                        }}
+                        className="btn btn-primary btn-sm h-10 flex-1 sm:flex-initial"
+                      >
+                        <i className="ki-filled ki-document"></i>
+                        <FormattedMessage
+                          id="EVENT_MENU_ALLOCATION.REPORT"
+                          defaultMessage="Checklist"
+                        />
+                      </button>
+                      {/* {canAccessAccounting && (
                       <button
                         onClick={() => setAllLabour(true)}
                         className="btn btn-primary btn-sm h-10 flex-1 sm:flex-initial"
@@ -2069,216 +2070,216 @@ className="flex gap-3 border rounded overflow-x-auto py-2 px-10 text-gray-500 bg
                         />
                       </button>
                     )} */}
+                    </div>
                   </div>
                 </div>
               </div>
             </div>
           </div>
-        </div>
-        {/* Category Tabs */}
+          {/* Category Tabs */}
 
-        {/* Labour Table */}
-        {activeCategory === "Labour" && (
-          <LabourTable
-            data={filteredLabourData}
-            labourCategories={labourCategories}
-            hasUnsavedChanges={hasUnsavedChanges}
-            isSaving={isSaving}
-            filteredContacts={filteredContacts}
-            shiftOptions={shiftOptions}
-            eventData={eventData}
-            shiftRows={shiftRows}
-            expandedRows={expandedRows}
-            setExpandedRows={setExpandedRows}
-            onShiftRowChange={handleShiftRowChange}
-            onAddShiftToRow={addShiftToRow}
-            onDeleteShiftRow={deleteShiftRow}
-            onRowChange={handleRowChange}
-            onLabourTypeChange={handleLabourTypeChange}
-            onContactChange={handleContactChange}
-            onDelete={deleteRow}
-            onAddRow={addLabourRow}
-            onViewDetails={(row) => {
-              setSelectedRow(row);
-              setIsLabourSidebarOpen(true);
-            }}
-          onAddNotes={(parentRowId, shiftId) => {  
-  setCurrentShiftNote({ parentRowId, shiftId });
-  setCurrentNoteRowId(parentRowId);        
-  setIsNotesOpen(true);
-}}
- onKycClick={(row) => {
-              setKycRow(row);
-              setIsKycModalOpen(true);
-            }}
-            setActiveRowId={setActiveRowId}
-            onSave={handleSave}
-            onOpenAddLabourModal={() => setIsAddLabourModalOpen(true)}
-            onOpenAddVendor={() => {
-              const rowId =
-                activeRowId ||
-                (labourData.length
-                  ? labourData[labourData.length - 1].id
-                  : null);
-              if (rowId) {
-                activeRowIdRef.current = rowId; 
-                setActiveRowId(rowId);
-              }
-              setIsMemberModalOpen(true);
-            }}
-            onWhatsAppClick={handleWhatsAppClick}
-             onWebWhatsAppClick={handleWebWhatsAppClick}
-            onOpenAddLabourShift={handleOpenAddLabourShift}
-            venueOptions={venueOptions}
-            onOpenAddVenue={() => {
-              setSelectedVenue(null);
-              setIsAddVenueModalOpen(true);
-            }}
-            canAccesskyc={canAccesskyc}
+          {/* Labour Table */}
+          {activeCategory === "Labour" && (
+            <LabourTable
+              data={filteredLabourData}
+              labourCategories={labourCategories}
+              hasUnsavedChanges={hasUnsavedChanges}
+              isSaving={isSaving}
+              filteredContacts={filteredContacts}
+              shiftOptions={shiftOptions}
+              eventData={eventData}
+              shiftRows={shiftRows}
+              expandedRows={expandedRows}
+              setExpandedRows={setExpandedRows}
+              onShiftRowChange={handleShiftRowChange}
+              onAddShiftToRow={addShiftToRow}
+              onDeleteShiftRow={deleteShiftRow}
+              onRowChange={handleRowChange}
+              onLabourTypeChange={handleLabourTypeChange}
+              onContactChange={handleContactChange}
+              onDelete={deleteRow}
+              onAddRow={addLabourRow}
+              onViewDetails={(row) => {
+                setSelectedRow(row);
+                setIsLabourSidebarOpen(true);
+              }}
+              onAddNotes={(parentRowId, shiftId) => {
+                setCurrentShiftNote({ parentRowId, shiftId });
+                setCurrentNoteRowId(parentRowId);
+                setIsNotesOpen(true);
+              }}
+              onKycClick={(row) => {
+                setKycRow(row);
+                setIsKycModalOpen(true);
+              }}
+              setActiveRowId={setActiveRowId}
+              onSave={handleSave}
+              onOpenAddLabourModal={() => setIsAddLabourModalOpen(true)}
+              onOpenAddVendor={() => {
+                const rowId =
+                  activeRowId ||
+                  (labourData.length
+                    ? labourData[labourData.length - 1].id
+                    : null);
+                if (rowId) {
+                  activeRowIdRef.current = rowId;
+                  setActiveRowId(rowId);
+                }
+                setIsMemberModalOpen(true);
+              }}
+              onWhatsAppClick={handleWhatsAppClick}
+              onWebWhatsAppClick={handleWebWhatsAppClick}
+              onOpenAddLabourShift={handleOpenAddLabourShift}
+              venueOptions={venueOptions}
+              onOpenAddVenue={() => {
+                setSelectedVenue(null);
+                setIsAddVenueModalOpen(true);
+              }}
+              canAccesskyc={canAccesskyc}
               candirectsharewhatapp={candirectsharewhatapp}
-          />
-        )}
-        {/* Modals */}
-    <AddNotes
-  isOpen={isNotesOpen}
-  onClose={() => {
-    setIsNotesOpen(false);
-    setCurrentNoteRowId(null);
-    setCurrentShiftNote(null);
-  }}
-  initialNotes={
-    currentShiftNote
-      ? shiftRows[currentShiftNote.parentRowId]?.find(
-          (s) => s.id === currentShiftNote.shiftId
-        ) ?? { notesEnglish: "", notesGujarati: "", notesHindi: "" }
-      : { notesEnglish: "", notesGujarati: "", notesHindi: "" }
-  }
-  onSave={handleSaveNotes}
-/>
-        <LabourDetailSidebar
-          isOpen={isLabourSidebarOpen}
-          onClose={() => setIsLabourSidebarOpen(false)}
-          eventFunctionId={activeFunction?.id}
-          eventId={eventData?.id}
-          contactId={selectedRow?.contactId || null}
-        />
-        {isExtraExpenseModalOpen && (
-          <AddExtraExpense
-            isOpen={isExtraExpenseModalOpen}
-            onClose={closeModal}
-            eventData={{
-              ...eventData,
-              eventFunctionId: activeFunction?.id,
-              eventId: eventData?.id,
-            }}
-            selectedMeal={selectedExpense}
-            refreshData={refetchExpenses}
-          />
-        )}
-        <SelectMenureport
-          isSelectMenureport={isSelectMenureport}
-          setIsSelectMenuReport={setIsSelectMenuReport}
-          onConfirm={() => {
-            setIsSelectMenuReport(false);
-            setIsMenuReport(true);
-          }}
-          setEventFunctionId={-1}
-          mode={mode}
-        />
-        {isAddLabourModalOpen && (
-          <AddContactCategory
-            isOpen={isAddLabourModalOpen}
+            />
+          )}
+          {/* Modals */}
+          <AddNotes
+            isOpen={isNotesOpen}
             onClose={() => {
-              setIsAddLabourModalOpen(false);
+              setIsNotesOpen(false);
+              setCurrentNoteRowId(null);
+              setCurrentShiftNote(null);
             }}
-            refreshData={fetchContactCategories}
-            contactCategory={null}
-            labourOnly={true}
-            onSave={(newCategory) => {
-              handleAddLabourType(newCategory);
-              setIsAddLabourModalOpen(false);
-            }}
+            initialNotes={
+              currentShiftNote
+                ? shiftRows[currentShiftNote.parentRowId]?.find(
+                  (s) => s.id === currentShiftNote.shiftId
+                ) ?? { notesEnglish: "", notesGujarati: "", notesHindi: "" }
+                : { notesEnglish: "", notesGujarati: "", notesHindi: "" }
+            }
+            onSave={handleSaveNotes}
           />
-        )}
-        <AddContactName
-          isModalOpen={isMemberModalOpen}
-          setIsModalOpen={setIsMemberModalOpen}
-          concatId={concatId}
-          contactTypeId={contactTypeId}
-          refreshData={handleVendorAdded}
-        />
-        <AddLabourshift
-          isOpen={isContactModalOpen}
-          onClose={() => {
-            setIsContactModalOpen(false);
-          }}
-          shiftData={selectedcontactType}
-          refreshData={FetchLabourShift}
-        />
-        <AllCustomerToogle
-          isModalOpen={isAllCustomerToogleOpen}
-          setIsModalOpen={setIsAllCustomerToogleOpen}
-          onEventSelect={handleEventSelect}
-        />
-        <MenuReport
-          isModalOpen={isMenuReport}
-          setIsModalOpen={setIsMenuReport}
-          eventId={menuReportEventId}
-        />
-        <AllLabour
-          isOpen={allLabour}
-          onClose={() => setAllLabour(false)}
-          eventId={eventData?.id}
-        />
-        <Checklist
-          open={isChecklistOpen}
-          onClose={() => setIsChecklistOpen(false)}
-          eventId={eventData?.id}
-          checklistData={checklistData}
-          loading={checklistLoading}
-        />
+          <LabourDetailSidebar
+            isOpen={isLabourSidebarOpen}
+            onClose={() => setIsLabourSidebarOpen(false)}
+            eventFunctionId={activeFunction?.id}
+            eventId={eventData?.id}
+            contactId={selectedRow?.contactId || null}
+          />
+          {isExtraExpenseModalOpen && (
+            <AddExtraExpense
+              isOpen={isExtraExpenseModalOpen}
+              onClose={closeModal}
+              eventData={{
+                ...eventData,
+                eventFunctionId: activeFunction?.id,
+                eventId: eventData?.id,
+              }}
+              selectedMeal={selectedExpense}
+              refreshData={refetchExpenses}
+            />
+          )}
+          <SelectMenureport
+            isSelectMenureport={isSelectMenureport}
+            setIsSelectMenuReport={setIsSelectMenuReport}
+            onConfirm={() => {
+              setIsSelectMenuReport(false);
+              setIsMenuReport(true);
+            }}
+            setEventFunctionId={-1}
+            mode={mode}
+          />
+          {isAddLabourModalOpen && (
+            <AddContactCategory
+              isOpen={isAddLabourModalOpen}
+              onClose={() => {
+                setIsAddLabourModalOpen(false);
+              }}
+              refreshData={fetchContactCategories}
+              contactCategory={null}
+              labourOnly={true}
+              onSave={(newCategory) => {
+                handleAddLabourType(newCategory);
+                setIsAddLabourModalOpen(false);
+              }}
+            />
+          )}
+          <AddContactName
+            isModalOpen={isMemberModalOpen}
+            setIsModalOpen={setIsMemberModalOpen}
+            concatId={concatId}
+            contactTypeId={contactTypeId}
+            refreshData={handleVendorAdded}
+          />
+          <AddLabourshift
+            isOpen={isContactModalOpen}
+            onClose={() => {
+              setIsContactModalOpen(false);
+            }}
+            shiftData={selectedcontactType}
+            refreshData={FetchLabourShift}
+          />
+          <AllCustomerToogle
+            isModalOpen={isAllCustomerToogleOpen}
+            setIsModalOpen={setIsAllCustomerToogleOpen}
+            onEventSelect={handleEventSelect}
+          />
+          <MenuReport
+            isModalOpen={isMenuReport}
+            setIsModalOpen={setIsMenuReport}
+            eventId={menuReportEventId}
+          />
+          <AllLabour
+            isOpen={allLabour}
+            onClose={() => setAllLabour(false)}
+            eventId={eventData?.id}
+          />
+          <Checklist
+            open={isChecklistOpen}
+            onClose={() => setIsChecklistOpen(false)}
+            eventId={eventData?.id}
+            checklistData={checklistData}
+            loading={checklistLoading}
+          />
 
-        <LangSelectModal
-          isOpen={showLangModal}
-          onClose={() => {
-            setShowLangModal(false);
-            setPendingWhatsAppData(null);
-          }}
-          onSelect={handleLangSelectedForWhatsApp}
-        />
-        <WhatsAppShareModal
-  isOpen={showShareModal}
-  onClose={() => {
-    setShowShareModal(false);
-    setPendingWhatsAppData(null);
-  }}
-  onShare={handleShareMethodSelected}
-  defaultName={pendingWhatsAppData?.row?.contact || ""}
-  defaultMobile=""
-  directHint={
-    pendingWhatsAppData?.row?.contact
-      ? `Will send to ${pendingWhatsAppData.row.contact}'s saved number`
-      : ""
-  }
-/>
-        <AddVenueType
-          isModalOpen={isAddVenueModalOpen}
-          setIsModalOpen={setIsAddVenueModalOpen}
-          refreshData={fetchVenues}
-          selectedEvent={selectedVenue}
-        />
-   <ViewLabourKyc
-  isOpen={isKycModalOpen}
-  onClose={() => {
-    setIsKycModalOpen(false);
-    setKycRow(null);
-  }}
-  partyId={kycRow?.contactId}
-  partyName={kycRow?.contact}
-  eventFunctionId={activeFunction?.id}
-  eventId={eventData?.id}
-  onAssign={handleAssignKyc}
-/>
+          <LangSelectModal
+            isOpen={showLangModal}
+            onClose={() => {
+              setShowLangModal(false);
+              setPendingWhatsAppData(null);
+            }}
+            onSelect={handleLangSelectedForWhatsApp}
+          />
+          <WhatsAppShareModal
+            isOpen={showShareModal}
+            onClose={() => {
+              setShowShareModal(false);
+              setPendingWhatsAppData(null);
+            }}
+            onShare={handleShareMethodSelected}
+            defaultName={pendingWhatsAppData?.row?.contact || ""}
+            defaultMobile=""
+            directHint={
+              pendingWhatsAppData?.row?.contact
+                ? `Will send to ${pendingWhatsAppData.row.contact}'s saved number`
+                : ""
+            }
+          />
+          <AddVenueType
+            isModalOpen={isAddVenueModalOpen}
+            setIsModalOpen={setIsAddVenueModalOpen}
+            refreshData={fetchVenues}
+            selectedEvent={selectedVenue}
+          />
+          <ViewLabourKyc
+            isOpen={isKycModalOpen}
+            onClose={() => {
+              setIsKycModalOpen(false);
+              setKycRow(null);
+            }}
+            partyId={kycRow?.contactId}
+            partyName={kycRow?.contact}
+            eventFunctionId={activeFunction?.id}
+            eventId={eventData?.id}
+            onAssign={handleAssignKyc}
+          />
         </div>
       </Container>
       {isSaving && (
@@ -2561,57 +2562,57 @@ const LabourTable = ({
             <div className="col-span-1 text-center font-semibold text-gray-700">
               #
             </div>
-           <div className="col-span-3 font-semibold text-gray-700 flex items-center gap-2">
-  <FormattedMessage
-    id="COMMON.CATEGORY"
-    defaultMessage="Category"
-  />
-  <button
-    onClick={onOpenAddLabourModal}
-    className="flex-shrink-0"
-    title={intl.formatMessage({
-      id: "COMMON.ADD_CATEGORY",
-      defaultMessage: "Add Category",
-    })}
-  >
-    <Plus className="w-5 h-5 text-white bg-primary rounded-full p-0.5" />
-  </button>
-</div>
+            <div className="col-span-3 font-semibold text-gray-700 flex items-center gap-2">
+              <FormattedMessage
+                id="COMMON.CATEGORY"
+                defaultMessage="Category"
+              />
+              <button
+                onClick={onOpenAddLabourModal}
+                className="flex-shrink-0"
+                title={intl.formatMessage({
+                  id: "COMMON.ADD_CATEGORY",
+                  defaultMessage: "Add Category",
+                })}
+              >
+                <Plus className="w-5 h-5 text-white bg-primary rounded-full p-0.5" />
+              </button>
+            </div>
 
-<div className="col-span-3 font-semibold text-gray-700 flex items-center gap-2">
-  <FormattedMessage
-    id="COMMON.VENDORS"
-    defaultMessage="Vendors"
-  />
-<button
-  onClick={onOpenAddVendor}
-  className="flex items-center gap-1"
->
-  <Plus className="w-5 h-5 text-white bg-primary rounded-full p-0.5" />
-  
-</button>
-</div>
+            <div className="col-span-3 font-semibold text-gray-700 flex items-center gap-2">
+              <FormattedMessage
+                id="COMMON.VENDORS"
+                defaultMessage="Vendors"
+              />
+              <button
+                onClick={onOpenAddVendor}
+                className="flex items-center gap-1"
+              >
+                <Plus className="w-5 h-5 text-white bg-primary rounded-full p-0.5" />
 
-<div className="col-span-1 text-center font-semibold text-gray-700">
-  <FormattedMessage
-    id="COMMON.TOTAL_QTY"
-    defaultMessage="Total Qty"
-  />
-</div>
+              </button>
+            </div>
 
-<div className="col-span-2 text-center font-semibold text-gray-700">
-  <FormattedMessage
-    id="COMMON.ESTIMATED_COST"
-    defaultMessage="Estimated Cost"
-  />
-</div>
+            <div className="col-span-1 text-center font-semibold text-gray-700">
+              <FormattedMessage
+                id="COMMON.TOTAL_QTY"
+                defaultMessage="Total Qty"
+              />
+            </div>
 
-<div className="col-span-2 text-center font-semibold text-gray-700">
-  <FormattedMessage
-    id="COMMON.ACTIONS"
-    defaultMessage="Actions"
-  />
-</div>
+            <div className="col-span-2 text-center font-semibold text-gray-700">
+              <FormattedMessage
+                id="COMMON.ESTIMATED_COST"
+                defaultMessage="Estimated Cost"
+              />
+            </div>
+
+            <div className="col-span-2 text-center font-semibold text-gray-700">
+              <FormattedMessage
+                id="COMMON.ACTIONS"
+                defaultMessage="Actions"
+              />
+            </div>
           </div>
         </div>
       </div>
@@ -2809,70 +2810,70 @@ const LabourTable = ({
                 </div>
 
                 <div className="col-span-2 flex items-center justify-center gap-2">
-                   {candirectsharewhatapp && (
-  <Tooltip title="Send via WhatsApp">
-    <button
-      className="p-2 hover:bg-gray-200 rounded-full transition"
-      onClick={() => onWhatsAppClick(row, null)}
-    >
-      <svg
-        className="w-5 h-5 text-green-600"
-        fill="currentColor"
-        viewBox="0 0 24 24"
-      >
-        <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z" />
-      </svg>
-    </button>
-  </Tooltip>
-                   )}
-  <Tooltip title="Send via Web WhatsApp">
-    <button
-      className="p-2 hover:bg-emerald-100 rounded-full transition"
-      onClick={() => onWebWhatsAppClick(row, null)}
-    >
-      <svg
-        className="w-5 h-5 text-emerald-500"
-        fill="currentColor"
-        viewBox="0 0 24 24"
-      >
-        <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z" />
-      </svg>
-    </button>
-  </Tooltip>
+                  {candirectsharewhatapp && (
+                    <Tooltip title="Send via WhatsApp">
+                      <button
+                        className="p-2 hover:bg-gray-200 rounded-full transition"
+                        onClick={() => onWhatsAppClick(row, null)}
+                      >
+                        <svg
+                          className="w-5 h-5 text-green-600"
+                          fill="currentColor"
+                          viewBox="0 0 24 24"
+                        >
+                          <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z" />
+                        </svg>
+                      </button>
+                    </Tooltip>
+                  )}
+                  <Tooltip title="Send via Web WhatsApp">
+                    <button
+                      className="p-2 hover:bg-emerald-100 rounded-full transition"
+                      onClick={() => onWebWhatsAppClick(row, null)}
+                    >
+                      <svg
+                        className="w-5 h-5 text-emerald-500"
+                        fill="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z" />
+                      </svg>
+                    </button>
+                  </Tooltip>
 
-  {canAccesskyc && (
-    <Tooltip title="View KYC">
-      <button
-        className="p-2 hover:bg-green-100 rounded-full transition"
-        onClick={() => onKycClick(row)}
-      >
-        <BadgeCheck className="w-5 h-5 text-green-600" />
-      </button>
-    </Tooltip>
-  )}
+                  {canAccesskyc && (
+                    <Tooltip title="View KYC">
+                      <button
+                        className="p-2 hover:bg-green-100 rounded-full transition"
+                        onClick={() => onKycClick(row)}
+                      >
+                        <BadgeCheck className="w-5 h-5 text-green-600" />
+                      </button>
+                    </Tooltip>
+                  )}
 
-  <Tooltip title="Delete Category">
-    <button
-      className="p-2 hover:bg-red-100 rounded-full transition"
-      onClick={() => onDelete(row.id)}
-    >
-      <Trash2 className="w-5 h-5 text-red-500" />
-    </button>
-  </Tooltip>
+                  <Tooltip title="Delete Category">
+                    <button
+                      className="p-2 hover:bg-red-100 rounded-full transition"
+                      onClick={() => onDelete(row.id)}
+                    >
+                      <Trash2 className="w-5 h-5 text-red-500" />
+                    </button>
+                  </Tooltip>
 
-  <Tooltip title={isExpanded ? "Collapse" : "Expand"}>
-    <button
-      onClick={() => toggleRowExpansion(row.id)}
-      className="p-2 hover:bg-gray-100 rounded-full transition"
-    >
-      {isExpanded ? (
-        <ChevronUp className="w-5 h-5 text-gray-600" />
-      ) : (
-        <ChevronDown className="w-5 h-5 text-gray-600" />
-      )}
-    </button>
-  </Tooltip>
-</div>
+                  <Tooltip title={isExpanded ? "Collapse" : "Expand"}>
+                    <button
+                      onClick={() => toggleRowExpansion(row.id)}
+                      className="p-2 hover:bg-gray-100 rounded-full transition"
+                    >
+                      {isExpanded ? (
+                        <ChevronUp className="w-5 h-5 text-gray-600" />
+                      ) : (
+                        <ChevronDown className="w-5 h-5 text-gray-600" />
+                      )}
+                    </button>
+                  </Tooltip>
+                </div>
               </div>
             </div>
 
@@ -2894,29 +2895,29 @@ const LabourTable = ({
                     </button>
                   </div>
                   <div className="col-span-2 text-sm font-semibold text-gray-700">
-                      <FormattedMessage
-      id="COMMON.DATE_TIME"
-      defaultMessage="Date & Time"
-    />
+                    <FormattedMessage
+                      id="COMMON.DATE_TIME"
+                      defaultMessage="Date & Time"
+                    />
                   </div>
                   <div className="col-span-1 text-sm text-center font-semibold text-gray-700">
-                      <FormattedMessage
-      id="COMMON.PRICE"
-      defaultMessage="Price"
-    />
+                    <FormattedMessage
+                      id="COMMON.PRICE"
+                      defaultMessage="Price"
+                    />
                   </div>
                   <div className="col-span-1 text-sm text-center font-semibold text-gray-700">
-                      <FormattedMessage
-      id="COMMON.QTY"
-      defaultMessage="Qty."
-    />
+                    <FormattedMessage
+                      id="COMMON.QTY"
+                      defaultMessage="Qty."
+                    />
                   </div>
                   <div className="col-span-1 flex items-center gap-2">
                     <span className="text-sm font-semibold text-gray-700">
                       <FormattedMessage
-        id="COMMON.VENUE"
-        defaultMessage="Venue"
-      />
+                        id="COMMON.VENUE"
+                        defaultMessage="Venue"
+                      />
                     </span>
                     <button onClick={onOpenAddVenue} className="flex-shrink-0">
                       <Plus className="w-5 h-5 text-white bg-blue-600 rounded-full p-0.5" />
@@ -2924,31 +2925,31 @@ const LabourTable = ({
                   </div>
                   <div className="col-span-1 text-sm text-center font-semibold text-gray-700">
                     <FormattedMessage
-      id="COMMON.TRANSPORT_PRICE"
-      defaultMessage="Trans. Price"
-    />
+                      id="COMMON.TRANSPORT_PRICE"
+                      defaultMessage="Trans. Price"
+                    />
                   </div>
                   <div className="col-span-1 text-sm text-center font-semibold text-gray-700">
-                     <FormattedMessage
-      id="COMMON.TOTAL"
-      defaultMessage="Total"
-    />
+                    <FormattedMessage
+                      id="COMMON.TOTAL"
+                      defaultMessage="Total"
+                    />
                   </div>
                   <div className="col-span-2 text-sm text-center font-semibold text-gray-700">
                     <FormattedMessage
-      id="COMMON.ACTIONS"
-      defaultMessage="Actions"
-    />
+                      id="COMMON.ACTIONS"
+                      defaultMessage="Actions"
+                    />
                   </div>
                 </div>
 
                 {/* Mobile — Add Shift button with label */}
                 <div className="flex md:hidden items-center justify-between px-4 py-2 bg-gray-100 border-b border-gray-200">
                   <span className="text-sm font-semibold text-gray-700">
-                     <FormattedMessage
-      id="COMMON.SHIFTS"
-      defaultMessage="Shifts"
-    />
+                    <FormattedMessage
+                      id="COMMON.SHIFTS"
+                      defaultMessage="Shifts"
+                    />
                   </span>
                   <button
                     onClick={onOpenAddLabourShift}
@@ -3024,11 +3025,10 @@ const LabourTable = ({
         <button
           onClick={onSave}
           disabled={!hasUnsavedChanges || isSaving}
-          className={`px-6 py-2 rounded-md transition ${
-            hasUnsavedChanges && !isSaving
+          className={`px-6 py-2 rounded-md transition ${hasUnsavedChanges && !isSaving
               ? "bg-primary text-white"
               : "bg-gray-300 text-gray-500 cursor-not-allowed"
-          }`}
+            }`}
         >
           Save
         </button>
@@ -3224,7 +3224,7 @@ const ShiftRow = ({
         <div className="flex items-center justify-end gap-1">
           <button
             className="p-2 hover:bg-gray-200 rounded-full transition"
-           onClick={() => onAddNotes(parentRowId, shift.id)}
+            onClick={() => onAddNotes(parentRowId, shift.id)}
             title="Add Notes"
           >
             <FileText className="w-4 h-4 text-blue-600" />
@@ -3394,7 +3394,7 @@ const ShiftRow = ({
         <div className="col-span-2 flex items-center justify-center gap-1">
           <button
             className="p-2 hover:bg-gray-200 rounded-full transition"
-          onClick={() => onAddNotes(parentRowId, shift.id)}
+            onClick={() => onAddNotes(parentRowId, shift.id)}
             title="Add Notes"
           >
             <FileText className="w-4 h-4 text-blue-600" />
