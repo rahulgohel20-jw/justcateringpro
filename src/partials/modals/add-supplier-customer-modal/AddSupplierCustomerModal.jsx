@@ -5,7 +5,7 @@ import {
   AddExpensemanagement,
   fetchStatesByCountry,
   fetchCitiesByState,
-  Fetchmanager,
+  GetAllMemberByUserId,
 } from "@/services/apiServices";
 import Swal from "sweetalert2";
 import { FormattedMessage } from "react-intl";
@@ -153,14 +153,18 @@ export default function AddSupplierCustomerModal({
       })); // reset prefilled fields
     };
 
-    // Customer -> the dropdown lists managers (not customers)
+    // Customer -> the dropdown lists members/managers
     if (form.type === "Customer") {
-      Fetchmanager(userId)
+      GetAllMemberByUserId(userId)
         .then((res) => {
-          const managers = (res?.data?.data?.["userDetails"] || []).map((m) => ({
+          const list =
+            res?.data?.data?.userDetails?.UserDetails ||
+            res?.data?.data?.["userDetails"] ||
+            [];
+          const managers = (Array.isArray(list) ? list : []).map((m) => ({
             id: m.id,
             nameEnglish: [m.firstName, m.lastName].filter(Boolean).join(" "),
-            mobileno: m.mobileNo || m.mobile || m.mobileno || "",
+            mobileno: m.contactNo || m.mobileNo || m.mobile || m.mobileno || "",
           }));
 
           if (editData) {
@@ -748,12 +752,12 @@ export default function AddSupplierCustomerModal({
                               sameShipping: checked,
                               ...(checked
                                 ? {
-                                    shipFlat: prev.billFlat,
-                                    shipArea: prev.billArea,
-                                    shipPincode: prev.billPincode,
-                                    shipCity: prev.cityId,
-                                    shipState: prev.stateId,
-                                  }
+                                  shipFlat: prev.billFlat,
+                                  shipArea: prev.billArea,
+                                  shipPincode: prev.billPincode,
+                                  shipCity: prev.cityId,
+                                  shipState: prev.stateId,
+                                }
                                 : {}),
                             }));
                           }}

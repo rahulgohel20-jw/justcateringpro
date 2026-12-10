@@ -52,9 +52,9 @@ const getLogDescription = (status, form, items, isEdit, sirId) => {
   const itemsPreview =
     items.length > 0
       ? items
-          .slice(0, 5)
-          .map((i) => `${i.item_name}(x${i.qty})`)
-          .join(", ") + (items.length > 5 ? ` +${items.length - 5} more` : "")
+        .slice(0, 5)
+        .map((i) => `${i.item_name}(x${i.qty})`)
+        .join(", ") + (items.length > 5 ? ` +${items.length - 5} more` : "")
       : "N/A";
 
   switch (status) {
@@ -124,10 +124,10 @@ const buildNewItem = (sel) =>
   sel.isBatchWise
     ? { ...sel, qty: "", total_price: "0.00", detailRows: [] }
     : {
-        ...sel,
-        qty: sel.remainingQty,
-        total_price: (sel.remainingQty * sel.price_per_unit).toFixed(2),
-      };
+      ...sel,
+      qty: sel.remainingQty,
+      total_price: (sel.remainingQty * sel.price_per_unit).toFixed(2),
+    };
 
 const AddStorePOReturn = () => {
   const intl = useIntl();
@@ -150,7 +150,7 @@ const AddStorePOReturn = () => {
     date: null,
     poId: "",
     stock_type_id: "",
-     kitchen_type_id: "",
+    kitchen_type_id: "",
     party_id: "",
     party_name: "",
     event_id: "",
@@ -248,7 +248,7 @@ const AddStorePOReturn = () => {
     qty: detail.returnedQty ?? 0,
     returnedQty: detail.returnedQty ?? 0,
     remainingQty: detail.remainingQty ?? 0,
-    maxQty:  (detail.returnedQty ?? 0),
+    maxQty: (detail.returnedQty ?? 0),
     unit: detail.unitName || "",
     unitId: detail.unitId ?? 0,
     price_per_unit: detail.price ?? 0,
@@ -269,12 +269,12 @@ const AddStorePOReturn = () => {
         voucher_no: data.voucher || data.sircode || "",
         date: data.returndate
           ? (() => {
-              if (data.returndate.includes("/")) {
-                const [day, month, year] = data.returndate.split("/");
-                return new Date(`${year}-${month}-${day}T00:00:00`);
-              }
-              return new Date(data.returndate + "T00:00:00");
-            })()
+            if (data.returndate.includes("/")) {
+              const [day, month, year] = data.returndate.split("/");
+              return new Date(`${year}-${month}-${day}T00:00:00`);
+            }
+            return new Date(data.returndate + "T00:00:00");
+          })()
           : null,
         poId: data.storeIssueId || "",
         stock_type_id: data.stockTypeId || "",
@@ -296,15 +296,15 @@ const AddStorePOReturn = () => {
         if (isBatch) {
           const withReturn = batchList.filter((b) => Number(b.returnedQty) > 0);
           if (withReturn.length > 0) {
-        detailRows = withReturn.map((b) => ({
-  batchNo: b.batchNo || "",
-  date: b.expiryDate || "",
-  qty: String(b.returnedQty),
-  availableQty: Number(b.availableQty ?? 0),
-  maxQty: Number(b.returnedQty || 0),
-  unit: b.unitName || detail.unitName || "",
-  unitId: b.unitId ?? detail.unitId ?? 0,
-}));
+            detailRows = withReturn.map((b) => ({
+              batchNo: b.batchNo || "",
+              date: b.expiryDate || "",
+              qty: String(b.returnedQty),
+              availableQty: Number(b.availableQty ?? 0),
+              maxQty: Number(b.returnedQty || 0),
+              unit: b.unitName || detail.unitName || "",
+              unitId: b.unitId ?? detail.unitId ?? 0,
+            }));
           } else if (batchList.length === 1 && Number(detail.returnedQty) > 0) {
             // only one batch, so the whole returned qty belongs to it
             const b = batchList[0];
@@ -313,9 +313,9 @@ const AddStorePOReturn = () => {
                 batchNo: b.batchNo || "",
                 date: b.expiryDate || "",
                 qty: String(detail.returnedQty),
-             availableQty: Number(b.availableQty ?? b.remainingQty ?? detail.remainingQty ?? 0),
-      maxQty: Number(b.remainingQty ?? b.availableQty ?? detail.remainingQty ?? 0),
-      unit: b.unitName || detail.unitName || "",
+                availableQty: Number(b.availableQty ?? b.remainingQty ?? detail.remainingQty ?? 0),
+                maxQty: Number(b.remainingQty ?? b.availableQty ?? detail.remainingQty ?? 0),
+                unit: b.unitName || detail.unitName || "",
               },
             ];
           }
@@ -329,10 +329,10 @@ const AddStorePOReturn = () => {
           sgst: 0,
           igst: 0,
           totalqty: detail.qty ?? 0,
-qty: isBatch ? sumRowsQty(detailRows, detail.unitName || "") : (detail.returnedQty ?? 0),
+          qty: isBatch ? sumRowsQty(detailRows, detail.unitName || "") : (detail.returnedQty ?? 0),
           returnedQty: detail.returnedQty ?? 0,
           remainingQty: detail.remainingQty ?? 0,
-          maxQty:  (detail.returnedQty ?? 0),
+          maxQty: (detail.returnedQty ?? 0),
           unit: detail.unitName || "",
           unitId: detail.unitId ?? 0,
           price_per_unit: 0,
@@ -363,7 +363,7 @@ qty: isBatch ? sumRowsQty(detailRows, detail.unitName || "") : (detail.returnedQ
             qty: detail.remainingQty ?? 0,
             returnedQty: detail.returnedQty ?? 0,
             remainingQty: detail.remainingQty ?? 0,
-            maxQty:  (detail.returnedQty ?? 0),
+            maxQty: (detail.returnedQty ?? 0),
             unit: detail.unitName || "",
             unitId: detail.unitId ?? 0,
             price_per_unit: 0,
@@ -388,7 +388,7 @@ qty: isBatch ? sumRowsQty(detailRows, detail.unitName || "") : (detail.returnedQ
               return {
                 ...it,
                 batchList: merged,
-              detailRows: it.detailRows || [],
+                detailRows: it.detailRows || [],
               };
             }),
           );
@@ -426,9 +426,9 @@ qty: isBatch ? sumRowsQty(detailRows, detail.unitName || "") : (detail.returnedQ
 
       const parsedPoDate = data.podate
         ? (() => {
-            const [day, month, year] = data.podate.split("/");
-            return new Date(`${year}-${month}-${day}T00:00:00`);
-          })()
+          const [day, month, year] = data.podate.split("/");
+          return new Date(`${year}-${month}-${day}T00:00:00`);
+        })()
         : null;
 
       setPoDate(parsedPoDate);
@@ -459,7 +459,7 @@ qty: isBatch ? sumRowsQty(detailRows, detail.unitName || "") : (detail.returnedQ
         remainingQty: detail.remainingQty ?? 0,
         maxQty: detail.remainingQty ?? 0,
         unit: detail.unitName || "",
-         unitId: detail.unitId ?? 0,
+        unitId: detail.unitId ?? 0,
         price_per_unit: detail.price ?? 0,
         total_price: ((detail.remainingQty ?? 0) * (detail.price ?? 0)).toFixed(
           2,
@@ -542,10 +542,10 @@ qty: isBatch ? sumRowsQty(detailRows, detail.unitName || "") : (detail.returnedQ
       prev.map((it, i) =>
         i === index
           ? {
-              ...it,
-              qty: value,
-              total_price: (parsed * it.price_per_unit).toFixed(2),
-            }
+            ...it,
+            qty: value,
+            total_price: (parsed * it.price_per_unit).toFixed(2),
+          }
           : it,
       ),
     );
@@ -574,14 +574,14 @@ qty: isBatch ? sumRowsQty(detailRows, detail.unitName || "") : (detail.returnedQ
               batchNo: no,
               date: src.expiryDate || "",
               qty: "",
- availableQty: Number(src.availableQty ?? src.qty) || 0,
-  maxQty: Number(src.availableQty ?? src.qty) || 0,
+              availableQty: Number(src.availableQty ?? src.qty) || 0,
+              maxQty: Number(src.availableQty ?? src.qty) || 0,
               unit: src.unitName || it.unit || "",
-               unitId: src.unitId ?? it.unitId ?? 0,
+              unitId: src.unitId ?? it.unitId ?? 0,
             };
           });
         const next = [...rows, ...newRows];
-        return { ...it, detailRows: next, qty: sumRowsQty(next, it.unit) }; 
+        return { ...it, detailRows: next, qty: sumRowsQty(next, it.unit) };
       }),
     );
     setBatchAddSelection((p) => ({ ...p, [index]: [] }));
@@ -589,14 +589,14 @@ qty: isBatch ? sumRowsQty(detailRows, detail.unitName || "") : (detail.returnedQ
 
   const updateBatchRowQty = (itemIdx, rowIdx, value) => {
     if (!/^\d*\.?\d*$/.test(value)) return;
-    
+
     setItems((prev) =>
       prev.map((it, i) => {
         if (i !== itemIdx) return it;
         const rows = it.detailRows.map((r, idx) =>
           idx === rowIdx ? { ...r, qty: value } : r,
         );
-return { ...it, detailRows: rows, qty: sumRowsQty(rows, it.unit) };
+        return { ...it, detailRows: rows, qty: sumRowsQty(rows, it.unit) };
       }),
     );
   };
@@ -606,7 +606,7 @@ return { ...it, detailRows: rows, qty: sumRowsQty(rows, it.unit) };
       prev.map((it, i) => {
         if (i !== itemIdx) return it;
         const rows = it.detailRows.filter((_, idx) => idx !== rowIdx);
-return { ...it, detailRows: rows, qty: sumRowsQty(rows, it.unit) };
+        return { ...it, detailRows: rows, qty: sumRowsQty(rows, it.unit) };
       }),
     );
   };
@@ -674,58 +674,58 @@ return { ...it, detailRows: rows, qty: sumRowsQty(rows, it.unit) };
         total: Number(item.total_price) || 0,
       }));
 
-     const batchPayload = {
-  id: isEdit ? Number(editData.id) : 0,
-  storeIssueId: form.poId,
-  stockTypeId: Number(form.stock_type_id) || null,
-  kitchenTypeId: Number(form.kitchen_type_id) || null,   // add if the batch API also takes it
-  voucher: form.voucher_no || "",
-  invoicetype: "",
-  partyId: form.party_id || null,
-  eventId: form.event_id || null,
-  remarks: form.remark || "",
-  returndate: formatDate(form.date),
-  userId: Number(userId),
-  details: items
-    .filter((item) => Boolean(item.isBatchWise) || isBatchWisePO(item))
-    .map((item) => ({
-      rawMaterialId: item.rawMaterialId || 0,
-      qty: Number(item.qty) || 0,
-      unitId: Number(item.unitId) || 0,
-      batchList: (item.detailRows || [])
-        .filter((row) => row.batchNo && Number(row.qty || 0) > 0)
-        .map((row) => ({
-          batchNo: row.batchNo,
-          qty: Number(row.qty || 0),
-          unitId: Number(row.unitId ?? item.unitId) || 0,
-        })),
-    }))
-    .filter((item) => item.batchList.length > 0),
-};
+      const batchPayload = {
+        id: isEdit ? Number(editData.id) : 0,
+        storeIssueId: form.poId,
+        stockTypeId: Number(form.stock_type_id) || null,
+        kitchenTypeId: Number(form.kitchen_type_id) || null,   // add if the batch API also takes it
+        voucher: form.voucher_no || "",
+        invoicetype: "",
+        partyId: form.party_id || null,
+        eventId: form.event_id || null,
+        remarks: form.remark || "",
+        returndate: formatDate(form.date),
+        userId: Number(userId),
+        details: items
+          .filter((item) => Boolean(item.isBatchWise) || isBatchWisePO(item))
+          .map((item) => ({
+            rawMaterialId: item.rawMaterialId || 0,
+            qty: Number(item.qty) || 0,
+            unitId: Number(item.unitId) || 0,
+            batchList: (item.detailRows || [])
+              .filter((row) => row.batchNo && Number(row.qty || 0) > 0)
+              .map((row) => ({
+                batchNo: row.batchNo,
+                qty: Number(row.qty || 0),
+                unitId: Number(row.unitId ?? item.unitId) || 0,
+              })),
+          }))
+          .filter((item) => item.batchList.length > 0),
+      };
 
-   const payload = {
-  id: isEdit ? Number(editData.id) : 0,
-  storeIssueId: form.poId,
-  stockTypeId: Number(form.stock_type_id) || null,
-  kitchenTypeId: Number(form.kitchen_type_id) || null,
-  voucher: form.voucher_no || "",
-  invoicetype: "",
-  partyId: form.party_id || null,
-  eventId: form.event_id || null,
-  remarks: form.remark || "",
-  returndate: formatDate(form.date),
-  userId: Number(userId),
-  details: items.map((item) => {
-    const src = availableItems.find((a) => a.rawMaterialId === item.rawMaterialId);
-    return {
-      rawMaterialId: item.rawMaterialId || 0,
-      unitId: Number(item.unitId ?? src?.unitId) || 0,
-      qty: Number(item.qty) || 0,
-    };
-  }),
-};
-console.log("items before save:", items.map((i) => ({ id: i.rawMaterialId, unitId: i.unitId })));
-console.log("payload:", payload);
+      const payload = {
+        id: isEdit ? Number(editData.id) : 0,
+        storeIssueId: form.poId,
+        stockTypeId: Number(form.stock_type_id) || null,
+        kitchenTypeId: Number(form.kitchen_type_id) || null,
+        voucher: form.voucher_no || "",
+        invoicetype: "",
+        partyId: form.party_id || null,
+        eventId: form.event_id || null,
+        remarks: form.remark || "",
+        returndate: formatDate(form.date),
+        userId: Number(userId),
+        details: items.map((item) => {
+          const src = availableItems.find((a) => a.rawMaterialId === item.rawMaterialId);
+          return {
+            rawMaterialId: item.rawMaterialId || 0,
+            unitId: Number(item.unitId ?? src?.unitId) || 0,
+            qty: Number(item.qty) || 0,
+          };
+        }),
+      };
+      console.log("items before save:", items.map((i) => ({ id: i.rawMaterialId, unitId: i.unitId })));
+      console.log("payload:", payload);
       const response = shouldUseBatchSave
         ? await addOrUpdateBatchWisestoreissue(batchPayload)
         : await AddStoreIssueReturn(payload);
@@ -1192,12 +1192,12 @@ console.log("payload:", payload);
                                     prev.map((it, idx) =>
                                       idx === i
                                         ? {
-                                            ...it,
-                                            qty: 1,
-                                            total_price: (
-                                              1 * it.price_per_unit
-                                            ).toFixed(2),
-                                          }
+                                          ...it,
+                                          qty: 1,
+                                          total_price: (
+                                            1 * it.price_per_unit
+                                          ).toFixed(2),
+                                        }
                                         : it,
                                     ),
                                   );
@@ -1206,12 +1206,12 @@ console.log("payload:", payload);
                                     prev.map((it, idx) =>
                                       idx === i
                                         ? {
-                                            ...it,
-                                            qty: parsed,
-                                            total_price: (
-                                              parsed * it.price_per_unit
-                                            ).toFixed(2),
-                                          }
+                                          ...it,
+                                          qty: parsed,
+                                          total_price: (
+                                            parsed * it.price_per_unit
+                                          ).toFixed(2),
+                                        }
                                         : it,
                                     ),
                                   );
@@ -1335,8 +1335,8 @@ console.log("payload:", payload);
                                   <div className="grid grid-cols-[minmax(0,1fr)_100px_110px_110px_120px_36px] gap-2 text-[10px] font-bold uppercase tracking-[0.12em] text-blue-700">
                                     <div className="px-2">Batch Number</div>
                                     <div className="px-2">Unit</div>
-                                     <div className="px-2">Available</div>
-  <div className="px-2">Returned</div>
+                                    <div className="px-2">Available</div>
+                                    <div className="px-2">Returned</div>
                                     <div className="px-2">Return Qty</div>
                                     <div />
                                   </div>
@@ -1348,64 +1348,64 @@ console.log("payload:", payload);
                                     </div>
                                   )}
 
-        {detailRows.map((row, rowIdx) => {
-  const src = (item.batchList || []).find((b) => b.batchNo === row.batchNo);
-  const available = src?.availableQty ?? row.availableQty ?? row.maxQty ?? "—";
-  const returned = src?.returnedQty ?? row.returnedQty ?? 0;
+                                  {detailRows.map((row, rowIdx) => {
+                                    const src = (item.batchList || []).find((b) => b.batchNo === row.batchNo);
+                                    const available = src?.availableQty ?? row.availableQty ?? row.maxQty ?? "—";
+                                    const returned = src?.returnedQty ?? row.returnedQty ?? 0;
 
-  return (
-    <div
-      key={`${i}-${row.batchNo}-${rowIdx}`}
-      className="grid grid-cols-[minmax(0,1fr)_100px_110px_110px_120px_36px] gap-2 items-center"
-    >
-      {/* Batch Number */}
-      <div className="rounded-xl border border-blue-200 bg-slate-50 px-3 py-2 shadow-sm">
-        <span className="text-xs font-medium text-slate-700">
-          {`${row.batchNo}${row.date ? ` (${row.date})` : ""}`}
-        </span>
-      </div>
+                                    return (
+                                      <div
+                                        key={`${i}-${row.batchNo}-${rowIdx}`}
+                                        className="grid grid-cols-[minmax(0,1fr)_100px_110px_110px_120px_36px] gap-2 items-center"
+                                      >
+                                        {/* Batch Number */}
+                                        <div className="rounded-xl border border-blue-200 bg-slate-50 px-3 py-2 shadow-sm">
+                                          <span className="text-xs font-medium text-slate-700">
+                                            {`${row.batchNo}${row.date ? ` (${row.date})` : ""}`}
+                                          </span>
+                                        </div>
 
-      {/* Unit */}
-      <div className="rounded-xl border border-slate-200 bg-slate-100 px-3 py-2 cursor-not-allowed">
-        <span className="text-xs font-medium text-slate-600">
-          {row.unit || item.unit || "—"}
-        </span>
-      </div>
+                                        {/* Unit */}
+                                        <div className="rounded-xl border border-slate-200 bg-slate-100 px-3 py-2 cursor-not-allowed">
+                                          <span className="text-xs font-medium text-slate-600">
+                                            {row.unit || item.unit || "—"}
+                                          </span>
+                                        </div>
 
-      {/* Available */}
-      <div className="rounded-xl border border-slate-200 bg-slate-100 px-3 py-2 cursor-not-allowed">
-        <span className="text-xs font-semibold text-slate-600">{available}</span>
-      </div>
+                                        {/* Available */}
+                                        <div className="rounded-xl border border-slate-200 bg-slate-100 px-3 py-2 cursor-not-allowed">
+                                          <span className="text-xs font-semibold text-slate-600">{available}</span>
+                                        </div>
 
-      {/* Returned (read-only) */}
-      <div className="rounded-xl border border-slate-200 bg-slate-100 px-3 py-2 cursor-not-allowed">
-        <span className="text-xs font-semibold text-orange-600">{returned}</span>
-      </div>
+                                        {/* Returned (read-only) */}
+                                        <div className="rounded-xl border border-slate-200 bg-slate-100 px-3 py-2 cursor-not-allowed">
+                                          <span className="text-xs font-semibold text-orange-600">{returned}</span>
+                                        </div>
 
-      {/* Return Qty (input) */}
-      <div className="rounded-xl border border-blue-200 bg-white px-2 py-1.5 shadow-sm">
-        <input
-          type="text"
-          inputMode="decimal"
-          value={row.qty ?? ""}
-          onChange={(e) => updateBatchRowQty(i, rowIdx, e.target.value)}
-          placeholder="Qty"
-          className="w-full bg-transparent text-xs text-slate-700 focus:outline-none"
-        />
-      </div>
+                                        {/* Return Qty (input) */}
+                                        <div className="rounded-xl border border-blue-200 bg-white px-2 py-1.5 shadow-sm">
+                                          <input
+                                            type="text"
+                                            inputMode="decimal"
+                                            value={row.qty ?? ""}
+                                            onChange={(e) => updateBatchRowQty(i, rowIdx, e.target.value)}
+                                            placeholder="Qty"
+                                            className="w-full bg-transparent text-xs text-slate-700 focus:outline-none"
+                                          />
+                                        </div>
 
-      {/* Delete */}
-      <button
-        type="button"
-        onClick={() => removeBatchRow(i, rowIdx)}
-        className="w-8 h-8 rounded-lg bg-red-50 hover:bg-red-100 flex items-center justify-center"
-        title="Delete row"
-      >
-        <Trash2 size={13} className="text-red-500" />
-      </button>
-    </div>
-  );
-})}
+                                        {/* Delete */}
+                                        <button
+                                          type="button"
+                                          onClick={() => removeBatchRow(i, rowIdx)}
+                                          className="w-8 h-8 rounded-lg bg-red-50 hover:bg-red-100 flex items-center justify-center"
+                                          title="Delete row"
+                                        >
+                                          <Trash2 size={13} className="text-red-500" />
+                                        </button>
+                                      </div>
+                                    );
+                                  })}
                                 </div>
                               </div>
                             </td>

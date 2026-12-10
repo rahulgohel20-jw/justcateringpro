@@ -149,22 +149,24 @@ const CrockeryCutleryReportModal = ({
           },
           isWithPrice: config.isWithPrice === 1,
           isShowExtraRate: config.isShowExtraRate === 1,
-          isFunctionWise : config.isFunctionWise === 1,
-          isContinuous : config.isContinuous ===1,
-          isContactNoVisible: config.isContactNoVisible === 1, 
-          isSignatureVisible: config.isSignatureVisible === 0 , 
+          isFunctionWise: config.isFunctionWise === 1,
+          isContinuous: config.isContinuous === 1,
+          isContactNoVisible: config.isContactNoVisible === 1,
+          isSignatureVisible: config.isSignatureVisible === 0,
           isShowPackageLabel: config.isShowPackageLabel === 0,
           isAddMenu: config.isAddMenu === 0,
           showLastPage: config.showLastPage === 0,
-          isAdvancePayment : config.isAdvancePayment === 0,
-          isNotes : config.isNotes == 0,
-          showAddOnLabel : config.showAddOnLabel === 0,
-          withOutBg : config.withOutBg === 0,
-          withVendor : config.withVendor === 0,
-          isAllItemTogether : config.isAllItemTogether === 0,
-          isShowRoomDetails : config.isShowRoomDetails === 0,
-          isShowFunctionDetails : config.isShowFunctionDetails === 0,
+          isAdvancePayment: config.isAdvancePayment === 0,
+          isNotes: config.isNotes == 0,
+          showAddOnLabel: config.showAddOnLabel === 0,
+          withOutBg: config.withOutBg === 0,
+          withVendor: config.withVendor === 0,
+          isAllItemTogether: config.isAllItemTogether === 0,
+          isShowRoomDetails: config.isShowRoomDetails === 0,
+          isShowFunctionDetails: config.isShowFunctionDetails === 0,
+          isShowBankDetails: config.isShowBankDetails === 0,
           isShowFunctionImg: config.isShowFunctionImg === 0,
+          isShowInstruction: config.isShowInstruction === 0,
         });
 
         setVisibleOptions(
@@ -191,15 +193,17 @@ const CrockeryCutleryReportModal = ({
             isShowPackageLabel: config.isShowPackageLabel,
             isAddMenu: config.isAddMenu,
             isAdvancePayment: config.isAdvancePayment,
-            isNotes : config.isNotes,
+            isNotes: config.isNotes,
             showLastPage: config.showLastPage,
             showAddOnLabel: config.showAddOnLabel,
             withOutBg: config.withOutBg,
             withVendor: config.withVendor,
-            isAllItemTogether:config.isAllItemTogether,
-            isShowRoomDetails:config.isShowRoomDetails,
-            isShowFunctionDetails:config.isShowFunctionDetails,
-            isShowFunctionImg:config.isShowFunctionImg,
+            isAllItemTogether: config.isAllItemTogether,
+            isShowRoomDetails: config.isShowRoomDetails,
+            isShowFunctionDetails: config.isShowFunctionDetails,
+            isShowBankDetails: config.isShowBankDetails,
+            isShowFunctionImg: config.isShowFunctionImg,
+            isShowInstruction: config.isShowInstruction,
           })
             .filter(([_, value]) => value === 1)
             .map(([key]) => key),
@@ -275,12 +279,12 @@ const CrockeryCutleryReportModal = ({
     const fetchItemsByAgency = async () => {
       setLoadingFilters(true);
       try {
-    
+
 
         const itemsRes = await GetSelectedItemsForReportFilter(
           eventFunctionId,
           eventId,
-          selectedAgency, 
+          selectedAgency,
         );
 
         if (itemsRes?.data?.success && itemsRes?.data?.data) {
@@ -407,20 +411,22 @@ const CrockeryCutleryReportModal = ({
       isItemInstruction: options.itemInstruction,
       isItemSlogan: options.itemSlogan,
       isCompanyDetails: options.CompanyInfo,
-       isContactNoVisible: options.isContactNoVisible,
-       isAddMenu: options.isAddMenu,
-       isAdvancePayment: options.isAdvancePayment,
-       showAddOnLabel: options.showAddOnLabel,
-       withOutBg: options.withOutBg,
-       withVendor: options.withVendor,
-       isAllItemTogether:options.isAllItemTogether,
-       isShowRoomDetails:options.isShowRoomDetails,
-       isShowFunctionDetails:options.isShowFunctionDetails,
-       isShowFunctionImg:options.isShowFunctionImg,
-       isNotes : options.isNotes,
-       showLastPage : options.showLastPage,
-       isSignatureVisible: options.isSignatureVisible,
-       isShowPackageLabel: options.isShowPackageLabel,
+      isContactNoVisible: options.isContactNoVisible,
+      isAddMenu: options.isAddMenu,
+      isAdvancePayment: options.isAdvancePayment,
+      showAddOnLabel: options.showAddOnLabel,
+      withOutBg: options.withOutBg,
+      withVendor: options.withVendor,
+      isAllItemTogether: options.isAllItemTogether,
+      isShowRoomDetails: options.isShowRoomDetails,
+      isShowFunctionDetails: options.isShowFunctionDetails,
+      isShowBankDetails: options.isShowBankDetails,
+      isShowFunctionImg: options.isShowFunctionImg,
+      isShowInstruction: options.isShowInstruction,
+      isNotes: options.isNotes,
+      showLastPage: options.showLastPage,
+      isSignatureVisible: options.isSignatureVisible,
+      isShowPackageLabel: options.isShowPackageLabel,
       isCompanyLogo: options.companyLogo,
       isPartyDetails: options.partyDetails,
       isWithQty: options.isWithQty,
@@ -444,25 +450,25 @@ const CrockeryCutleryReportModal = ({
       return;
     }
 
-  const formData = new FormData();
-Object.entries(payload).forEach(([key, value]) => {
-  if (Array.isArray(value)) {
-    // ✅ Sends as eventFunctionIds[]=1&eventFunctionIds[]=2&...
-    value.forEach((v) => formData.append(`${key}[]`, v));
-  } else {
-    formData.append(
-      key,
-      value === true ? "1" : value === false ? "0" : value,
-    );
-  }
-});
+    const formData = new FormData();
+    Object.entries(payload).forEach(([key, value]) => {
+      if (Array.isArray(value)) {
+        // ✅ Sends as eventFunctionIds[]=1&eventFunctionIds[]=2&...
+        value.forEach((v) => formData.append(`${key}[]`, v));
+      } else {
+        formData.append(
+          key,
+          value === true ? "1" : value === false ? "0" : value,
+        );
+      }
+    });
 
-// ➕ Font colors
-formData.append("headingFontColor", "rgba(0,0,0,1)");
-formData.append("descriptionFontColor", "rgba(0,0,0,1)");
-formData.append("contentFontColor", "rgba(0,0,0,1)");
+    // ➕ Font colors
+    formData.append("headingFontColor", "rgba(0,0,0,1)");
+    formData.append("descriptionFontColor", "rgba(0,0,0,1)");
+    formData.append("contentFontColor", "rgba(0,0,0,1)");
 
-setLoading(true);
+    setLoading(true);
     try {
       const { data } = await AddExclusiveReport(formData);
       if (data?.success && data?.report_path) {
@@ -505,14 +511,12 @@ setLoading(true);
     <button
       type="button"
       onClick={onChange}
-      className={`relative inline-flex h-6 w-11 items-center rounded-full transition ${
-        checked ? "bg-blue-600" : "bg-gray-300"
-      }`}
+      className={`relative inline-flex h-6 w-11 items-center rounded-full transition ${checked ? "bg-blue-600" : "bg-gray-300"
+        }`}
     >
       <span
-        className={`inline-block h-5 w-5 transform rounded-full bg-white transition ${
-          checked ? "translate-x-5" : "translate-x-1"
-        }`}
+        className={`inline-block h-5 w-5 transform rounded-full bg-white transition ${checked ? "translate-x-5" : "translate-x-1"
+          }`}
       />
     </button>
   );
@@ -543,11 +547,10 @@ setLoading(true);
           <button
             onClick={handleReport}
             disabled={loading}
-            className={`px-6 py-2 text-white rounded transition ${
-              loading
-                ? "bg-gray-400 cursor-not-allowed"
-                : "bg-[#005BA8] hover:bg-[#004a8d]"
-            }`}
+            className={`px-6 py-2 text-white rounded transition ${loading
+              ? "bg-gray-400 cursor-not-allowed"
+              : "bg-[#005BA8] hover:bg-[#004a8d]"
+              }`}
           >
             {loading ? "Generating..." : "Generate Report"}
           </button>
@@ -568,11 +571,10 @@ setLoading(true);
                 <button
                   key={lang}
                   onClick={() => setSelectedLanguage(lang)}
-                  className={`flex-1 py-2.5 font-medium transition ${
-                    selectedLanguage === lang
-                      ? "bg-[#005BA8] text-white"
-                      : "bg-white text-gray-700 hover:bg-gray-50"
-                  }`}
+                  className={`flex-1 py-2.5 font-medium transition ${selectedLanguage === lang
+                    ? "bg-[#005BA8] text-white"
+                    : "bg-white text-gray-700 hover:bg-gray-50"
+                    }`}
                 >
                   {lang.charAt(0).toUpperCase() + lang.slice(1)}
                 </button>

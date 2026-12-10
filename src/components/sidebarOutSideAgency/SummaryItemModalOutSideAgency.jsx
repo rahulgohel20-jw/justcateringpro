@@ -283,7 +283,9 @@ export default function SummaryItemModalOutsideAgency({
     formData.append("descriptionFontColor", "rgba(0,0,0,1)");
     formData.append("contentFontColor", "rgba(0,0,0,1)");
     formData.append("isShowFunctionDetails", 0);
+    formData.append("isShowBankDetails", 0);
     formData.append("isShowFunctionImg", 0);
+    formData.append("isShowInstruction", 0);
     formData.append("showAddOnLabel", 0);
     formData.append("showLastPage", 0);
     formData.append("isSignatureVisible", 0);
