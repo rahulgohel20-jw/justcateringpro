@@ -33,7 +33,8 @@ import {
   GetAllStorePOCode,
   GetByPoCode,
   getAllRawMaterialByUserId,
-  addOrUpdateBatchWisestore
+  addOrUpdateBatchWisestore,
+  addOrUpdateKitchenWisestore,
 } from "@/services/apiServices";
 import { useLocation, useNavigate } from "react-router";
 import Swal from "sweetalert2";
@@ -315,8 +316,10 @@ const AddStorePO = () => {
   const [stockTypes, setStockTypes] = useState([]);
   const [saving, setSaving] = useState(false);
   const [isBatchNoMode, setIsBatchNoMode] = useState(false);
+  const [isKitchenWiseMode, setIsKitchenWiseMode] = useState(false);
   const [expandedItemIndex, setExpandedItemIndex] = useState(null);
   const [batchAddSelection, setBatchAddSelection] = useState({});
+  const [kitchenAddSelection, setKitchenAddSelection] = useState({});
 
   // ── CR Code state ──────────────────────────
   const [crCodes, setCrCodes] = useState([]);
@@ -391,6 +394,7 @@ const AddStorePO = () => {
   const userId = localStorage.getItem("userId");
   const KITCHEN_DEFAULT_USER_IDS = [233]; // user IDs that should get the first kitchen auto-selected
   const canAccessbatchwise = hasModuleAccess("BatchWise Purchase");
+  const canAccessKitchenWise = hasModuleAccess("Kitchen Wise Store issue");
   const authStorage = JSON.parse(localStorage.getItem("auth-storage") || "{}");
   const isChildUser = authStorage?.state?.user?.ischilduser ?? false;
   const location = useLocation();
@@ -544,7 +548,9 @@ const AddStorePO = () => {
     setSelectedAllType(undefined);
 
     const isBatchWise = !!editData.isBatchWise;
+    const isKitchenWise = !isBatchWise && !!editData.isKitchenWise;
     setIsBatchNoMode(isBatchWise);
+    setIsKitchenWiseMode(isKitchenWise);
 
     if (isBatchWise) {
       setItems(
@@ -575,6 +581,34 @@ const AddStorePO = () => {
               unitId: r.unitId,
             })),
             detailRows: rows,
+          };
+        }),
+      );
+    } else if (isKitchenWise) {
+      setItems(
+        (editData.kitchenDetails || editData.kitchenWiseDetails || editData.details || []).map((d) => {
+          const rows = (d.kitchenList || []).map((k) => ({
+            kitchenId: k.kitchenId || 0,
+            kitchenName:
+              k.kitchenName ||
+              kitchenTypes.find((kt) => String(getTypeValue(kt)) === String(k.kitchenId))
+                ?.nameEnglish ||
+              "",
+            qty: k.qty ?? "",
+            unit: k.unitName || d.unitName || "",
+            unitId: k.unitId ?? d.unitId ?? 0,
+          }));
+
+          return {
+            rawMaterialId: d.rawMaterialId || 0,
+            item_name: d.rawMaterialName || "",
+            qty: sumRowsQty(rows, d.unitName || ""),
+            unit: d.unitName || "",
+            unitId: d.unitId || 0,
+            closingStock: d.closingStock ?? null,
+            closingStockUnit: d.closingStockUnitName || d.unitName || "",
+            isAddInStock: d.isAddInStock ?? true,
+            kitchenRows: rows,
           };
         }),
       );
@@ -637,6 +671,62 @@ const AddStorePO = () => {
     if (!crcode) {
       setItems([]);
       setForm((prev) => ({ ...prev, party_id: "", party_name: "", event_id: "" }));
+      return;
+    }
+
+    if (isKitchenWiseMode) {
+      const emptyKitchen = items.find(
+        (it) => !(it.kitchenRows || []).some((r) => r.kitchenId != null && Number(r.qty) > 0),
+      );
+      if (emptyKitchen) {
+        Swal.fire({
+          icon: "warning",
+          title: "Validation",
+          text: `Add at least one kitchen with qty for "${emptyKitchen.item_name}".`,
+          confirmButtonColor: "#3085d6",
+        });
+        return;
+      }
+
+      const kitchenPayload = buildKitchenWisePayload();
+
+      try {
+        setSaving(true);
+        const response = await addOrUpdateKitchenWisestore(kitchenPayload);
+        const result = response?.data;
+
+        if (result?.success === true) {
+          await sendLog("SAVE_SUCCESS", items, result?.data?.id || editData?.id || 0);
+          await Swal.fire({
+            icon: "success",
+            title: "Success!",
+            text: isEdit
+              ? "Kitchen store issue updated successfully."
+              : "Kitchen store issue saved successfully.",
+            confirmButtonColor: "#16a34a",
+          });
+          navigate("/stock-management/store-po");
+        } else {
+          await sendLog("SAVE_ERROR", items, editData?.id || 0);
+          Swal.fire({
+            icon: "error",
+            title: "Error",
+            text: result?.msg || "Failed to save kitchen-wise Store Issue.",
+            confirmButtonColor: "#d33",
+          });
+        }
+      } catch (error) {
+        console.error("Kitchen-wise save failed:", error);
+        await sendLog("SAVE_ERROR", items, editData?.id || 0);
+        Swal.fire({
+          icon: "error",
+          title: "Error",
+          text: "Failed to save kitchen-wise Store Issue. Please try again.",
+          confirmButtonColor: "#d33",
+        });
+      } finally {
+        setSaving(false);
+      }
       return;
     }
 
@@ -779,6 +869,62 @@ const AddStorePO = () => {
 
     if (!pocode) {
       setItems([]);
+      return;
+    }
+
+    if (isKitchenWiseMode) {
+      const emptyKitchen = items.find(
+        (it) => !(it.kitchenRows || []).some((r) => r.kitchenId != null && Number(r.qty) > 0),
+      );
+      if (emptyKitchen) {
+        Swal.fire({
+          icon: "warning",
+          title: "Validation",
+          text: `Add at least one kitchen with qty for "${emptyKitchen.item_name}".`,
+          confirmButtonColor: "#3085d6",
+        });
+        return;
+      }
+
+      const kitchenPayload = buildKitchenWisePayload();
+
+      try {
+        setSaving(true);
+        const response = await addOrUpdateKitchenWisestore(kitchenPayload);
+        const result = response?.data;
+
+        if (result?.success === true) {
+          await sendLog("SAVE_SUCCESS", items, result?.data?.id || editData?.id || 0);
+          await Swal.fire({
+            icon: "success",
+            title: "Success!",
+            text: isEdit
+              ? "Kitchen store issue updated successfully."
+              : "Kitchen store issue saved successfully.",
+            confirmButtonColor: "#16a34a",
+          });
+          navigate("/stock-management/store-po");
+        } else {
+          await sendLog("SAVE_ERROR", items, editData?.id || 0);
+          Swal.fire({
+            icon: "error",
+            title: "Error",
+            text: result?.msg || "Failed to save kitchen-wise Store Issue.",
+            confirmButtonColor: "#d33",
+          });
+        }
+      } catch (error) {
+        console.error("Kitchen-wise save failed:", error);
+        await sendLog("SAVE_ERROR", items, editData?.id || 0);
+        Swal.fire({
+          icon: "error",
+          title: "Error",
+          text: "Failed to save kitchen-wise Store Issue. Please try again.",
+          confirmButtonColor: "#d33",
+        });
+      } finally {
+        setSaving(false);
+      }
       return;
     }
 
@@ -932,13 +1078,14 @@ const AddStorePO = () => {
           isAddInStock: true,
           batchOptions,
           detailRows: initialRows,
+          kitchenRows: [],
         },
         ...prev,
       ]);
       setFocusQtyIndex(0);
-      if (isBatchNoMode) setExpandedItemIndex(0);
+      if (isBatchNoMode || isKitchenWiseMode) setExpandedItemIndex(0);
     },
-    [items, isBatchNoMode],
+    [items, isBatchNoMode, isKitchenWiseMode],
   );
   // Auto-select first kitchen for specific users (new entries only)
   useEffect(() => {
@@ -985,6 +1132,10 @@ const AddStorePO = () => {
           return { ...it, detailRows: value, qty: sumRowsQty(value, it.unit) };
         }
 
+        if (field === "kitchenRows") {
+          return { ...it, kitchenRows: value, qty: sumRowsQty(value, it.unit) };
+        }
+
         return it;
       }),
     );
@@ -1021,6 +1172,40 @@ const AddStorePO = () => {
 
     setBatchAddSelection((prev) => ({ ...prev, [index]: [] }));
   }, []);
+
+  const addKitchenRows = useCallback(
+    (index, selectedKitchenIds = []) => {
+      if (!Array.isArray(selectedKitchenIds) || selectedKitchenIds.length === 0) return;
+
+      setItems((prev) =>
+        prev.map((it, i) => {
+          if (i !== index) return it;
+
+          const rows = Array.isArray(it.kitchenRows) ? it.kitchenRows : [];
+          const already = new Set(rows.map((r) => String(r.kitchenId)));
+
+          const newRows = selectedKitchenIds
+            .filter((kid) => !already.has(String(kid)))
+            .map((kid) => {
+              const src = kitchenTypes.find((k) => String(getTypeValue(k)) === String(kid));
+              return {
+                kitchenId: kid,
+                kitchenName: src?.nameEnglish || "",
+                qty: "",
+                unit: it.unit || "",
+                unitId: it.unitId || 0,
+              };
+            });
+
+          const nextRows = [...rows, ...newRows];
+          return { ...it, kitchenRows: nextRows, qty: sumRowsQty(nextRows, it.unit) };
+        }),
+      );
+
+      setKitchenAddSelection((prev) => ({ ...prev, [index]: [] }));
+    },
+    [kitchenTypes],
+  );
 
   const typeOptions = stockTypes.map((t) => ({
     label: t.nameEnglish,
@@ -1080,6 +1265,48 @@ const AddStorePO = () => {
       podate: formatDateForApi(form.date),
       stockTypeId: Number(selectedGodownType || 0),
       kitchenTypeId: Number(selectedKitchenType || 0),
+      invoicetype: form.invoice_type || "",
+      remarks: form.remark || "",
+      status: form.status,
+      voucher: form.pocode || form.batch_no || "",
+      details,
+    };
+  };
+
+  const buildKitchenWisePayload = () => {
+    const details = items
+      .map((item) => {
+        const rows = Array.isArray(item.kitchenRows) ? item.kitchenRows : [];
+        const kitchenList = rows
+          .map((row) => ({
+            kitchenId: Number(row.kitchenId || 0),
+            qty: Number(row.qty || 0),
+            unitId: Number(row.unitId || item.unitId || 0),
+          }))
+          .filter((row) => row.kitchenId > 0 && row.qty > 0);
+
+        return {
+          rawMaterialId: item.rawMaterialId || 0,
+          isAddInStock: item.isAddInStock ?? true,
+          kitchenList,
+        };
+      })
+      .filter((item) => item.kitchenList.length > 0);
+
+    const resolvedCrId =
+      (isEdit ? editData?.crId : null) ||
+      crCodes.find((cr) => cr.crcode === selectedCrCode)?.id ||
+      0;
+
+    return {
+      id: isEdit ? editData?.id || 0 : 0,
+      crId: resolvedCrId,
+      crcode: selectedCrCode || "",
+      userId: Number(userId || 0),
+      partyId: Number(form.party_id || 0),
+      eventId: Number(form.event_id || 0),
+      podate: formatDateForApi(form.date),
+      stockTypeId: Number(selectedGodownType || 0),
       invoicetype: form.invoice_type || "",
       remarks: form.remark || "",
       status: form.status,
@@ -1168,6 +1395,62 @@ const AddStorePO = () => {
           icon: "error",
           title: "Error",
           text: "Failed to save batch-wise Store Issue. Please try again.",
+          confirmButtonColor: "#d33",
+        });
+      } finally {
+        setSaving(false);
+      }
+      return;
+    }
+
+    if (isKitchenWiseMode) {
+      const emptyKitchen = items.find(
+        (it) => !(it.kitchenRows || []).some((r) => r.kitchenId != null && Number(r.qty) > 0),
+      );
+      if (emptyKitchen) {
+        Swal.fire({
+          icon: "warning",
+          title: "Validation",
+          text: `Add at least one kitchen with qty for "${emptyKitchen.item_name}".`,
+          confirmButtonColor: "#3085d6",
+        });
+        return;
+      }
+
+      const kitchenPayload = buildKitchenWisePayload();
+
+      try {
+        setSaving(true);
+        const response = await addOrUpdateKitchenWisestore(kitchenPayload);
+        const result = response?.data;
+
+        if (result?.success === true) {
+          await sendLog("SAVE_SUCCESS", items, result?.data?.id || editData?.id || 0);
+          await Swal.fire({
+            icon: "success",
+            title: "Success!",
+            text: isEdit
+              ? "Kitchen store issue updated successfully."
+              : "Kitchen store issue saved successfully.",
+            confirmButtonColor: "#16a34a",
+          });
+          navigate("/stock-management/store-po");
+        } else {
+          await sendLog("SAVE_ERROR", items, editData?.id || 0);
+          Swal.fire({
+            icon: "error",
+            title: "Error",
+            text: result?.msg || "Failed to save kitchen-wise Store Issue.",
+            confirmButtonColor: "#d33",
+          });
+        }
+      } catch (error) {
+        console.error("Kitchen-wise save failed:", error);
+        await sendLog("SAVE_ERROR", items, editData?.id || 0);
+        Swal.fire({
+          icon: "error",
+          title: "Error",
+          text: "Failed to save kitchen-wise Store Issue. Please try again.",
           confirmButtonColor: "#d33",
         });
       } finally {
@@ -1327,12 +1610,33 @@ const AddStorePO = () => {
                     size="small"
                     checked={isBatchNoMode}
                     disabled={isEdit}
-                    onChange={(checked) => setIsBatchNoMode(checked)}
+                    onChange={(checked) => {
+                      setIsBatchNoMode(checked);
+                      if (checked) setIsKitchenWiseMode(false);
+                    }}
                   />
                 </div>
               </div>
             )}
-
+            {canAccessKitchenWise && (
+              <div className="col-span-1">
+                <label className={labelClass}>
+                  <Tag size={16} /> Kitchen Wise
+                </label>
+                <div className="flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50/60 h-[38px]">
+                  <span className="text-xs text-slate-600 leading-snug">Enable kitchen wise</span>
+                  <Switch
+                    size="small"
+                    checked={isKitchenWiseMode}
+                    disabled={isEdit}
+                    onChange={(checked) => {
+                      setIsKitchenWiseMode(checked);
+                      if (checked) setIsBatchNoMode(false);
+                    }}
+                  />
+                </div>
+              </div>
+            )}
             {!isBatchNoMode && (
               <div className="col-span-1">
                 <label className={labelClass}>
@@ -1482,28 +1786,30 @@ const AddStorePO = () => {
                 </div>
 
                 {/* ── Kitchen ── */}
-                <div>
-                  <label className={labelClass}>
-                    <Tag size={16} /> Kitchen
-                  </label>
-                  <Select
-                    showSearch
-                    allowClear
-                    placeholder="Select Kitchen Type"
-                    style={{ width: "100%", height: "38px" }}
-                    value={selectedKitchenType}
-                    onChange={(value) => {
-                      setSelectedKitchenType(value);
-                    }}
-                    options={kitchenTypes.map((t) => ({
-                      label: t.nameEnglish,
-                      value: getTypeValue(t),
-                    }))}
-                    filterOption={(input, option) =>
-                      (option?.label ?? "").toLowerCase().includes(input.toLowerCase())
-                    }
-                  />
-                </div>
+                {!isKitchenWiseMode && (
+                  <div>
+                    <label className={labelClass}>
+                      <Tag size={16} /> Kitchen
+                    </label>
+                    <Select
+                      showSearch
+                      allowClear
+                      placeholder="Select Kitchen Type"
+                      style={{ width: "100%", height: "38px" }}
+                      value={selectedKitchenType}
+                      onChange={(value) => {
+                        setSelectedKitchenType(value);
+                      }}
+                      options={kitchenTypes.map((t) => ({
+                        label: t.nameEnglish,
+                        value: getTypeValue(t),
+                      }))}
+                      filterOption={(input, option) =>
+                        (option?.label ?? "").toLowerCase().includes(input.toLowerCase())
+                      }
+                    />
+                  </div>
+                )}
               </div>
 
 
@@ -1517,40 +1823,7 @@ const AddStorePO = () => {
               <Select
                 style={{ width: "100%", height: "38px" }}
                 value={form.status}
-                onChange={async (val) => {
-                  setForm((p) => ({ ...p, status: val }));
-                  const poid = editData?.id || editData?.issueid;
-                  console.log("POID", poid);
-
-                  if (isEdit && editData?.id) {
-                    try {
-                      await StatusStorePO(poid, val);
-                      Swal.fire({
-                        toast: true,
-                        position: "top-end",
-                        icon: "success",
-                        title: `Status updated to ${val}`,
-                        showConfirmButton: false,
-                        timer: 1500,
-                      });
-                    } catch (error) {
-                      console.error("Status update failed:", error);
-                      // Revert the dropdown back on failure
-                      setForm((p) => ({
-                        ...p,
-                        status: editData?.status || "Pending",
-                      }));
-                      Swal.fire({
-                        toast: true,
-                        position: "top-end",
-                        icon: "error",
-                        title: "Failed to update status",
-                        showConfirmButton: false,
-                        timer: 2000,
-                      });
-                    }
-                  }
-                }}
+                disabled
                 options={STATUS_OPTIONS.map((s) => ({
                   value: s.value,
                   label: s.label,
@@ -1864,6 +2137,7 @@ const AddStorePO = () => {
                 ) : (
                   filteredItems.map(({ item, originalIndex: i }, displayIdx) => {
                     const detailRows = Array.isArray(item.detailRows) ? item.detailRows : [];
+                    const kitchenRows = Array.isArray(item.kitchenRows) ? item.kitchenRows : [];
                     return (
                       <Fragment key={i}>
                         <tr
@@ -1898,7 +2172,7 @@ const AddStorePO = () => {
                             <input
                               type="text"
                               inputMode="decimal"
-                              readOnly={isBatchNoMode}
+                              readOnly={isBatchNoMode || isKitchenWiseMode}
                               ref={(el) => (qtyInputRefs.current[i] = el)}
                               value={item.qty}
                               onChange={(e) => updateQty(i, e.target.value)}
@@ -1947,14 +2221,22 @@ const AddStorePO = () => {
                           </td>
                           <td className="px-4 py-2 w-20">
                             <div className="flex items-center justify-end gap-2">
-                              {isBatchNoMode && (
+                              {(isBatchNoMode || isKitchenWiseMode) && (
                                 <button
                                   type="button"
                                   onClick={() =>
                                     setExpandedItemIndex((prev) => (prev === i ? null : i))
                                   }
                                   className="w-7 h-7 rounded-lg border border-slate-200 bg-white text-slate-500 hover:bg-slate-50 flex items-center justify-center transition-colors"
-                                  title={expandedItemIndex === i ? "Hide batch details" : "View batch details"}
+                                  title={
+                                    expandedItemIndex === i
+                                      ? isKitchenWiseMode
+                                        ? "Hide kitchen details"
+                                        : "Hide batch details"
+                                      : isKitchenWiseMode
+                                        ? "View kitchen details"
+                                        : "View batch details"
+                                  }
                                 >
                                   {expandedItemIndex === i ? (
                                     <ChevronUp size={13} />
@@ -2120,6 +2402,141 @@ const AddStorePO = () => {
                                       </div>
                                     );
                                   })}
+                                </div>
+                              </div>
+                            </td>
+                          </tr>
+                        )}
+
+                        {isKitchenWiseMode && expandedItemIndex === i && (
+                          <tr className="bg-blue-50/40">
+                            <td colSpan={8} className="px-4 py-4">
+                              <div className="rounded-2xl border border-blue-200 bg-gradient-to-r from-blue-50 via-blue-100/40 to-blue-50 p-3 shadow-inner">
+                                <div className="flex items-center justify-between gap-3 mb-3">
+                                  <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-blue-700">
+                                    Kitchen Details
+                                  </span>
+                                  <div className="flex items-center gap-2">
+                                    <Select
+                                      mode="multiple"
+                                      showSearch
+                                      allowClear
+                                      maxTagCount="responsive"
+                                      placeholder="Select kitchens"
+                                      value={kitchenAddSelection[i] || []}
+                                      onChange={(vals) =>
+                                        setKitchenAddSelection((p) => ({ ...p, [i]: vals }))
+                                      }
+                                      style={{ width: 360 }}
+                                      options={kitchenTypes.map((k) => {
+                                        const kId = getTypeValue(k);
+                                        const used = kitchenRows.some(
+                                          (r) => String(r.kitchenId) === String(kId),
+                                        );
+                                        const text = k.nameEnglish || "";
+                                        return {
+                                          value: kId,
+                                          searchLabel: text,
+                                          disabled: used,
+                                          label: (
+                                            <div className="flex justify-between items-center">
+                                              <span className={used ? "text-gray-400" : ""}>{text}</span>
+                                              {used && (
+                                                <span className="text-xs text-green-600 font-semibold">Added</span>
+                                              )}
+                                            </div>
+                                          ),
+                                        };
+                                      })}
+                                      filterOption={(input, option) =>
+                                        (option?.searchLabel ?? "").toLowerCase().includes(input.toLowerCase())
+                                      }
+                                    />
+                                    <button
+                                      type="button"
+                                      onClick={() => addKitchenRows(i, kitchenAddSelection[i])}
+                                      disabled={!kitchenAddSelection[i]?.length}
+                                      className="px-2.5 py-1.5 rounded-lg border border-blue-300 bg-white text-[10px] font-bold uppercase tracking-wide text-blue-700 shadow-sm hover:bg-blue-100 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                                    >
+                                      + Add {kitchenAddSelection[i]?.length > 1 ? `(${kitchenAddSelection[i].length})` : "Row"}
+                                    </button>
+                                  </div>
+                                </div>
+
+                                <div className="space-y-2">
+                                  <div className="grid grid-cols-[minmax(0,1fr)_120px_140px_36px] gap-2 text-[10px] font-bold uppercase tracking-[0.12em] text-blue-700">
+                                    <div className="px-2">Kitchen Name</div>
+                                    <div className="px-2">Unit</div>
+                                    <div className="px-2">Qty</div>
+                                    <div />
+                                  </div>
+
+                                  {kitchenRows.length === 0 && (
+                                    <div className="text-xs text-slate-400 px-2 py-2">
+                                      Select kitchens above and click "+ Add Row".
+                                    </div>
+                                  )}
+
+                                  {kitchenRows.map((row, rowIdx) => (
+                                    <div
+                                      key={`${i}-kitchen-${row.kitchenId}-${rowIdx}`}
+                                      className="grid grid-cols-[minmax(0,1fr)_120px_140px_36px] gap-2 items-center"
+                                    >
+                                      <div className="rounded-xl border border-blue-200 bg-slate-50 px-3 py-2 shadow-sm">
+                                        <span className="text-xs font-medium text-slate-700">
+                                          {row.kitchenName ||
+                                            kitchenTypes.find(
+                                              (kt) =>
+                                                String(getTypeValue(kt)) ===
+                                                String(row.kitchenId),
+                                            )?.nameEnglish ||
+                                            "—"}
+                                        </span>
+                                      </div>
+
+                                      <div className="rounded-xl border border-slate-200 bg-slate-100 px-3 py-2 cursor-not-allowed">
+                                        <span className="text-xs font-medium text-slate-600">
+                                          {row.unit || item.unit || "—"}
+                                        </span>
+                                      </div>
+
+                                      <div className="rounded-xl border border-blue-200 bg-white px-2 py-1.5 shadow-sm">
+                                        <input
+                                          type="text"
+                                          inputMode="decimal"
+                                          value={row.qty ?? ""}
+                                          placeholder="Qty"
+                                          className="w-full bg-transparent text-xs text-slate-700 focus:outline-none"
+                                          onChange={(e) => {
+                                            const val = e.target.value;
+                                            if (!/^\d*\.?\d*$/.test(val)) return;
+                                            updateItemMeta(
+                                              i,
+                                              "kitchenRows",
+                                              kitchenRows.map((r, idx) =>
+                                                idx === rowIdx ? { ...r, qty: val } : r,
+                                              ),
+                                            );
+                                          }}
+                                        />
+                                      </div>
+
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          updateItemMeta(
+                                            i,
+                                            "kitchenRows",
+                                            kitchenRows.filter((_, idx) => idx !== rowIdx),
+                                          )
+                                        }
+                                        className="w-8 h-8 rounded-lg bg-red-50 hover:bg-red-100 flex items-center justify-center transition-colors"
+                                        title="Delete row"
+                                      >
+                                        <Trash2 size={13} className="text-red-500" />
+                                      </button>
+                                    </div>
+                                  ))}
                                 </div>
                               </div>
                             </td>

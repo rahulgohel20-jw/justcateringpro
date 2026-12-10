@@ -15,7 +15,8 @@ import {
   StorePoPricePdf,
   generateDatewiseStoreIssueReport,
   WhatsAppPdf,
-  GetStockTypeByUserId
+  GetStockTypeByUserId,
+  StatusStorePO,
 } from "../../../services/apiServices";
 import { usePermission } from "../../../hooks/usePermission";
 import Swal from "sweetalert2";
@@ -485,12 +486,59 @@ const StorePo = () => {
 
   const handleSearch = (e) => setSearchQuery(e.target.value);
 
+  const handleStatusChange = async (id, newStatus) => {
+    const result = await Swal.fire({
+      title: "Change Status?",
+      text: `Are you sure you want to change status to "${newStatus}"?`,
+      icon: "question",
+      showCancelButton: true,
+      confirmButtonColor: "#2563eb",
+      cancelButtonColor: "#6b7280",
+      confirmButtonText: "Yes, update it!",
+      cancelButtonText: "Cancel",
+    });
+
+    if (!result.isConfirmed) return;
+
+    try {
+      const res = await StatusStorePO(id, newStatus);
+      if (res?.data?.success !== false) {
+        setRefreshKey((k) => k + 1);
+        await Swal.fire({
+          icon: "success",
+          title: "Updated!",
+          text: `Status changed to ${newStatus}`,
+          timer: 1500,
+          showConfirmButton: false,
+        });
+      } else {
+        Swal.fire({
+          icon: "error",
+          title: "Failed!",
+          text: res?.data?.msg || "Failed to update status",
+        });
+      }
+    } catch (error) {
+      console.error("Status update error:", error);
+      Swal.fire({
+        icon: "error",
+        title: "Error!",
+        text: "Something went wrong while updating status",
+      });
+    }
+  };
+
   const sendLog = async (status, item = {}) => {
     try {
       const poId = item.id || item.issueid || 0;
       const poCode = item.pocode || "-";
       const party = item.partyName || "-";
-      const totalItems = item.details?.length ?? item.totalItems ?? "N/A";
+      const totalItems =
+        item.details?.length ||
+        item.batchWiseDetails?.length ||
+        item.kitchenDetails?.length ||
+        item.totalItems ||
+        "N/A";
 
       const description =
         status === "DELETE_SUCCESS"
@@ -841,7 +889,7 @@ const StorePo = () => {
             <div className="filItems relative">
               <i className="ki-filled ki-magnifier leading-none text-md text-primary absolute top-1/2 start-0 -translate-y-1/2 ms-3"></i>
               <input
-                className="input pl-8"
+                className="input pl-8 pr-8"
                 placeholder={intl.formatMessage({
                   id: "USER.STORE_PO.SEARCH",
                   defaultMessage: "Search Store Issue",
@@ -850,6 +898,16 @@ const StorePo = () => {
                 value={searchQuery}
                 onChange={handleSearch}
               />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery("")}
+                  className="absolute top-1/2 end-2.5 -translate-y-1/2 text-gray-400 hover:text-gray-700"
+                  aria-label="Clear search"
+                >
+                  &times;
+                </button>
+              )}
             </div>
           </div>
 
@@ -878,29 +936,31 @@ const StorePo = () => {
 
         <div className="relative">
           <div className="relative">
-<TableComponent
-  key={refreshKey}
-  columns={columns(
-    permissions.edit ? handleEdit : null,
-    permissions.delete ? handleDelete : null,
-    handlePrint,
-    handleExcel,
-    handleStorePoPdf,
-  )}
-  serverSide
-  onFetchData={handleFetchData}
-  paginationSize={10}
-  getRowClassName={getRowClassName}
-/>
-</div>
-         {tableLoading && (
-  <div className="fixed inset-0 z-[60] flex items-center justify-center bg-white/70">
-    <div className="flex flex-col items-center gap-3">
-      <div className="h-10 w-10 animate-spin rounded-full border-4 border-primary border-t-transparent" />
-      <p className="text-sm font-medium text-gray-600">Loading...</p>
-    </div>
-  </div>
-)}
+            <TableComponent
+              key={`${refreshKey}-${debouncedSearch}`}
+              columns={columns(
+                permissions.edit ? handleEdit : null,
+                permissions.delete ? handleDelete : null,
+                handlePrint,
+                handleExcel,
+                handleStorePoPdf,
+                handleStatusChange,
+                permissions.edit,
+              )}
+              serverSide
+              onFetchData={handleFetchData}
+              paginationSize={10}
+              getRowClassName={getRowClassName}
+            />
+          </div>
+          {tableLoading && (
+            <div className="fixed inset-0 z-[60] flex items-center justify-center bg-white/70">
+              <div className="flex flex-col items-center gap-3">
+                <div className="h-10 w-10 animate-spin rounded-full border-4 border-primary border-t-transparent" />
+                <p className="text-sm font-medium text-gray-600">Loading...</p>
+              </div>
+            </div>
+          )}
         </div>
       </Container>
 

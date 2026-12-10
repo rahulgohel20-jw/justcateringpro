@@ -9,6 +9,7 @@ import {
   GetStockPdfReport, GetStockPdfReport2, GetStockExcelReport,
 } from "../../../services/apiServices";
 import { useStockTypePermission } from "../../../hooks/useStockTypePermission";
+import { useModuleAccess } from "../../../hooks/useModuleAccess";
 import { message, Modal, Switch } from "antd";
 
 // ── Constants ──────────────────────────────────────────────────────────────
@@ -319,6 +320,12 @@ const [dwsKitchenType, setDwsKitchenType]   = useState(undefined);
  const [dwsMainType, setDwsMainType] = useState(1);
   const [dwsType,     setDwsType]     = useState("");
 
+  // Date Wise Kitchen Stock filters
+  const [dwsKFrom, setDwsKFrom] = useState("");
+  const [dwsKTo, setDwsKTo] = useState("");
+  const [dwsKCategory, setDwsKCategory] = useState("");
+  const [dwsKKitchenType, setDwsKKitchenType] = useState("");
+
   // Preview modal state
   const [previewOpen,   setPreviewOpen]   = useState(false);
   const [activeSection, setActiveSection] = useState("");
@@ -333,11 +340,15 @@ const [dwsKitchenType, setDwsKitchenType]   = useState(undefined);
   // Loading states
   const [soPrintLoading,  setSoPrintLoading]  = useState(false);
   const [dwsPrintLoading, setDwsPrintLoading] = useState(false);
+  const [dwsKPrintLoading, setDwsKPrintLoading] = useState(false);
   const [soExcelLoading,  setSoExcelLoading]  = useState(false);
   const [dwsExcelLoading, setDwsExcelLoading] = useState(false);
+  const [dwsKExcelLoading, setDwsKExcelLoading] = useState(false);
   const [printLoading,    setPrintLoading]    = useState(false);
   const [modalExcelLoading, setModalExcelLoading] = useState(false);
   const { filterStockTypes } = useStockTypePermission();
+  const { hasModuleAccess } = useModuleAccess();
+  const canAccessKitchenWise = hasModuleAccess("Kitchen Wise Store issue");
 const [printModalOpen, setPrintModalOpen] = useState(false);
 const [showCompanyDetails, setShowCompanyDetails] = useState(false); 
 const [showwithimages, setShowwithimages] = useState(false);
@@ -355,15 +366,36 @@ const [pendingPrintFn, setPendingPrintFn] = useState(null);
     if (url) setTimeout(() => window.open(url, "_blank", "noopener,noreferrer"), 0);
   };
 
-const getFilters = useCallback((section) => ({
-  catId:         section === "stockOrder" ? soCategory || 0 : dwsCategory || 0,
-  stockId:       section === "stockOrder" ? soGodownType || 0 : dwsGodownType || 0,
-  kitchenTypeId: section === "stockOrder" ? soKitchenType || 0 : dwsKitchenType || 0,
-  fromDate:      section === "stockOrder" ? "" : formatDate(dwsFrom),
-  toDate:        section === "stockOrder" ? "" : formatDate(dwsTo),
-}), [soCategory, soGodownType, soKitchenType,
+const getFilters = useCallback((section) => {
+  if (section === "stockOrder") {
+    return {
+      catId: soCategory || 0,
+      stockId: soGodownType || 0,
+      kitchenTypeId: soKitchenType || 0,
+      fromDate: "",
+      toDate: "",
+    };
+  }
+  if (section === "dateWiseKitchen") {
+    return {
+      catId: dwsKCategory || 0,
+      stockId: dwsKKitchenType || 0,
+      kitchenTypeId: dwsKKitchenType || 0,
+      fromDate: formatDate(dwsKFrom),
+      toDate: formatDate(dwsKTo),
+    };
+  }
+  return {
+    catId: dwsCategory || 0,
+    stockId: dwsGodownType || 0,
+    kitchenTypeId: dwsKitchenType || 0,
+    fromDate: formatDate(dwsFrom),
+    toDate: formatDate(dwsTo),
+  };
+}, [soCategory, soGodownType, soKitchenType,
      dwsCategory, dwsGodownType, dwsKitchenType,
-     dwsFrom, dwsTo]);
+     dwsFrom, dwsTo,
+     dwsKCategory, dwsKKitchenType, dwsKFrom, dwsKTo]);
 
 const handleOpenPrintModal = (printFn) => {
   setPendingPrintFn(() => printFn);
@@ -622,6 +654,79 @@ const handleModalExcel = () => {
     </div>
   </div>
 </SectionCard>
+
+        {/* Date Wise Stock Report (Kitchen) — only if Kitchen Wise Store issue is granted */}
+        {canAccessKitchenWise && (
+          <SectionCard icon={ClipboardList} title="Date Wise Stock Report (Kitchen)">
+            <div className="flex flex-col gap-4">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <DateField label="From Date" value={dwsKFrom} onChange={setDwsKFrom} />
+                <DateField label="To Date" value={dwsKTo} onChange={setDwsKTo} />
+                <SelectField
+                  label="Item Category"
+                  value={dwsKCategory}
+                  onChange={setDwsKCategory}
+                  options={categories}
+                />
+                <SelectField
+                  label="Type (Kitchen)"
+                  value={dwsKKitchenType}
+                  onChange={setDwsKKitchenType}
+                  options={dwsKitchenTypes}
+                />
+              </div>
+              <div className="flex justify-end gap-2">
+                <ActionButton
+                  onClick={() =>
+                    handleOpenPrintModal((isCompanyDetails, withImage) =>
+                      downloadPdf(
+                        () =>
+                          GetStockPdfReport(
+                            userId,
+                            dwsKCategory || 0,
+                            dwsKKitchenType || 0,
+                            formatDate(dwsKFrom),
+                            formatDate(dwsKTo),
+                            isCompanyDetails,
+                            "",
+                            dwsKKitchenType || 0,
+                            withImage,
+                          ),
+                        setDwsKPrintLoading,
+                      ),
+                    )
+                  }
+                  loading={dwsKPrintLoading}
+                  icon={Printer}
+                  label="Print"
+                />
+                <ActionButton
+                  onClick={() =>
+                    downloadExcel(
+                      dwsKCategory || 0,
+                      dwsKKitchenType || 0,
+                      formatDate(dwsKFrom),
+                      formatDate(dwsKTo),
+                      setDwsKExcelLoading,
+                      "",
+                      dwsKKitchenType || 0,
+                    )
+                  }
+                  loading={dwsKExcelLoading}
+                  icon={FileSpreadsheet}
+                  label="Excel"
+                  variant="excel"
+                />
+                <ActionButton
+                  onClick={() => openPreview("dateWiseKitchen")}
+                  icon={Eye}
+                  label="Preview"
+                  variant="primary"
+                />
+              </div>
+            </div>
+          </SectionCard>
+        )}
 <Modal
   title="Print Report"
   centered
