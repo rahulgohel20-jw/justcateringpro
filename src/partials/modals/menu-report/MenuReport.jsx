@@ -325,7 +325,9 @@ const buildOptionsFromConfig = (config, { isDefaultHalfPaxOn, canAccessStock, ca
   isShowRoomDetails: canShowRoomDetails ? config.isShowRoomDetails === 0 : false,
   isShowFunctionDetails: config.isShowFunctionDetails === 1,
   isShowFunctionImg: config.isShowFunctionImg === 0,
+  isShowInstruction: config.isShowInstruction === 0,
   isNotes: config.isNotes === 0,
+  isShowBankDetails: config.isShowBankDetails === 1,
   showLastPage: false,
 });
 
@@ -383,6 +385,8 @@ const getVisibleOptionKeys = (config, { isDefaultHalfPaxOn, canAccessStock, canS
     isShowRoomDetails: canShowRoomDetails ? config.isShowRoomDetails : false,
     isShowFunctionDetails: config.isShowFunctionDetails,
     isShowFunctionImg: config.isShowFunctionImg,
+    isShowInstruction: config.isShowInstruction,
+    isShowBankDetails: config.isShowBankDetails,
     isAddShortMenu: isFlagOn(config.isAddShortMenu),
   })
     .filter(([, value]) => value)
@@ -592,6 +596,8 @@ const MenuReport = ({
     isShowRoomDetails: "Show Room Details",
     isShowFunctionDetails: "show Function Details",
     isShowFunctionImg: "Show Function Img",
+    isShowInstruction: "show instruction",
+    isShowBankDetails: "Show Bank Details",
     isAddShortMenu: "Add Short Menu",
   };
 
@@ -821,6 +827,8 @@ const MenuReport = ({
             isShowRoomDetails: false,
             isShowFunctionDetails: false,
             isShowFunctionImg: false,
+            isShowInstruction: false,
+            isShowBankDetails: false,
 
           });
           setVisibleOptions([]);
@@ -929,9 +937,11 @@ const MenuReport = ({
           withVendor: config.withVendor === 0,
           isAllItemTogether: config.isAllItemTogether === 0,
           isShowFunctionImg: config.isShowFunctionImg === 0,
+          isShowInstruction: config.isShowInstruction === 0,
           isShowRoomDetails: canShowRoomDetails ? config.isShowRoomDetails === 0 : false,
           isShowFunctionDetails: config.isShowFunctionDetails === 1,
           isNotes: config.isNotes === 0,
+          isShowBankDetails: config.isShowBankDetails === 1,
           isAddShortMenu: false,
           showLastPage: false,
         });
@@ -988,8 +998,10 @@ const MenuReport = ({
             withVendor: config.withVendor,
             isAllItemTogether: config.isAllItemTogether,
             isShowFunctionImg: config.isShowFunctionImg,
+            isShowInstruction: config.isShowInstruction,
             isShowRoomDetails: canShowRoomDetails ? config.isShowRoomDetails : false,
             isShowFunctionDetails: config.isShowFunctionDetails,
+            isShowBankDetails: config.isShowBankDetails,
             isAddShortMenu: isFlagOn(config.isAddShortMenu),
           })
             .filter(([_, value]) => value)
@@ -1473,8 +1485,10 @@ const MenuReport = ({
       withVendor: opts.withVendor,
       isAllItemTogether: opts.isAllItemTogether,
       isShowFunctionImg: opts.isShowFunctionImg,
+      isShowInstruction: opts.isShowInstruction,
       isShowRoomDetails: opts.isShowRoomDetails,
       isShowFunctionDetails: opts.isShowFunctionDetails,
+      isShowBankDetails: opts.isShowBankDetails,
       isNotes: opts.isNotes,
       showAddOnLabel: opts.showAddOnLabel,
       showLastPage: 1,

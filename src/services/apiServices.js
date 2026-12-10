@@ -294,6 +294,8 @@ export const GetQuotationReport = (
   startDate = "",
   endDate = "",
   partyId = -1,
+  isShowBankDetails = 0,
+  isShowInstruction = 0,
 ) => {
   const params = new URLSearchParams({
     adminTemplateModuleId,
@@ -317,6 +319,8 @@ export const GetQuotationReport = (
     isShowCashAmount,
     isShowChequeAmount,
     invoiceId,
+    isShowBankDetails,
+    isShowInstruction,
   });
 
   // Only send the date range and party when they are provided
@@ -4158,6 +4162,10 @@ export const addOrUpdateBatchWisestoreissue = (data) => {
 
 export const addOrUpdateBatchWisestore = (data) => {
   return POST(`/storepo/add-update-batchwise`, data);
+};
+
+export const addOrUpdateKitchenWisestore = (data) => {
+  return POST(`/storepo/add-update-kitchen-wise`, data);
 };
 
 export const getAllRawMaterialByUserId = (page, size, userId, searchName = "") => {

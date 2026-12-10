@@ -39,7 +39,7 @@ const AddRawMaterial = ({
   const [unitId, setUnitId] = useState(unit[0]?.id || 1);
   const [errors, setErrors] = useState({});
 
- 
+
   useEffect(() => {
     if (!isOpen) {
       setSearchTerm("");
@@ -53,14 +53,14 @@ const AddRawMaterial = ({
     }
   }, [isOpen]);
 
-  
+
   useEffect(() => {
     if (unit.length > 0 && !unitId) {
       setUnitId(unit[0].id);
     }
   }, [unit]);
 
- 
+
   const handleSearchInput = (value) => {
     setSearchTerm(value);
     setSelectedMaterial(null);
@@ -90,33 +90,33 @@ const AddRawMaterial = ({
     }, 350);
   };
 
- const handleSelectMaterial = (item) => {
-  if (isAlreadyAdded(item)) {
-    setErrors((prev) => ({
-      ...prev,
-      material: "This material is already added.",
-    }));
+  const handleSelectMaterial = (item) => {
+    if (isAlreadyAdded(item)) {
+      setErrors((prev) => ({
+        ...prev,
+        material: "This material is already added.",
+      }));
+      setShowDropdown(false);
+      return;
+    }
+
+    const nativeUnitId = item.unit?.id || item.units?.id || unitId;
+
+    setSelectedMaterial({
+      id: item.id,
+      name: item.nameEnglish || item.name || "",
+      unitId: nativeUnitId,
+      unitName: item.unit?.nameEnglish || item.units?.nameEnglish || "",
+      unitHierarchy: item.unitHierarchy || null,
+      supplierRate: item.supplierRate || 0,
+    });
+    setSearchTerm(item.nameEnglish || item.name || "");
+
+    // ✅ default the dropdown to the item's own unit, not the hierarchy's parent
+    setUnitId(nativeUnitId);
     setShowDropdown(false);
-    return;
-  }
-
-  const nativeUnitId = item.unit?.id || item.units?.id || unitId;
-
-  setSelectedMaterial({
-    id: item.id,
-    name: item.nameEnglish || item.name || "",
-    unitId: nativeUnitId,
-    unitName: item.unit?.nameEnglish || item.units?.nameEnglish || "",
-    unitHierarchy: item.unitHierarchy || null,
-    supplierRate: item.supplierRate || 0,
-  });
-  setSearchTerm(item.nameEnglish || item.name || "");
-
-  // ✅ default the dropdown to the item's own unit, not the hierarchy's parent
-  setUnitId(nativeUnitId);
-  setShowDropdown(false);
-  setErrors((prev) => ({ ...prev, material: "" }));
-};
+    setErrors((prev) => ({ ...prev, material: "" }));
+  };
 
   const validate = () => {
     const newErrors = {};
@@ -131,115 +131,115 @@ const AddRawMaterial = ({
   };
 
   const getRatePerUnit = (baseRate, hierarchy, nativeUnitId, targetUnitId) => {
-  if (!hierarchy || nativeUnitId === targetUnitId) return baseRate;
+    if (!hierarchy || nativeUnitId === targetUnitId) return baseRate;
 
-  // price per parent unit
-  let pricePerParent;
-  if (nativeUnitId === hierarchy.unitId) {
-    pricePerParent = baseRate;
-  } else {
-    const nativeChild = hierarchy.children?.find((c) => c.unitId === nativeUnitId);
-    pricePerParent = nativeChild?.equivalentValue
-      ? baseRate * nativeChild.equivalentValue
-      : baseRate;
-  }
+    // price per parent unit
+    let pricePerParent;
+    if (nativeUnitId === hierarchy.unitId) {
+      pricePerParent = baseRate;
+    } else {
+      const nativeChild = hierarchy.children?.find((c) => c.unitId === nativeUnitId);
+      pricePerParent = nativeChild?.equivalentValue
+        ? baseRate * nativeChild.equivalentValue
+        : baseRate;
+    }
 
-  // price per target unit
-  if (targetUnitId === hierarchy.unitId) {
-    return pricePerParent;
-  }
-  const targetChild = hierarchy.children?.find((c) => c.unitId === targetUnitId);
-  return targetChild?.equivalentValue
-    ? pricePerParent / targetChild.equivalentValue
-    : pricePerParent;
-};
+    // price per target unit
+    if (targetUnitId === hierarchy.unitId) {
+      return pricePerParent;
+    }
+    const targetChild = hierarchy.children?.find((c) => c.unitId === targetUnitId);
+    return targetChild?.equivalentValue
+      ? pricePerParent / targetChild.equivalentValue
+      : pricePerParent;
+  };
 
 
-const convertQtyBetweenUnits = (hierarchy, qtyValue, fromUnitId, toUnitId) => {
-  if (!hierarchy || fromUnitId === toUnitId) return qtyValue;
+  const convertQtyBetweenUnits = (hierarchy, qtyValue, fromUnitId, toUnitId) => {
+    if (!hierarchy || fromUnitId === toUnitId) return qtyValue;
 
-  // Step 1: convert `fromUnitId` qty into parent-unit terms
-  let qtyInParent;
-  if (fromUnitId === hierarchy.unitId) {
-    qtyInParent = qtyValue;
-  } else {
-    const fromChild = hierarchy.children?.find((c) => c.unitId === fromUnitId);
-    qtyInParent = fromChild?.equivalentValue
-      ? qtyValue / fromChild.equivalentValue
-      : qtyValue;
-  }
+    // Step 1: convert `fromUnitId` qty into parent-unit terms
+    let qtyInParent;
+    if (fromUnitId === hierarchy.unitId) {
+      qtyInParent = qtyValue;
+    } else {
+      const fromChild = hierarchy.children?.find((c) => c.unitId === fromUnitId);
+      qtyInParent = fromChild?.equivalentValue
+        ? qtyValue / fromChild.equivalentValue
+        : qtyValue;
+    }
 
-  // Step 2: convert parent-unit terms into `toUnitId`
-  if (toUnitId === hierarchy.unitId) {
-    return qtyInParent;
-  }
-  const toChild = hierarchy.children?.find((c) => c.unitId === toUnitId);
-  return toChild?.equivalentValue
-    ? qtyInParent * toChild.equivalentValue
-    : qtyInParent;
-};
+    // Step 2: convert parent-unit terms into `toUnitId`
+    if (toUnitId === hierarchy.unitId) {
+      return qtyInParent;
+    }
+    const toChild = hierarchy.children?.find((c) => c.unitId === toUnitId);
+    return toChild?.equivalentValue
+      ? qtyInParent * toChild.equivalentValue
+      : qtyInParent;
+  };
 
-const getEffectiveRate = () => {
-  const baseRate = selectedMaterial?.supplierRate || 0;
-  const hierarchy = selectedMaterial?.unitHierarchy;
-  const nativeUnitId = selectedMaterial?.unitId;
+  const getEffectiveRate = () => {
+    const baseRate = selectedMaterial?.supplierRate || 0;
+    const hierarchy = selectedMaterial?.unitHierarchy;
+    const nativeUnitId = selectedMaterial?.unitId;
 
-  if (!hierarchy || !nativeUnitId) return baseRate;
-  return getRatePerUnit(baseRate, hierarchy, nativeUnitId, Number(unitId));
-};
+    if (!hierarchy || !nativeUnitId) return baseRate;
+    return getRatePerUnit(baseRate, hierarchy, nativeUnitId, Number(unitId));
+  };
 
-const effectiveRate = getEffectiveRate();
+  const effectiveRate = getEffectiveRate();
 
- const handleSave = () => {
-  if (!validate()) return;
+  const handleSave = () => {
+    if (!validate()) return;
 
-  const hierarchyUnits = selectedMaterial?.unitHierarchy
-    ? [
+    const hierarchyUnits = selectedMaterial?.unitHierarchy
+      ? [
         {
           unitId: selectedMaterial.unitHierarchy.unitId,
           nameEnglish: selectedMaterial.unitHierarchy.nameEnglish,
         },
         ...(selectedMaterial.unitHierarchy.children || []),
       ]
-    : unit.map((u) => ({ unitId: u.id, nameEnglish: u.nameEnglish }));
+      : unit.map((u) => ({ unitId: u.id, nameEnglish: u.nameEnglish }));
 
-  const selectedUnitObj = hierarchyUnits.find(
-    (u) => u.unitId === Number(unitId),
-  );
+    const selectedUnitObj = hierarchyUnits.find(
+      (u) => u.unitId === Number(unitId),
+    );
 
-  const supplierRate = getEffectiveRate(); // ← was: selectedMaterial?.supplierRate || 0
-  const parsedQty = parseFloat(qty) || 0;
+    const supplierRate = getEffectiveRate(); // ← was: selectedMaterial?.supplierRate || 0
+    const parsedQty = parseFloat(qty) || 0;
 
-  const newRowData = {
-    rowKey: `new_${Date.now()}_${Math.random()}`,
-    id: Date.now(),
-    rawMaterialId: null,
-    material: selectedMaterial.name,
-    qty: parsedQty,
-    finalQty: parsedQty,
-    finalQtyInput: String(parsedQty),
-    total: supplierRate * parsedQty,
-    basePricePerUnit: supplierRate,
-    unit: selectedUnitObj?.nameEnglish || selectedMaterial.unitName || "KG",
-    unitId: Number(unitId),
-    units: {
-      id: Number(unitId),
-      nameEnglish: selectedUnitObj?.nameEnglish || "",
-    },
-    unitHierarchyDto: selectedMaterial.unitHierarchy || null,
-    agency: "",
-    supplierId: 0,
-    place: "",
-    placeId: 0,
-    date: null,
-    eventFunctionId,
-    isNewRow: true,
-    eventRawMaterialFunctions: [],
+    const newRowData = {
+      rowKey: `new_${Date.now()}_${Math.random()}`,
+      id: Date.now(),
+      rawMaterialId: null,
+      material: selectedMaterial.name,
+      qty: parsedQty,
+      finalQty: parsedQty,
+      finalQtyInput: String(parsedQty),
+      total: supplierRate * parsedQty,
+      basePricePerUnit: supplierRate,
+      unit: selectedUnitObj?.nameEnglish || selectedMaterial.unitName || "KG",
+      unitId: Number(unitId),
+      units: {
+        id: Number(unitId),
+        nameEnglish: selectedUnitObj?.nameEnglish || "",
+      },
+      unitHierarchyDto: selectedMaterial.unitHierarchy || null,
+      agency: "",
+      supplierId: 0,
+      place: "",
+      placeId: 0,
+      date: null,
+      eventFunctionId,
+      isNewRow: true,
+      eventRawMaterialFunctions: [],
+    };
+
+    onSave(newRowData);
+    onClose();
   };
-
-  onSave(newRowData);
-  onClose();
-};
 
   return (
     <Modal
@@ -309,6 +309,55 @@ const effectiveRate = getEffectiveRate();
             </p>
           )}
         </div>
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">
+            Unit <span className="text-red-500">*</span>
+          </label>
+          <select
+            className={`w-full border ${errors.unitId ? "border-red-500" : "border-gray-300"} rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400`}
+            value={unitId}
+            onChange={(e) => {
+              const newUnitId = Number(e.target.value);
+              const hierarchy = selectedMaterial?.unitHierarchy;
+
+              if (hierarchy && qty) {
+                const converted = convertQtyBetweenUnits(
+                  hierarchy,
+                  parseFloat(qty),
+                  Number(unitId),
+                  newUnitId,
+                );
+                setQty(String(converted));
+              }
+
+              setUnitId(newUnitId);
+              setErrors((prev) => ({ ...prev, unitId: "" }));
+            }}
+          >
+            {selectedMaterial?.unitHierarchy
+              ? [
+                // Parent unit
+                {
+                  unitId: selectedMaterial.unitHierarchy.unitId,
+                  nameEnglish: selectedMaterial.unitHierarchy.nameEnglish,
+                },
+                // Children units
+                ...(selectedMaterial.unitHierarchy.children || []),
+              ].map((u) => (
+                <option key={u.unitId} value={u.unitId}>
+                  {u.nameEnglish}
+                </option>
+              ))
+              : unit.map((u) => (
+                <option key={u.id} value={u.id}>
+                  {u.nameEnglish}
+                </option>
+              ))}
+          </select>
+          {errors.unitId && (
+            <p className="text-red-500 text-xs mt-1">{errors.unitId}</p>
+          )}
+        </div>
 
         {/* ── Qty ── */}
         <div>
@@ -347,55 +396,6 @@ const effectiveRate = getEffectiveRate();
         </div>
 
         {/* ── Unit ── */}
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">
-            Unit <span className="text-red-500">*</span>
-          </label>
-         <select
-  className={`w-full border ${errors.unitId ? "border-red-500" : "border-gray-300"} rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400`}
-  value={unitId}
-  onChange={(e) => {
-    const newUnitId = Number(e.target.value);
-    const hierarchy = selectedMaterial?.unitHierarchy;
-
-    if (hierarchy && qty) {
-      const converted = convertQtyBetweenUnits(
-        hierarchy,
-        parseFloat(qty),
-        Number(unitId),
-        newUnitId,
-      );
-      setQty(String(converted));
-    }
-
-    setUnitId(newUnitId);
-    setErrors((prev) => ({ ...prev, unitId: "" }));
-  }}
->
-            {selectedMaterial?.unitHierarchy
-              ? [
-                  // Parent unit
-                  {
-                    unitId: selectedMaterial.unitHierarchy.unitId,
-                    nameEnglish: selectedMaterial.unitHierarchy.nameEnglish,
-                  },
-                  // Children units
-                  ...(selectedMaterial.unitHierarchy.children || []),
-                ].map((u) => (
-                  <option key={u.unitId} value={u.unitId}>
-                    {u.nameEnglish}
-                  </option>
-                ))
-              : unit.map((u) => (
-                  <option key={u.id} value={u.id}>
-                    {u.nameEnglish}
-                  </option>
-                ))}
-          </select>
-          {errors.unitId && (
-            <p className="text-red-500 text-xs mt-1">{errors.unitId}</p>
-          )}
-        </div>
 
         {/* ── Actions ── */}
         <div className="flex justify-end gap-3 pt-2">

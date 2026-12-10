@@ -22,6 +22,7 @@ const CopyRecipe = ({ isOpen, onClose, onCopy, isCaptainRecipe = false }) => {
   const loadingMoreRef = useRef(false);
   const searchTextRef = useRef("");
   const allRecipesRef = useRef([]);
+  const copyingRef = useRef(false);
 
   const pageSize = 1000;
   const userId = localStorage.getItem("userId") || "0";
@@ -51,8 +52,8 @@ const CopyRecipe = ({ isOpen, onClose, onCopy, isCaptainRecipe = false }) => {
       setRecipeOptions(
         currentSearch
           ? updated.filter((r) =>
-              r.label.toLowerCase().includes(currentSearch.toLowerCase()),
-            )
+            r.label.toLowerCase().includes(currentSearch.toLowerCase()),
+          )
           : updated,
       );
 
@@ -78,7 +79,8 @@ const CopyRecipe = ({ isOpen, onClose, onCopy, isCaptainRecipe = false }) => {
         );
         const list = res?.data?.data?.menuItemRawMaterials || [];
 
-        const formatted = list.map((i) => ({
+        const formatted = list.map((i, idx) => ({
+          _rowKey: `${i.id ?? "row"}-${i.captainReceipeMaster?.id ?? idx}-${idx}`,
           id: i.id,
           name: i.captainReceipeMaster?.name || "",
           captainReceipeId: i.captainReceipeMaster?.id || "",
@@ -94,7 +96,8 @@ const CopyRecipe = ({ isOpen, onClose, onCopy, isCaptainRecipe = false }) => {
         const res = await GetRawmaterialItemByRecipe(recipeId, userId, false);
         const list = res?.data?.data?.menuItemRawMaterials || [];
 
-        const formatted = list.map((i) => ({
+        const formatted = list.map((i, idx) => ({
+          _rowKey: `${i.id ?? "row"}-${i.rawMaterial?.id ?? idx}-${idx}`,
           id: i.id,
           name: i.rawMaterial?.nameEnglish || "",
           rawmatrialId: i.rawMaterial.id || "",
@@ -120,6 +123,7 @@ const CopyRecipe = ({ isOpen, onClose, onCopy, isCaptainRecipe = false }) => {
   // Initial load when modal opens
   useEffect(() => {
     if (isOpen) {
+      copyingRef.current = false;
       searchTextRef.current = "";
       allRecipesRef.current = [];
       recipePageRef.current = 1;
@@ -142,8 +146,8 @@ const CopyRecipe = ({ isOpen, onClose, onCopy, isCaptainRecipe = false }) => {
     setRecipeOptions(
       value
         ? allRecipesRef.current.filter((r) =>
-            r.label.toLowerCase().includes(value.toLowerCase()),
-          )
+          r.label.toLowerCase().includes(value.toLowerCase()),
+        )
         : allRecipesRef.current,
     );
   };
@@ -152,31 +156,36 @@ const CopyRecipe = ({ isOpen, onClose, onCopy, isCaptainRecipe = false }) => {
     setItems(items.map((i) => ({ ...i, checked: value })));
   };
 
-  const toggleItem = (id) => {
+  const toggleItem = (rowKey) => {
     setItems(
-      items.map((i) => (i.id === id ? { ...i, checked: !i.checked } : i)),
+      items.map((i) =>
+        i._rowKey === rowKey ? { ...i, checked: !i.checked } : i,
+      ),
     );
   };
 
   const handleCopy = () => {
+    if (copyingRef.current) return;
     const selectedItems = items.filter((i) => i.checked);
+    if (selectedItems.length === 0) return;
+    copyingRef.current = true;
     onCopy(selectedItems);
     onClose(false);
   };
 
   const dropdownOptions = loadingMoreRecipes
     ? [
-        ...recipeOptions,
-        {
-          label: (
-            <div className="flex justify-center py-1">
-              <Spin size="small" />
-            </div>
-          ),
-          value: "__loading__",
-          disabled: true,
-        },
-      ]
+      ...recipeOptions,
+      {
+        label: (
+          <div className="flex justify-center py-1">
+            <Spin size="small" />
+          </div>
+        ),
+        value: "__loading__",
+        disabled: true,
+      },
+    ]
     : recipeOptions;
 
   return (
@@ -238,12 +247,12 @@ const CopyRecipe = ({ isOpen, onClose, onCopy, isCaptainRecipe = false }) => {
         ) : (
           items.map((item) => (
             <div
-              key={item.id}
+              key={item._rowKey}
               className="grid grid-cols-[45px_1fr_150px_150px] items-center py-3 px-3 border-b border-gray-200 bg-white"
             >
               <Checkbox
                 checked={item.checked}
-                onChange={() => toggleItem(item.id)}
+                onChange={() => toggleItem(item._rowKey)}
               />
               <span className="text-[13px] uppercase">{item.name}</span>
               <Input
@@ -252,7 +261,9 @@ const CopyRecipe = ({ isOpen, onClose, onCopy, isCaptainRecipe = false }) => {
                 onChange={(e) =>
                   setItems(
                     items.map((i) =>
-                      i.id === item.id ? { ...i, weight: e.target.value } : i,
+                      i._rowKey === item._rowKey
+                        ? { ...i, weight: e.target.value }
+                        : i,
                     ),
                   )
                 }
@@ -263,7 +274,7 @@ const CopyRecipe = ({ isOpen, onClose, onCopy, isCaptainRecipe = false }) => {
                 onChange={(v) =>
                   setItems(
                     items.map((i) =>
-                      i.id === item.id ? { ...i, unit: v } : i,
+                      i._rowKey === item._rowKey ? { ...i, unit: v } : i,
                     ),
                   )
                 }

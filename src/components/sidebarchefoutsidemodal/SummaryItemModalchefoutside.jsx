@@ -533,11 +533,13 @@ export default function SummaryItemModalchefoutside({
       formData.append("descriptionFontColor", "rgba(0,0,0,1)");
       formData.append("contentFontColor", "rgba(0,0,0,1)");
       formData.append("isShowFunctionDetails", 0);
+      formData.append("isShowBankDetails ", 0);
       formData.append("showAddOnLabel", 0);
       formData.append("showLastPage", 0);
       formData.append("isSignatureVisible", 0);
       formData.append("isShowPackageLabel", 0);
       formData.append("isShowFunctionImg", 0);
+      formData.append("isShowInstruction", 0);
       formData.append("leadAssignId", 0);
       formData.append("priority", "");
       formData.append("sourceId", 0);
@@ -751,8 +753,8 @@ export default function SummaryItemModalchefoutside({
 
                         <div
                           className={`grid ${isShowingAllFunctions
-                              ? "grid-cols-[40px_1.2fr_1.2fr_1.2fr_2fr_2fr_1fr_1.5fr_140px]"
-                              : "grid-cols-[40px_1.5fr_1.5fr_2fr_2fr_1fr_1.5fr_140px]"
+                            ? "grid-cols-[40px_1.2fr_1.2fr_1.2fr_2fr_2fr_1fr_1.5fr_140px]"
+                            : "grid-cols-[40px_1.5fr_1.5fr_2fr_2fr_1fr_1.5fr_140px]"
                             } mt-3 items-center`}
                         >
                           <div className="text-sm font-semibold text-gray-700 text-center">#</div>

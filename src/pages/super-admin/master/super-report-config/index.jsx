@@ -80,7 +80,9 @@ const SuperReportConfig = () => {
         isAllItemTogether: item.isAllItemTogether,
         isShowRoomDetails: item.isShowRoomDetails,
         isShowFunctionDetails: item.isShowFunctionDetails,
+        isShowBankDetails: item.isShowBankDetails,
         isShowFunctionImg: item.isShowFunctionImg,
+        isShowInstruction: item.isShowInstruction,
         isStartDate: item.isStartDate,
         isEndDate: item.isEndDate,
       }));

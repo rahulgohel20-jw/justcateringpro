@@ -1,5 +1,7 @@
 import { useState, useEffect } from "react";
 import clsx from "clsx";
+import { useNavigate } from "react-router-dom";
+import { LogOut, ChevronRight } from "lucide-react";
 import { KeenIcon } from "@/components/keenicons";
 import {
   Menu,
@@ -14,12 +16,31 @@ import {
   MenuSub,
   MenuTitle,
 } from "@/components/menu";
-import { useMenu } from "@/hooks/useMenu"; 
+import { useMenu } from "@/hooks/useMenu";
 
 import { useAuthContext } from "../../../auth";
 import EventLinkItem from "../../../partials/sidebar/EventLinkItem";
 
 const SidebarMenu = () => {
+  const navigate = useNavigate();
+  const { logout } = useAuthContext();
+  const [loggingOut, setLoggingOut] = useState(false);
+
+  const handleLogout = async () => {
+    if (loggingOut) return;
+    setLoggingOut(true);
+    try {
+      if (logout) {
+        await logout();
+      }
+    } catch (error) {
+      console.error("Logout error:", error);
+    } finally {
+      setLoggingOut(false);
+      navigate("/auth/login", { replace: true });
+    }
+  };
+
   // styling constants
   const linkPl = "ps-[10px]";
   const linkPr = "pe-[10px]";
@@ -54,12 +75,12 @@ const SidebarMenu = () => {
     "before:start-[32px]",
   ];
 
- 
+
   const { menu, loading } = useMenu();
-  const { currentUser } = useAuthContext(); 
-const authStorage = JSON.parse(localStorage.getItem("auth-storage") || "{}");
-const isVisible = ["jcxproo", "justbanq"].includes(authStorage?.state?.user?.softType);  if (loading) return null;
-// const isVisible = ["jcx"].includes(authStorage?.state?.user?.softType);  if (loading) return null;
+  const { currentUser } = useAuthContext();
+  const authStorage = JSON.parse(localStorage.getItem("auth-storage") || "{}");
+  const isVisible = ["jcxproo", "justbanq"].includes(authStorage?.state?.user?.softType); if (loading) return null;
+  // const isVisible = ["jcx"].includes(authStorage?.state?.user?.softType);  if (loading) return null;
   if (!menu.length) return null;
 
   // build menu helpers
@@ -230,7 +251,7 @@ const isVisible = ["jcxproo", "justbanq"].includes(authStorage?.state?.user?.sof
           <MenuSub
             className={clsx(
               !item.collapse &&
-                "relative before:absolute before:border-s before:border-gray-200",
+              "relative before:absolute before:border-s before:border-gray-200",
               itemsGap,
               !item.collapse && accordionBorderLeft[level],
               !item.collapse && accordionPl[level],
@@ -340,6 +361,30 @@ const isVisible = ["jcxproo", "justbanq"].includes(authStorage?.state?.user?.sof
       className={clsx("flex flex-col grow", itemsGap)}
     >
       {buildMenu(menu)}
+        <MenuItem className="mt-auto pt-3 border-t border-gray-200/80 dark:border-coal-100">
+          <button
+            type="button"
+            onClick={handleLogout}
+            disabled={loggingOut}
+            className={clsx(
+              "group w-full flex items-center justify-between rounded-xl px-2.5 py-2 border border-red-200/80 bg-gradient-to-r from-red-50 via-rose-50/80 to-red-50/40 text-red-600 shadow-xs hover:border-red-300 hover:from-red-100 hover:to-rose-100/80 hover:shadow-sm active:scale-[0.99] dark:border-red-900/50 dark:from-red-950/40 dark:to-rose-950/20 dark:text-red-400 dark:hover:from-red-950/60 dark:hover:to-rose-950/40 transition-all duration-200 cursor-pointer",
+              loggingOut && "opacity-60 cursor-not-allowed",
+            )}
+          >
+            <div className="flex items-center gap-2.5">
+              <span className="flex items-center justify-center size-8 rounded-lg bg-red-100 text-red-600 group-hover:bg-red-600 group-hover:text-white dark:bg-red-900/40 dark:text-red-400 dark:group-hover:bg-red-600 dark:group-hover:text-white transition-colors duration-200 shrink-0">
+                <LogOut className="size-4" />
+              </span>
+              <div className="flex flex-col items-start leading-tight">
+                <span className="text-sm font-semibold text-red-700 dark:text-red-300">
+                  {loggingOut ? "Logging out..." : "Logout"}
+                </span>
+
+              </div>
+            </div>
+            <ChevronRight className="size-4 text-red-400 group-hover:translate-x-0.5 group-hover:text-red-600 dark:group-hover:text-red-300 transition-transform duration-200" />
+          </button>
+        </MenuItem>
     </Menu>
   );
 };

@@ -1010,47 +1010,81 @@ const MenuDetailsForm = ({
   const handleCopyRecipe = (copiedItems) => {
     if (!copiedItems || copiedItems.length === 0) return;
 
-    const newRows = copiedItems.map((rm, idx) => ({
-      sr_no: tableData.length + idx + 1,
-      menuRmId: 0,
-      rawMaterialId: rm.rawmatrialId,
-      name: rm.name,
-      category: rm.category,
-      weight: rm.weight,
-      unitId: rm.unitId,
-      unit: rm.unit,
-      supplierRate: rm.supplierRate,
-      rate: rm.rate,
-      isVisible: true,
-    }));
+    const existingIds = new Set(tableData.map((row) => String(row.rawMaterialId)));
+    const uniqueNewRows = [];
+    copiedItems.forEach((rm) => {
+      const rmId = String(rm.rawmatrialId ?? "");
+      if (!rmId || existingIds.has(rmId)) return;
+      existingIds.add(rmId);
+      uniqueNewRows.push({
+        sr_no: 0,
+        menuRmId: 0,
+        rawMaterialId: rm.rawmatrialId,
+        name: rm.name,
+        category: rm.category,
+        weight: rm.weight,
+        unitId: rm.unitId,
+        unit: rm.unit,
+        supplierRate: rm.supplierRate,
+        rate: rm.rate,
+        isVisible: true,
+      });
+    });
+
+    if (uniqueNewRows.length === 0) {
+      message.info("Selected item(s) are already in the recipe");
+      return;
+    }
 
     setTableData((prev) => {
-      const updated = [...newRows, ...prev];
+      const prevIds = new Set(prev.map((row) => String(row.rawMaterialId)));
+      const deduped = uniqueNewRows.filter(
+        (row) => !prevIds.has(String(row.rawMaterialId)),
+      );
+      const updated = [...deduped, ...prev];
       return updated.map((row, idx) => ({ ...row, sr_no: idx + 1 }));
     });
-    message.success(`${newRows.length} item(s) copied`);
+    message.success(`${uniqueNewRows.length} item(s) copied`);
   };
 
   const handleCopyCaptainRecipe = (copiedItems) => {
     if (!copiedItems || copiedItems.length === 0) return;
 
-    const newRows = copiedItems.map((rm, idx) => ({
-      sr_no: captainTableData.length + idx + 1,
-      id: 0,
-      captainReceipeId: rm.captainReceipeId,
-      name: rm.name,
-      category: "Gravy",
-      weight: rm.weight,
-      unitId: rm.unitId,
-      unit: rm.unit,
-      rate: rm.rate ?? 0,
-    }));
+    const existingIds = new Set(
+      captainTableData.map((row) => String(row.captainReceipeId)),
+    );
+    const uniqueNewRows = [];
+    copiedItems.forEach((rm) => {
+      const crId = String(rm.captainReceipeId ?? "");
+      if (!crId || existingIds.has(crId)) return;
+      existingIds.add(crId);
+      uniqueNewRows.push({
+        sr_no: 0,
+        id: 0,
+        captainReceipeId: rm.captainReceipeId,
+        name: rm.name,
+        category: "Gravy",
+        weight: rm.weight,
+        unitId: rm.unitId,
+        unit: rm.unit,
+        rate: rm.rate ?? 0,
+      });
+    });
+
+    if (uniqueNewRows.length === 0) {
+      message.info("Selected item(s) are already in the captain recipe");
+      return;
+    }
 
     setCaptainTableData((prev) => {
-      const updated = [...newRows, ...prev];
+      const prevIds = new Set(prev.map((row) => String(row.captainReceipeId)));
+      const deduped = uniqueNewRows.filter(
+        (row) => !prevIds.has(String(row.captainReceipeId)),
+      );
+      const updated = [...deduped, ...prev];
       return updated.map((row, idx) => ({ ...row, sr_no: idx + 1 }));
     });
-    message.success(`${newRows.length} item(s) copied`);
+    message.success(`${uniqueNewRows.length} item(s) copied`);
   };
 
   const handleCancel = () => {

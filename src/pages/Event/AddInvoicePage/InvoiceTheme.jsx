@@ -295,11 +295,13 @@ const ConfigModal = ({
             isAllItemTogether: config.isAllItemTogether,
             isShowRoomDetails: canShowRoomDetails && config.isShowRoomDetails,
             isShowFunctionDetails: config.isShowFunctionDetails,
+            isShowInstruction: config.isShowInstruction,
             isShowFunctionImg: config.isShowFunctionImg,
             withVendor: config.withVendor,
             isNotes: config.isNotes,
             showAddOnLabel: config.showAddOnLabel,
             isSignature: config.isSignature,
+            isShowBankDetails: config.isShowBankDetails,
 
           })
             .filter(([, v]) => v)
@@ -360,9 +362,11 @@ const ConfigModal = ({
               isShowRoomDetails: canShowRoomDetails && config.isShowRoomDetails === 0,
               isShowFunctionDetails: config.isShowFunctionDetails === 1,
               isShowFunctionImg: config.isShowFunctionImg == 0,
+              isShowInstruction: config.isShowInstruction == 0,
               withVendor: config.withVendor === 0,
               isNotes: config.isNotes === 0,
-              showAddOnLabel: config.showAddOnLabel === 0
+              showAddOnLabel: config.showAddOnLabel === 0,
+              isShowBankDetails: config.isShowBankDetails === 1,
             },
           };
         } catch (e) {
@@ -943,6 +947,8 @@ const InvoiceTheme = ({ open, onClose, eventId, isinvoice, isDecor = false, mobi
     isSignature = 0,
     isShowCashAmount = 0,
     isShowChequeAmount = 0,
+    isShowBankDetails = 0,
+    isShowInstruction = 0,
 
   } = {}) => {
     setLoadingPdf(true);
@@ -984,6 +990,8 @@ const InvoiceTheme = ({ open, onClose, eventId, isinvoice, isDecor = false, mobi
             toDMY(startDate),
             toDMY(endDate),
             partyId || -1,
+            isShowBankDetails,
+            isShowInstruction,
           ),
         ),
       );
@@ -1082,6 +1090,7 @@ const InvoiceTheme = ({ open, onClose, eventId, isinvoice, isDecor = false, mobi
           isSignatureVisible: opts.isSignatureVisible ?? false,
           isShowCashAmount: opts.isShowCashAmount ?? false,
           isShowChequeAmount: opts.isShowChequeAmount ?? false,
+          isShowBankDetails: opts.isShowBankDetails ?? false,
           isShowPackageLabel: opts.isShowPackageLabel ?? false,
           isAddMenu: opts.isAddMenu ?? false,
           isAdvancePayment: opts.isAdvancePayment ?? false,
@@ -1091,6 +1100,7 @@ const InvoiceTheme = ({ open, onClose, eventId, isinvoice, isDecor = false, mobi
           isShowRoomDetails: opts.isShowRoomDetails ?? false,
           isShowFunctionDetails: opts.isShowFunctionDetails ?? false,
           isShowFunctionImg: opts.isShowFunctionImg ?? false,
+          isShowInstruction: opts.isShowInstruction ?? false,
           withVendor: opts.withVendor === 0,
           isNotes: opts.isNotes ?? false,
           is3Column: opts.is3Column ?? false,
@@ -1221,8 +1231,10 @@ const InvoiceTheme = ({ open, onClose, eventId, isinvoice, isDecor = false, mobi
       const isShowFunctionDetails = nonExclusiveConfig?.isShowFunctionDetails ? 1 : 0;
       const isSignature = nonExclusiveConfig?.isSignature ? 1 : 0;
       const isShowFunctionImg = nonExclusiveConfig?.isShowFunctionImg ? 1 : 0;
+      const isShowInstruction = nonExclusiveConfig?.isShowInstruction ? 1 : 0;
       const isShowCashAmount = nonExclusiveConfig?.isShowCashAmount ? 1 : 0;
       const isShowChequeAmount = nonExclusiveConfig?.isShowChequeAmount ? 1 : 0;
+      const isShowBankDetails = nonExclusiveConfig?.isShowBankDetails ? 1 : 0;
 
 
       // ⬅ Exclusive Theme module — pass the theme record's OWN id (e.g. 18402),
@@ -1276,6 +1288,8 @@ const InvoiceTheme = ({ open, onClose, eventId, isinvoice, isDecor = false, mobi
           isSignature,
           isShowCashAmount,
           isShowChequeAmount,
+          isShowBankDetails,
+          isShowInstruction,
         }),
       ]);
 
