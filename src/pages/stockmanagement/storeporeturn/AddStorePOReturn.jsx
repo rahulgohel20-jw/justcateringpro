@@ -22,6 +22,7 @@ import {
   GetIssueDetailbyPOCode,
   AddStoreIssueReturn,
   addOrUpdateBatchWisestoreissue,
+  addOrUpdateKitchenWisestoreissue,
   GetSIRById,
   GetStockTypeByUserId,
   AddLogs,
@@ -120,14 +121,19 @@ const sumRowsQty = (rows = [], parentUnit = "") => {
   return total > 0 ? String(Number(total.toFixed(6))) : "";
 };
 
-const buildNewItem = (sel) =>
-  sel.isBatchWise
-    ? { ...sel, qty: "", total_price: "0.00", detailRows: [] }
-    : {
-      ...sel,
-      qty: sel.remainingQty,
-      total_price: (sel.remainingQty * sel.price_per_unit).toFixed(2),
-    };
+const buildNewItem = (sel) => {
+  if (sel.isBatchWise) {
+    return { ...sel, qty: "", total_price: "0.00", detailRows: [] };
+  }
+  if (sel.isKitchenWise) {
+    return { ...sel, qty: "", total_price: "0.00", kitchenRows: [] };
+  }
+  return {
+    ...sel,
+    qty: sel.remainingQty,
+    total_price: (sel.remainingQty * sel.price_per_unit).toFixed(2),
+  };
+};
 
 const AddStorePOReturn = () => {
   const intl = useIntl();
@@ -145,6 +151,7 @@ const AddStorePOReturn = () => {
   const [poDate, setPoDate] = useState(null);
   const [expandedItemIndex, setExpandedItemIndex] = useState(null);
   const [batchAddSelection, setBatchAddSelection] = useState({});
+  const [kitchenAddSelection, setKitchenAddSelection] = useState({});
   const [form, setForm] = useState({
     voucher_no: "",
     date: null,
@@ -156,8 +163,25 @@ const AddStorePOReturn = () => {
     event_id: "",
     remark: "",
   });
-  const getPODetails = (data) =>
-    data?.isBatchWise ? data.batchWiseDetails || [] : data?.details || [];
+  const getPODetails = (data) => {
+    if (data?.isBatchWise) return data.batchWiseDetails || [];
+    if (
+      data?.isKitchenWise ||
+      (Array.isArray(data?.kitchenDetails) && data.kitchenDetails.length > 0) ||
+      (Array.isArray(data?.kitchenWiseDetails) && data.kitchenWiseDetails.length > 0)
+    ) {
+      return data.kitchenDetails || data.kitchenWiseDetails || [];
+    }
+    return data?.details || [];
+  };
+
+  const getKitchenName = (kitchenId, fallbackName = "") => {
+    if (fallbackName) return fallbackName;
+    const found = stockTypes.find(
+      (st) => String(st.stocktypeid ?? st.stockTypeId ?? st.id) === String(kitchenId),
+    );
+    return found?.nameEnglish || `Kitchen #${kitchenId}`;
+  };
   const navigate = useNavigate();
   const { hasModuleAccess } = useModuleAccess();
   const userId = localStorage.getItem("userId");
@@ -287,10 +311,18 @@ const AddStorePOReturn = () => {
 
       const batchSource = data.batchDetails ?? data.batchWiseDetails ?? [];
       const isBatch = !!data.isBatchWise || batchSource.length > 0;
-      const issuedDetails = isBatch ? batchSource : (data.details ?? []);
+      const kitchenSource = data.kitchenDetails ?? data.kitchenWiseDetails ?? [];
+      const isKitchen =
+        !isBatch && (!!data.isKitchenWise || kitchenSource.length > 0);
+      const issuedDetails = isBatch
+        ? batchSource
+        : isKitchen && kitchenSource.length > 0
+          ? kitchenSource
+          : (data.details ?? []);
 
       const returnedItems = issuedDetails.map((detail) => {
         const batchList = detail.batchList || [];
+        const kitchenList = detail.kitchenList || [];
 
         let detailRows = [];
         if (isBatch) {
@@ -321,6 +353,24 @@ const AddStorePOReturn = () => {
           }
         }
 
+        let kitchenRows = [];
+        if (isKitchen && kitchenList.length > 0) {
+          const withReturn = kitchenList.filter(
+            (k) => Number(k.returnedQty ?? k.qty) > 0,
+          );
+          kitchenRows = withReturn.map((k) => {
+            const kId = k.kitchenId ?? k.kitchenTypeId;
+            return {
+              kitchenId: kId,
+              kitchenName: k.kitchenName || k.kitchenTypeName || "",
+              qty: String(k.returnedQty ?? k.qty ?? ""),
+              issuedQty: Number(k.qty ?? detail.qty ?? 0),
+              unit: k.unitName || detail.unitName || "",
+              unitId: k.unitId ?? detail.unitId ?? 0,
+            };
+          });
+        }
+
         return {
           rawMaterialId: detail.rawMaterialId,
           item_name: detail.rawMaterialName || "",
@@ -329,7 +379,11 @@ const AddStorePOReturn = () => {
           sgst: 0,
           igst: 0,
           totalqty: detail.qty ?? 0,
-          qty: isBatch ? sumRowsQty(detailRows, detail.unitName || "") : (detail.returnedQty ?? 0),
+          qty: isBatch
+            ? sumRowsQty(detailRows, detail.unitName || "")
+            : isKitchen && kitchenRows.length > 0
+              ? sumRowsQty(kitchenRows, detail.unitName || "")
+              : (detail.returnedQty ?? detail.qty ?? 0),
           returnedQty: detail.returnedQty ?? 0,
           remainingQty: detail.remainingQty ?? 0,
           maxQty: (detail.returnedQty ?? 0),
@@ -340,16 +394,23 @@ const AddStorePOReturn = () => {
           isBatchWise: isBatch,
           batchList,
           detailRows,
+          isKitchenWise: isKitchen,
+          kitchenList,
+          kitchenRows,
         };
       });
       setItems(returnedItems);
-      setItems(returnedItems);
 
-      const poCode = data.storeIssuePocode || data.pocode;
+      const poCode = data.storeIssuePocode || data.pocode || data.voucher;
       if (poCode) {
         const poRes = await GetIssueDetailbyPOCode(poCode, userId);
         const poData = poRes?.data?.data;
         const poDetails = getPODetails(poData);
+        const poIsKitchen =
+          !poData?.isBatchWise &&
+          (!!poData?.isKitchenWise ||
+            (Array.isArray(poData?.kitchenDetails) && poData.kitchenDetails.length > 0) ||
+            (Array.isArray(poData?.kitchenWiseDetails) && poData.kitchenWiseDetails.length > 0));
 
         if (poDetails.length > 0) {
           const allPOItems = poDetails.map((detail) => ({
@@ -370,26 +431,62 @@ const AddStorePOReturn = () => {
             total_price: "0.00",
             isBatchWise: !!poData.isBatchWise,
             batchList: detail.batchList || [],
+            isKitchenWise: poIsKitchen,
+            kitchenList: detail.kitchenList || [],
           }));
           setAvailableItems(allPOItems);
 
-          // give edit items the full batch list from the PO
+          // give edit items the full batch / kitchen list from the PO
           setItems((prev) =>
             prev.map((it) => {
-              if (!it.isBatchWise) return it;
               const po = allPOItems.find(
                 (p) => p.rawMaterialId === it.rawMaterialId,
               );
-              const merged = [...(po?.batchList || [])];
-              (it.batchList || []).forEach((b) => {
-                if (!merged.some((m) => m.batchNo === b.batchNo))
-                  merged.push(b);
-              });
-              return {
-                ...it,
-                batchList: merged,
-                detailRows: it.detailRows || [],
-              };
+              if (it.isBatchWise) {
+                const merged = [...(po?.batchList || [])];
+                (it.batchList || []).forEach((b) => {
+                  if (!merged.some((m) => m.batchNo === b.batchNo))
+                    merged.push(b);
+                });
+                return {
+                  ...it,
+                  batchList: merged,
+                  detailRows: it.detailRows || [],
+                };
+              }
+              if (it.isKitchenWise || po?.isKitchenWise) {
+                const mergedKitchens = [...(po?.kitchenList || [])];
+                (it.kitchenList || []).forEach((k) => {
+                  const kId = k.kitchenId ?? k.kitchenTypeId;
+                  if (!mergedKitchens.some((m) => String(m.kitchenId ?? m.kitchenTypeId) === String(kId)))
+                    mergedKitchens.push(k);
+                });
+                let nextKitchenRows = it.kitchenRows || [];
+                if (
+                  nextKitchenRows.length === 0 &&
+                  mergedKitchens.length === 1 &&
+                  Number(it.returnedQty || it.qty) > 0
+                ) {
+                  const k = mergedKitchens[0];
+                  nextKitchenRows = [
+                    {
+                      kitchenId: k.kitchenId ?? k.kitchenTypeId,
+                      kitchenName: k.kitchenName || k.kitchenTypeName || "",
+                      qty: String(it.returnedQty || it.qty),
+                      issuedQty: Number(k.qty ?? it.totalqty ?? 0),
+                      unit: k.unitName || it.unit || "",
+                      unitId: k.unitId ?? it.unitId ?? 0,
+                    },
+                  ];
+                }
+                return {
+                  ...it,
+                  isKitchenWise: true,
+                  kitchenList: mergedKitchens,
+                  kitchenRows: nextKitchenRows,
+                };
+              }
+              return it;
             }),
           );
         }
@@ -446,6 +543,12 @@ const AddStorePOReturn = () => {
         date: parsedPoDate,
       }));
 
+      const isKitchen =
+        !data.isBatchWise &&
+        (!!data.isKitchenWise ||
+          (Array.isArray(data.kitchenDetails) && data.kitchenDetails.length > 0) ||
+          (Array.isArray(data.kitchenWiseDetails) && data.kitchenWiseDetails.length > 0));
+
       const mapped = getPODetails(data).map((detail) => ({
         rawMaterialId: detail.rawMaterialId,
         item_name: detail.rawMaterialName || "",
@@ -466,6 +569,8 @@ const AddStorePOReturn = () => {
         ),
         isBatchWise: !!data.isBatchWise,
         batchList: detail.batchList || [],
+        isKitchenWise: isKitchen,
+        kitchenList: detail.kitchenList || [],
       }));
       console.log("mapped:", mapped);
       const filtered = mapped.filter((item) => item.remainingQty > 0);
@@ -610,6 +715,71 @@ const AddStorePOReturn = () => {
       }),
     );
   };
+
+  const addKitchenRows = (index, kitchenIds = []) => {
+    if (!Array.isArray(kitchenIds) || kitchenIds.length === 0) return;
+    setItems((prev) =>
+      prev.map((it, i) => {
+        if (i !== index) return it;
+        const rows = it.kitchenRows || [];
+        const already = new Set(rows.map((r) => String(r.kitchenId)));
+        const newRows = kitchenIds
+          .filter((kid) => !already.has(String(kid)))
+          .map((kid) => {
+            const src =
+              (it.kitchenList || []).find(
+                (k) => String(k.kitchenId ?? k.kitchenTypeId) === String(kid),
+              ) || {};
+            return {
+              kitchenId: kid,
+              kitchenName: getKitchenName(kid, src.kitchenName || src.kitchenTypeName),
+              qty: "",
+              issuedQty: Number(src.qty) || 0,
+              unit: src.unitName || it.unit || "",
+              unitId: src.unitId ?? it.unitId ?? 0,
+            };
+          });
+        const next = [...rows, ...newRows];
+        return { ...it, kitchenRows: next, qty: sumRowsQty(next, it.unit) };
+      }),
+    );
+    setKitchenAddSelection((p) => ({ ...p, [index]: [] }));
+  };
+
+  const updateKitchenRowQty = (itemIdx, rowIdx, value) => {
+    if (!/^\d*\.?\d*$/.test(value)) return;
+    setItems((prev) =>
+      prev.map((it, i) => {
+        if (i !== itemIdx) return it;
+        const target = (it.kitchenRows || [])[rowIdx];
+        const num = parseFloat(value);
+        if (target?.issuedQty > 0 && !isNaN(num) && num > Number(target.issuedQty)) {
+          Swal.fire({
+            icon: "warning",
+            title: "Quantity Exceeded",
+            text: `Return qty cannot exceed issued qty (${target.issuedQty}) for ${target.kitchenName}.`,
+            timer: 2000,
+            showConfirmButton: false,
+          });
+          return it;
+        }
+        const rows = (it.kitchenRows || []).map((r, idx) =>
+          idx === rowIdx ? { ...r, qty: value } : r,
+        );
+        return { ...it, kitchenRows: rows, qty: sumRowsQty(rows, it.unit) };
+      }),
+    );
+  };
+
+  const removeKitchenRow = (itemIdx, rowIdx) => {
+    setItems((prev) =>
+      prev.map((it, i) => {
+        if (i !== itemIdx) return it;
+        const rows = (it.kitchenRows || []).filter((_, idx) => idx !== rowIdx);
+        return { ...it, kitchenRows: rows, qty: sumRowsQty(rows, it.unit) };
+      }),
+    );
+  };
   const formatDate = (date) => {
     if (!date) return "";
     const day = String(date.getDate()).padStart(2, "0");
@@ -661,6 +831,29 @@ const AddStorePOReturn = () => {
       }
     }
 
+    const shouldUseKitchenSave =
+      !shouldUseBatchSave && items.some((item) => Boolean(item.isKitchenWise));
+
+    if (shouldUseKitchenSave) {
+      const invalidKitchenItem = items.find(
+        (item) =>
+          Boolean(item.isKitchenWise) &&
+          !(item.kitchenRows || []).some(
+            (row) => row.kitchenId != null && Number(row.qty || 0) > 0,
+          ),
+      );
+      if (invalidKitchenItem) {
+        Swal.fire({
+          icon: "warning",
+          title: "Kitchen Qty Required",
+          text: `Add at least one kitchen quantity for "${invalidKitchenItem.item_name}".`,
+        });
+        return;
+      }
+    }
+
+
+
     try {
       const details = items.map((item) => ({
         rawMaterialId: item.rawMaterialId || 0,
@@ -703,6 +896,32 @@ const AddStorePOReturn = () => {
           .filter((item) => item.batchList.length > 0),
       };
 
+      const kitchenPayload = {
+        id: isEdit ? Number(editData.id) : 0,
+        storeIssueId: form.poId,
+        stockTypeId: Number(form.stock_type_id) || null,
+        voucher: form.voucher_no || "",
+        invoicetype: "",
+        partyId: form.party_id || null,
+        eventId: form.event_id || null,
+        remarks: form.remark || "",
+        returndate: formatDate(form.date),
+        userId: Number(userId),
+        details: items
+          .filter((item) => Boolean(item.isKitchenWise))
+          .map((item) => ({
+            rawMaterialId: item.rawMaterialId || 0,
+            kitchenList: (item.kitchenRows || [])
+              .filter((row) => row.kitchenId != null && Number(row.qty || 0) > 0)
+              .map((row) => ({
+                kitchenTypeId: Number(row.kitchenId || 0),
+                qty: Number(row.qty || 0),
+                unitId: Number(row.unitId ?? item.unitId) || 0,
+              })),
+          }))
+          .filter((item) => item.kitchenList.length > 0),
+      };
+
       const payload = {
         id: isEdit ? Number(editData.id) : 0,
         storeIssueId: form.poId,
@@ -728,7 +947,9 @@ const AddStorePOReturn = () => {
       console.log("payload:", payload);
       const response = shouldUseBatchSave
         ? await addOrUpdateBatchWisestoreissue(batchPayload)
-        : await AddStoreIssueReturn(payload);
+        : shouldUseKitchenSave
+          ? await addOrUpdateKitchenWisestoreissue(kitchenPayload)
+          : await AddStoreIssueReturn(payload);
 
       if (response?.data?.success) {
         const savedSirId = isEdit ? editData.id : response?.data?.data?.id || 0;
@@ -847,10 +1068,12 @@ const AddStorePOReturn = () => {
                   value: po.pocode,
                   label: po.pocode,
                   returned: po.returned,
+                  isBatchWise: !!po.isBatchWise,
+                  isKitchenWise: !!po.isKitchenWise,
                   disabled: po.returned,
                 }))}
                 optionRender={(option) => (
-                  <div className="flex items-center justify-between w-full py-0.5">
+                  <div className="flex items-center justify-between gap-2 w-full py-0.5">
                     <span
                       style={{
                         color: option.data.returned ? "#94a3b8" : "#1e293b",
@@ -861,22 +1084,53 @@ const AddStorePOReturn = () => {
                     >
                       {option.data.label}
                     </span>
-                    {option.data.returned && (
-                      <span
-                        style={{
-                          fontSize: "11px",
-                          fontWeight: 600,
-                          padding: "2px 8px",
-                          borderRadius: "999px",
-                          marginLeft: "8px",
-                          whiteSpace: "nowrap",
-                          backgroundColor: "#fee2e2",
-                          color: "#ef4444",
-                        }}
-                      >
-                        Already Returned
-                      </span>
-                    )}
+                    <div className="flex items-center gap-1.5">
+                      {option.data.isKitchenWise && (
+                        <span
+                          style={{
+                            fontSize: "10px",
+                            fontWeight: 600,
+                            padding: "2px 7px",
+                            borderRadius: "999px",
+                            whiteSpace: "nowrap",
+                            backgroundColor: "#f3e8ff",
+                            color: "#7c3aed",
+                          }}
+                        >
+                          Kitchen Wise
+                        </span>
+                      )}
+                      {option.data.isBatchWise && (
+                        <span
+                          style={{
+                            fontSize: "10px",
+                            fontWeight: 600,
+                            padding: "2px 7px",
+                            borderRadius: "999px",
+                            whiteSpace: "nowrap",
+                            backgroundColor: "#dbeafe",
+                            color: "#2563eb",
+                          }}
+                        >
+                          Batch Wise
+                        </span>
+                      )}
+                      {option.data.returned && (
+                        <span
+                          style={{
+                            fontSize: "11px",
+                            fontWeight: 600,
+                            padding: "2px 8px",
+                            borderRadius: "999px",
+                            whiteSpace: "nowrap",
+                            backgroundColor: "#fee2e2",
+                            color: "#ef4444",
+                          }}
+                        >
+                          Already Returned
+                        </span>
+                      )}
+                    </div>
                   </div>
                 )}
               />
@@ -1174,13 +1428,13 @@ const AddStorePOReturn = () => {
                             <input
                               type="text"
                               inputMode="decimal"
-                              readOnly={item.isBatchWise}
+                              readOnly={item.isBatchWise || item.isKitchenWise}
                               value={item.qty}
                               onChange={(e) =>
                                 handleQtyChange(i, e.target.value)
                               }
                               onBlur={() => {
-                                if (item.isBatchWise) return; // batch items: qty comes from batch rows
+                                if (item.isBatchWise || item.isKitchenWise) return; // qty comes from sub-rows
                                 const parsed = parseFloat(item.qty);
                                 if (
                                   item.qty === "" ||
@@ -1217,7 +1471,7 @@ const AddStorePOReturn = () => {
                                   );
                                 }
                               }}
-                              className={`w-[100px] text-center px-1 py-1 rounded-lg border border-slate-200 text-sm font-semibold text-slate-700 ${item.isBatchWise ? "bg-slate-50" : ""}`}
+                              className={`w-[100px] text-center px-1 py-1 rounded-lg border border-slate-200 text-sm font-semibold text-slate-700 ${item.isBatchWise || item.isKitchenWise ? "bg-slate-50" : ""}`}
                             />
                           </td>
                           <td className="px-4 py-3 text-slate-500">
@@ -1225,7 +1479,7 @@ const AddStorePOReturn = () => {
                           </td>
                           <td className="px-4 py-3">
                             <div className="flex items-center justify-end gap-2">
-                              {item.isBatchWise && (
+                              {(item.isBatchWise || item.isKitchenWise) && (
                                 <button
                                   type="button"
                                   onClick={() =>
@@ -1236,8 +1490,12 @@ const AddStorePOReturn = () => {
                                   className="w-7 h-7 rounded-lg border border-slate-200 bg-white text-slate-500 hover:bg-slate-50 flex items-center justify-center"
                                   title={
                                     expandedItemIndex === i
-                                      ? "Hide batch details"
-                                      : "View batch details"
+                                      ? item.isKitchenWise
+                                        ? "Hide kitchen details"
+                                        : "Hide batch details"
+                                      : item.isKitchenWise
+                                        ? "View kitchen details"
+                                        : "View batch details"
                                   }
                                 >
                                   {expandedItemIndex === i ? (
@@ -1411,6 +1669,157 @@ const AddStorePOReturn = () => {
                             </td>
                           </tr>
                         )}
+
+                        {item.isKitchenWise && expandedItemIndex === i && (
+                          <tr className="bg-blue-50/40">
+                            <td colSpan={7} className="px-4 py-4">
+                              <div className="rounded-2xl border border-blue-200 bg-gradient-to-r from-blue-50 via-blue-100/40 to-blue-50 p-3 shadow-inner">
+                                <div className="flex items-center justify-between gap-3 mb-3">
+                                  <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-blue-700">
+                                    Kitchen Details
+                                  </span>
+                                  <div className="flex items-center gap-2">
+                                    <Select
+                                      mode="multiple"
+                                      showSearch
+                                      allowClear
+                                      maxTagCount="responsive"
+                                      placeholder="Select kitchens"
+                                      value={kitchenAddSelection[i] || []}
+                                      onChange={(vals) =>
+                                        setKitchenAddSelection((p) => ({
+                                          ...p,
+                                          [i]: vals,
+                                        }))
+                                      }
+                                      style={{ width: 360 }}
+                                      options={(item.kitchenList || []).map((k) => {
+                                        const kId = k.kitchenId ?? k.kitchenTypeId;
+                                        const used = (item.kitchenRows || []).some(
+                                          (r) => String(r.kitchenId) === String(kId),
+                                        );
+                                        const kName = getKitchenName(
+                                          kId,
+                                          k.kitchenName || k.kitchenTypeName,
+                                        );
+                                        const text = `${kName} • Issued: ${k.qty ?? 0} ${k.unitName || item.unit || ""}`;
+                                        return {
+                                          value: kId,
+                                          searchLabel: text,
+                                          disabled: used,
+                                          label: (
+                                            <div className="flex justify-between items-center">
+                                              <span className={used ? "text-gray-400" : ""}>
+                                                {text}
+                                              </span>
+                                              {used && (
+                                                <span className="text-xs text-green-600 font-semibold">
+                                                  Added
+                                                </span>
+                                              )}
+                                            </div>
+                                          ),
+                                        };
+                                      })}
+                                      filterOption={(input, option) =>
+                                        (option?.searchLabel ?? "")
+                                          .toLowerCase()
+                                          .includes(input.toLowerCase())
+                                      }
+                                    />
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        addKitchenRows(i, kitchenAddSelection[i])
+                                      }
+                                      disabled={!kitchenAddSelection[i]?.length}
+                                      className="px-2.5 py-1.5 rounded-lg border border-blue-300 bg-white text-[10px] font-bold uppercase tracking-wide text-blue-700 shadow-sm hover:bg-blue-100 disabled:opacity-40 disabled:cursor-not-allowed"
+                                    >
+                                      + Add{" "}
+                                      {kitchenAddSelection[i]?.length > 1
+                                        ? `(${kitchenAddSelection[i].length})`
+                                        : "Row"}
+                                    </button>
+                                  </div>
+                                </div>
+
+                                <div className="space-y-2">
+                                  <div className="grid grid-cols-[minmax(0,1fr)_100px_110px_120px_36px] gap-2 text-[10px] font-bold uppercase tracking-[0.12em] text-blue-700">
+                                    <div className="px-2">Kitchen Name</div>
+                                    <div className="px-2">Unit</div>
+                                    <div className="px-2">Issued</div>
+                                    <div className="px-2">Return Qty</div>
+                                    <div />
+                                  </div>
+
+                                  {(item.kitchenRows || []).length === 0 && (
+                                    <div className="text-xs text-slate-400 px-2 py-2">
+                                      Select kitchens above and click "+ Add Row".
+                                    </div>
+                                  )}
+
+                                  {(item.kitchenRows || []).map((row, rowIdx) => {
+                                    const src = (item.kitchenList || []).find(
+                                      (k) => String(k.kitchenId ?? k.kitchenTypeId) === String(row.kitchenId),
+                                    );
+                                    const issued = src?.qty ?? row.issuedQty ?? "—";
+                                    const kName = getKitchenName(
+                                      row.kitchenId,
+                                      row.kitchenName || src?.kitchenName || src?.kitchenTypeName,
+                                    );
+
+                                    return (
+                                      <div
+                                        key={`${i}-kitchen-${row.kitchenId}-${rowIdx}`}
+                                        className="grid grid-cols-[minmax(0,1fr)_100px_110px_120px_36px] gap-2 items-center"
+                                      >
+                                        <div className="rounded-xl border border-blue-200 bg-slate-50 px-3 py-2 shadow-sm">
+                                          <span className="text-xs font-medium text-slate-700">
+                                            {kName}
+                                          </span>
+                                        </div>
+
+                                        <div className="rounded-xl border border-slate-200 bg-slate-100 px-3 py-2 cursor-not-allowed">
+                                          <span className="text-xs font-medium text-slate-600">
+                                            {row.unit || item.unit || "—"}
+                                          </span>
+                                        </div>
+
+                                        <div className="rounded-xl border border-slate-200 bg-slate-100 px-3 py-2 cursor-not-allowed">
+                                          <span className="text-xs font-semibold text-slate-600">
+                                            {issued}
+                                          </span>
+                                        </div>
+
+                                        <div className="rounded-xl border border-blue-200 bg-white px-2 py-1.5 shadow-sm">
+                                          <input
+                                            type="text"
+                                            inputMode="decimal"
+                                            value={row.qty ?? ""}
+                                            onChange={(e) =>
+                                              updateKitchenRowQty(i, rowIdx, e.target.value)
+                                            }
+                                            placeholder="Qty"
+                                            className="w-full bg-transparent text-xs text-slate-700 focus:outline-none"
+                                          />
+                                        </div>
+
+                                        <button
+                                          type="button"
+                                          onClick={() => removeKitchenRow(i, rowIdx)}
+                                          className="w-8 h-8 rounded-lg bg-red-50 hover:bg-red-100 flex items-center justify-center"
+                                          title="Delete row"
+                                        >
+                                          <Trash2 size={13} className="text-red-500" />
+                                        </button>
+                                      </div>
+                                    );
+                                  })}
+                                </div>
+                              </div>
+                            </td>
+                          </tr>
+                        )}
                       </Fragment>
                     );
                   })
@@ -1425,3 +1834,4 @@ const AddStorePOReturn = () => {
 };
 
 export default AddStorePOReturn;
+

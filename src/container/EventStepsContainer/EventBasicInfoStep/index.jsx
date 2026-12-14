@@ -350,6 +350,26 @@ const venueValue = resolveOptionValue(formData.venueId, venueList);
             )}
           </div>
 
+          {/* Cancel Note — only shown when status is Cancel ("2") */}
+          {String(formData.status) === "2" && (
+            <div className="flex flex-col">
+              <label className="form-label">
+                <FormattedMessage
+                  id="USER.DASHBOARD.EVENT_DETAILS.CANCEL_NOTE"
+                  defaultMessage="Cancel Note"
+                />
+              </label>
+              <textarea
+                name="note"
+                rows={2}
+                className="textarea w-full"
+                placeholder="Enter cancellation note..."
+                value={formData.note || ""}
+                onChange={onInputChange}
+              />
+            </div>
+          )}
+
           {/* Event Type */}
           <div className="select__grp flex flex-col">
             <label className="form-label">

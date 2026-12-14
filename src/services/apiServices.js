@@ -296,8 +296,9 @@ export const GetQuotationReport = (
   partyId = -1,
   isShowBankDetails = 0,
   isShowInstruction = 0,
+  eventFunctionIds = [],
 ) => {
-  const params = new URLSearchParams({
+  const params = {
     adminTemplateModuleId,
     eventId,
     lang: language,
@@ -321,14 +322,20 @@ export const GetQuotationReport = (
     invoiceId,
     isShowBankDetails,
     isShowInstruction,
-  });
+  };
 
   // Only send the date range and party when they are provided
-  if (startDate) params.append("startDate", startDate);
-  if (endDate) params.append("endDate", endDate);
-  if (partyId && Number(partyId) !== -1) params.append("partyId", partyId);
+  if (startDate) params.startDate = startDate;
+  if (endDate) params.endDate = endDate;
+  if (partyId && Number(partyId) !== -1) params.partyId = partyId;
+  if (Array.isArray(eventFunctionIds) && eventFunctionIds.length > 0) {
+    params.eventFunctionIds = eventFunctionIds;
+  }
 
-  return POST(`/quotationreport/generatequotation?${params.toString()}`);
+  return axios.post("/quotationreport/generatequotation", null, {
+    params,
+    paramsSerializer: { indexes: null },
+  });
 };
 
 export const GetAllQuotationByFilter = (enddate, startdate, userid, id, isVenue) => {
@@ -459,8 +466,10 @@ export const OutsideContactName = (cattypeid, userid) => {
   );
 };
 
-export const StatusChange = (Id, name) => {
-  return PUT(`/eventmaster/changeeventstatus?eventId=${Id}&status=${name}`);
+export const StatusChange = (Id, name, note = "") => {
+  return PUT(
+    `/eventmaster/changeeventstatus?eventId=${Id}&status=${name}&note=${encodeURIComponent(note || "")}`,
+  );
 };
 
 //Delete Meal Type
@@ -2496,6 +2505,60 @@ export const GetStockPdfReport = (id, catId, stockId, fromDate, toDate, isCompan
   );
 };
 
+export const GetKitchenWiseStockPdfReport = (
+  userId,
+  catId = -1,
+  fromDate = "",
+  toDate = "",
+  isCompanyDetails = 0,
+  kitchenTypeIds = [-1],
+  eventIds = [],
+) => {
+  const normalizedKitchenIds =
+    Array.isArray(kitchenTypeIds) && kitchenTypeIds.length > 0
+      ? kitchenTypeIds
+      : [-1];
+
+  const params = {
+    categoryId: catId,
+    fromDate,
+    isCompanyDetails,
+    kitchenTypeIds: normalizedKitchenIds,
+    toDate,
+    userId,
+  };
+
+  if (Array.isArray(eventIds) && eventIds.length > 0) {
+    params.eventIds = eventIds;
+  }
+
+  return axios.get("datewisestockreport/generate-kitchen-wise-report", {
+    params,
+    paramsSerializer: { indexes: null },
+  });
+};
+
+export const GetBatchWiseStockPdfReport = (
+  userId,
+  batchNo = "",
+  catId = -1,
+  rawMaterialId = -1,
+  isCompanyDetails = 0,
+) => {
+  const params = new URLSearchParams({
+    batchNo: batchNo || "",
+    categoryId: String(catId ?? -1),
+    isCompanyDetails: String(isCompanyDetails ?? 0),
+    rawMaterialId: String(rawMaterialId ?? -1),
+    userId: String(userId),
+  });
+  return GET(`datewisestockreport/generate-batch-wise-report?${params.toString()}`);
+};
+
+export const GetAllBatchNo = (userId) => {
+  return GET(`purchaseorder/getAllBatchNo?userId=${userId}`);
+};
+
 export const GetStockLedgerPdfReport = (id, rawMaterialId, fromDate, toDate, isCompanyDetails, unitId) => {
   return GET(
     `stockledger/pdf?rawMaterialId=${rawMaterialId}&userId=${id}&fromDate=${fromDate}&toDate=${toDate}&isCompanyDetails=${isCompanyDetails}&unitId=${unitId}`,
@@ -4158,6 +4221,10 @@ export const GetExpenseRightsByMember = (memberId, userId) => {
 
 export const addOrUpdateBatchWisestoreissue = (data) => {
   return POST(`/storeissuereturn/add-update-batchwise`, data);
+};
+
+export const addOrUpdateKitchenWisestoreissue = (data) => {
+  return POST(`/storeissuereturn/add-update-kitchenwise`, data);
 };
 
 export const addOrUpdateBatchWisestore = (data) => {

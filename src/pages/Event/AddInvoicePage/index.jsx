@@ -980,6 +980,8 @@ const AddInvoicePage = ({
                   offeredRate: item.offeredRate ?? 0,
                   amount: item.amount ?? 0,
                   extraTaxPct: item.extraTax ?? 0, // ✅ carry forward if the invoice API returns it
+                  extraChargesId: item.extraChargesId ?? null,
+                  isExtraCharges: item.isExtraCharges === true,
                   taxRate: item.taxRate ?? 0,
                   isRoom: item.isRoom === true,
                   eventRoomId: item.eventRoomId ?? null,

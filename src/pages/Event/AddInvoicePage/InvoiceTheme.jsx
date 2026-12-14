@@ -16,12 +16,13 @@ import {
   GetActiveFonts,
   GetUtility,
   WhatsAppPdf,
+  GetAllfunctioneventbyid,
 } from "@/services/apiServices";
 import Swal from "sweetalert2";
 import { useReportPermission } from "@/hooks/useReportPermission";
 import workerUrl from "pdfjs-dist/build/pdf.worker.min.js?url";
 import { Send } from "lucide-react";
-import { WhatsAppOutlined } from "@ant-design/icons";
+import { WhatsAppOutlined, AppstoreOutlined } from "@ant-design/icons";
 import WhatsAppShareModal from "../../../partials/modals/menu-report/WhatsAppShareModal";
 import { useModuleAccess } from "../../../hooks/useModuleAccess";
 
@@ -151,15 +152,9 @@ const WhatsAppModal = ({
   );
 };
 
-const ConfigModal = ({
-  open,
-  onClose,
-  onGenerate,
-  selectedModules,
-  loading,
-  isExclusiveFlow,
-  isQuotationFlow,
-}) => {
+const isFlagOn = (v) => v === true || v === 1 || v === "1" || v === "true";
+
+const ConfigModal = ({ open, onClose, onGenerate, selectedModules, loading, isExclusiveFlow, isQuotationFlow, eventId }) => {
   const userId = localStorage.getItem("userId");
   const { hasModuleAccess } = useModuleAccess();
   const canAccessDecor = hasModuleAccess("Decor");
@@ -181,6 +176,52 @@ const ConfigModal = ({
   const [moduleConfigs, setModuleConfigs] = useState({});
   const [configLoading, setConfigLoading] = useState(false);
   const [isDecor, setIsDecor] = useState(false);
+  const [functionOptions, setFunctionOptions] = useState([]);
+  const [selectedFunctions, setSelectedFunctions] = useState([]);
+  const [loadingFunctions, setLoadingFunctions] = useState(false);
+  const showFunctionDropdown = React.useMemo(
+    () => selectedModules.some((m) => moduleConfigs[m.moduleId]?.showMultiFunction),
+    [selectedModules, moduleConfigs],
+  );
+
+  useEffect(() => {
+    if (!open || !showFunctionDropdown || !eventId) return;
+    let cancelled = false;
+    setLoadingFunctions(true);
+    GetAllfunctioneventbyid(eventId)
+      .then((res) => {
+        if (cancelled) return;
+        const list = res?.data?.data?.["Event Function Details"] || [];
+        const opts = list.map((f) => {
+          const date = f.functionStartDateTime
+            ? String(f.functionStartDateTime).split(" ")[0]
+            : "";
+          const name =
+            f.function?.nameEnglish ||
+            f.functionName ||
+            f.nameEnglish ||
+            `Function ${f.id}`;
+          return {
+            value: f.id,
+            label: `${name}${date ? ` (${date})` : ""}`,
+          };
+        });
+        setFunctionOptions(opts);
+        setSelectedFunctions(opts.map((o) => o.value));
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setFunctionOptions([]);
+          setSelectedFunctions([]);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingFunctions(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [open, showFunctionDropdown, eventId]);
   const FONT_SIZES = [
     "9",
     "10",
@@ -311,6 +352,7 @@ const ConfigModal = ({
             reportType: config.type,
             mappingId: mod.mappingId,
             isAdvancedPay: config.isAdvancedPay === 1,
+            showMultiFunction: isFlagOn(config.isShowMultiFunction),
             visibleOptions,
             options: {
               categorySlogan: config.isCategorySlogan === 0,
@@ -435,6 +477,13 @@ const ConfigModal = ({
   );
 
   const handleGenerate = () => {
+    if (showFunctionDropdown && selectedFunctions.length === 0) {
+      Swal.fire({
+        icon: "warning",
+        title: "Please select at least one function.",
+      });
+      return;
+    }
     const lang =
       selectedLanguage === "english" ? 0 : selectedLanguage === "hindi" ? 1 : 2;
     onGenerate({
@@ -450,6 +499,8 @@ const ConfigModal = ({
       isTermsCond: isTermsCond ? 1 : 0,
       isAdvance: isAdvance ? 1 : 0,
       isShowLastPage: String(userId) === "376" ? (isShowLastPage ? 1 : 0) : 0,
+      showFunctionDropdown,
+      eventFunctionIds: showFunctionDropdown ? selectedFunctions : [],
     });
   };
 
@@ -531,6 +582,33 @@ const ConfigModal = ({
             </div>
 
             <div style={{ borderTop: "1px dashed #E2E8F0" }} />
+
+            {showFunctionDropdown && (
+              <>
+                <div>
+                  <label className="block text-xs font-semibold text-gray-500 mb-1.5">
+                    <AppstoreOutlined className="mr-1.5" />
+                    Functions <span className="text-red-500">*</span>
+                  </label>
+                  <Select
+                    mode="multiple"
+                    className="w-full"
+                    value={selectedFunctions}
+                    onChange={setSelectedFunctions}
+                    options={functionOptions}
+                    loading={loadingFunctions}
+                    placeholder="Select functions..."
+                    showSearch
+                    optionFilterProp="label"
+                    maxTagCount="responsive"
+                    allowClear
+                    getPopupContainer={() => document.body}
+                    dropdownStyle={{ zIndex: 10000 }}
+                  />
+                </div>
+                <div style={{ borderTop: "1px dashed #E2E8F0" }} />
+              </>
+            )}
 
             {/* QR Code + Terms & Conditions toggles */}
             <div className="flex flex-col gap-3">
@@ -771,7 +849,61 @@ const InvoiceTheme = ({ open, onClose, eventId, isinvoice, isDecor = false, mobi
   const [loadingPdf, setLoadingPdf] = useState(false);
   const [showWhatsAppModal, setShowWhatsAppModal] = useState(false);
   const [whatsAppSendMode, setWhatsAppSendMode] = useState("api");
-  const pdfPlugin = defaultLayoutPlugin({ sidebarTabs: () => [] }); const userId = localStorage.getItem("userId");
+  const sanitizeFileName = (str) =>
+    String(str || "")
+      .trim()
+      .replace(/[<>:"/\\|?*]+/g, "")
+      .replace(/\s+/g, "_");
+
+  const docTypeLabel = isinvoice === 0 ? "Invoice" : "Quotation";
+  const safeParty = sanitizeFileName(partyName);
+  const selectedModuleNames = modules
+    .filter((m) => selectedThemes[m.id] !== undefined)
+    .map((m) => sanitizeFileName(m.name))
+    .filter(Boolean);
+  const reportLabel =
+    selectedModuleNames.length > 0
+      ? selectedModuleNames.join("_+_")
+      : docTypeLabel;
+  const today = new Date();
+  const dateLabel = `${String(today.getDate()).padStart(2, "0")}-${String(today.getMonth() + 1).padStart(2, "0")}-${today.getFullYear()}`;
+  const downloadFileName = `${reportLabel}${safeParty ? `_${safeParty}` : ""}_${dateLabel}.pdf`;
+
+  const pdfPlugin = defaultLayoutPlugin({
+    sidebarTabs: () => [],
+    toolbarPlugin: {
+      getFilePlugin: {
+        fileNameGenerator: () => downloadFileName,
+      },
+    },
+  });
+  const userId = localStorage.getItem("userId");
+
+  const handleDownloadPdf = async () => {
+    if (!pdfUrl) return;
+    try {
+      let href = pdfUrl;
+      let shouldRevoke = false;
+      if (!pdfUrl.startsWith("blob:")) {
+        const res = await fetch(pdfUrl);
+        const blob = await res.blob();
+        href = URL.createObjectURL(blob);
+        shouldRevoke = true;
+      }
+      const a = document.createElement("a");
+      a.href = href;
+      a.download = downloadFileName;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      if (shouldRevoke) {
+        setTimeout(() => URL.revokeObjectURL(href), 1000);
+      }
+    } catch (err) {
+      console.error("PDF download failed:", err);
+      window.open(pdfUrl, "_blank", "noopener,noreferrer");
+    }
+  };
 
   const lang = localStorage.getItem("lang");
   const language =
@@ -949,7 +1081,7 @@ const InvoiceTheme = ({ open, onClose, eventId, isinvoice, isDecor = false, mobi
     isShowChequeAmount = 0,
     isShowBankDetails = 0,
     isShowInstruction = 0,
-
+    eventFunctionIds = [],
   } = {}) => {
     setLoadingPdf(true);
     try {
@@ -992,6 +1124,7 @@ const InvoiceTheme = ({ open, onClose, eventId, isinvoice, isDecor = false, mobi
             partyId || -1,
             isShowBankDetails,
             isShowInstruction,
+            eventFunctionIds,
           ),
         ),
       );
@@ -1044,8 +1177,12 @@ const InvoiceTheme = ({ open, onClose, eventId, isinvoice, isDecor = false, mobi
         const payload = {
           eventId,
           partyId: -1,
-          eventFunctionId: -1,
-          eventFunctionIds: [],
+          eventFunctionId: configData.showFunctionDropdown
+            ? (configData.eventFunctionIds[0] ?? -1)
+            : -1,
+          eventFunctionIds: configData.showFunctionDropdown
+            ? configData.eventFunctionIds
+            : [],
           adminTemplateModuleId: themeId,
           type: reportType || null,
           userId,
@@ -1073,6 +1210,8 @@ const InvoiceTheme = ({ open, onClose, eventId, isinvoice, isDecor = false, mobi
           managerIds: [],
           itemId: [],
           rawMaterialCatIds: [],
+          venueId: "",
+          banquetHallId: "",
           catFontId: catFontId || -1,
           itemFontId: itemFontId || -1,
           sloganFontId: sloganFontId || -1,
@@ -1105,7 +1244,7 @@ const InvoiceTheme = ({ open, onClose, eventId, isinvoice, isDecor = false, mobi
           isNotes: opts.isNotes ?? false,
           is3Column: opts.is3Column ?? false,
           isFunctionNextPage: opts.isFunctionNextPage ?? false,
-          isShowMultiFunction: opts.isShowMultiFunction ?? false,
+          isShowMultiFunction: configData.showFunctionDropdown ? 1 : 0,
           isAddDecoration: opts.isAddDecoration ?? false,
           isShowEventRemarks: opts.isShowEventRemarks ?? false,
           isShowManagerDetails: opts.isShowManagerDetails ?? false,
@@ -1290,6 +1429,7 @@ const InvoiceTheme = ({ open, onClose, eventId, isinvoice, isDecor = false, mobi
           isShowChequeAmount,
           isShowBankDetails,
           isShowInstruction,
+          eventFunctionIds: configData.eventFunctionIds,
         }),
       ]);
 
@@ -1711,6 +1851,7 @@ const InvoiceTheme = ({ open, onClose, eventId, isinvoice, isDecor = false, mobi
           loading={generatingPdf}
           isExclusiveFlow={hasExclusiveSelected}
           isQuotationFlow={isinvoice !== 0}
+          eventId={eventId}
         />
       )}
 
@@ -1734,6 +1875,7 @@ const InvoiceTheme = ({ open, onClose, eventId, isinvoice, isDecor = false, mobi
         style={{ top: 20, maxWidth: "1200px" }}
         footer={
           <div className="flex flex-col sm:flex-row justify-end gap-2">
+
             <button
               onClick={() => handleWhatsAppClick("api")}
               className="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded flex items-center justify-center gap-2 w-full sm:w-auto"

@@ -7,9 +7,12 @@ import {
 import {
   GetRawMaterialcategory, GetStockReport, GetStockTypeByUserId,
   GetStockPdfReport, GetStockPdfReport2, GetStockExcelReport,
+  GetKitchenWiseStockPdfReport, GetBatchWiseStockPdfReport, SearchRawMaterial, GetAllBatchNo,
+  getpartywitheventforstock,
 } from "../../../services/apiServices";
 import { useStockTypePermission } from "../../../hooks/useStockTypePermission";
-import { message, Modal, Switch } from "antd";
+import { useModuleAccess } from "../../../hooks/useModuleAccess";
+import { message, Modal, Switch, Select, AutoComplete } from "antd";
 
 // ── Constants ──────────────────────────────────────────────────────────────
 const PAGE_SIZES = [10, 20, 50, 100];
@@ -19,6 +22,7 @@ const DEFAULT_PAGE_SIZE = 20;
 // same pattern as AddPurchaseReturn's `selectedMainType`.
 const MAIN_TYPES = [
 
+  
   { value: 0, label: "Godown" },
   { value: 1, label: "Kitchen" },
 ];
@@ -106,7 +110,7 @@ const ActionButton = ({ onClick, loading, disabled, icon: Icon, label, variant =
   const variants = {
     default: "border border-gray-700 bg-white text-gray-600 hover:border-[#005BA8] hover:text-[#005BA8]",
     primary: "bg-[#005BA8] text-white hover:bg-[#004a8c]",
-    excel:   "border border-green-700 bg-white text-green-800 hover:border-green-600 hover:bg-green-50",
+    excel: "border border-green-700 bg-white text-green-800 hover:border-green-600 hover:bg-green-50",
   };
   return (
     <button
@@ -189,7 +193,7 @@ const Pagination = ({ currentPage, totalPages, totalRecords, pageSize, onPageCha
 
         {[
           { label: "›", page: currentPage + 1, disabled: currentPage === totalPages },
-          { label: "»", page: totalPages,       disabled: currentPage === totalPages },
+          { label: "»", page: totalPages, disabled: currentPage === totalPages },
         ].map(({ label, page, disabled }) => (
           <button key={label} onClick={() => onPageChange(page)} disabled={disabled}
             className="px-2 py-1 rounded border border-gray-200 hover:bg-white disabled:opacity-30 disabled:cursor-not-allowed text-xs">
@@ -241,9 +245,9 @@ const PreviewModal = ({
             <table className="w-full border text-sm">
               <thead className="bg-gray-100 sticky top-0">
                 <tr>
-                  {["#","Item","Category","OPB","Purchase","P. Return","Sell","S. Return","Increase","Wastage","Final","Unit","Rate","Amount"]
+                  {["#", "Item", "Category", "OPB", "Purchase", "P. Return", "Sell", "S. Return", "Increase", "Wastage", "Final", "Unit", "Rate", "Amount"]
                     .map((h) => (
-                      <th key={h} className={`border px-2 py-2 ${["OPB","Purchase","P. Return","Sell","S. Return","Increase","Wastage","Final","Rate","Amount"].includes(h) ? "text-right" : ""}`}>{h}</th>
+                      <th key={h} className={`border px-2 py-2 ${["OPB", "Purchase", "P. Return", "Sell", "S. Return", "Increase", "Wastage", "Final", "Rate", "Amount"].includes(h) ? "text-right" : ""}`}>{h}</th>
                     ))}
                 </tr>
               </thead>
@@ -253,7 +257,7 @@ const PreviewModal = ({
                     <td className="border px-2 py-1 text-center">{row.srNo}</td>
                     <td className="border px-2 py-1">{row.itemName}</td>
                     <td className="border px-2 py-1">{row.categoryName}</td>
-                    {[row.opb, row.purchase, row.purchaseReturn, row.sell, row.sellReturn, row.increase, row.wastage ,].map((v, i) => (
+                    {[row.opb, row.purchase, row.purchaseReturn, row.sell, row.sellReturn, row.increase, row.wastage,].map((v, i) => (
                       <td key={i} className="border px-2 py-1 text-right">{v}</td>
                     ))}
                     <td className={`border px-2 py-1 text-right font-semibold ${row.amount < 0 ? "text-red-800" : "text-gray-800"}`}>{row.finalTotal}</td>
@@ -292,98 +296,143 @@ export default function StockReport() {
   // Dropdown data
   const [categories, setCategories] = useState([]);
   const [stockTypes, setStockTypes] = useState([]);
-const [soMainType, setSoMainType] = useState(1); // Godown (1) by default
-const [soType,     setSoType]     = useState("");
-const [soStockTypes, setSoStockTypes] = useState([]);
+  const [soMainType, setSoMainType] = useState(1); // Godown (1) by default
+  const [soType, setSoType] = useState("");
+  const [soStockTypes, setSoStockTypes] = useState([]);
   // Stock Order filters
   const [soCategory, setSoCategory] = useState("");
-// Stock Order section
-const [soAllTypes, setSoAllTypes]         = useState([]);
-const [soGodownTypes, setSoGodownTypes]   = useState([]);
-const [soKitchenTypes, setSoKitchenTypes] = useState([]);
-const [soAllType, setSoAllType]           = useState(undefined);
-const [soGodownType, setSoGodownType]     = useState(undefined);
-const [soKitchenType, setSoKitchenType]   = useState(undefined);
+  // Stock Order section
+  const [soAllTypes, setSoAllTypes] = useState([]);
+  const [soGodownTypes, setSoGodownTypes] = useState([]);
+  const [soKitchenTypes, setSoKitchenTypes] = useState([]);
+  const [soAllType, setSoAllType] = useState(undefined);
+  const [soGodownType, setSoGodownType] = useState(undefined);
+  const [soKitchenType, setSoKitchenType] = useState(undefined);
 
-// Date Wise section
-const [dwsAllTypes, setDwsAllTypes]         = useState([]);
-const [dwsGodownTypes, setDwsGodownTypes]   = useState([]);
-const [dwsKitchenTypes, setDwsKitchenTypes] = useState([]);
-const [dwsAllType, setDwsAllType]           = useState(undefined);
-const [dwsGodownType, setDwsGodownType]     = useState(undefined);
-const [dwsKitchenType, setDwsKitchenType]   = useState(undefined);
+  // Date Wise section
+  const [dwsAllTypes, setDwsAllTypes] = useState([]);
+  const [dwsGodownTypes, setDwsGodownTypes] = useState([]);
+  const [dwsKitchenTypes, setDwsKitchenTypes] = useState([]);
+  const [dwsAllType, setDwsAllType] = useState(undefined);
+  const [dwsGodownType, setDwsGodownType] = useState(undefined);
+  const [dwsKitchenType, setDwsKitchenType] = useState(undefined);
   // Date Wise Stock filters
-  const [dwsFrom,     setDwsFrom]     = useState("");
-  const [dwsTo,       setDwsTo]       = useState("");
+  const [dwsFrom, setDwsFrom] = useState("");
+  const [dwsTo, setDwsTo] = useState("");
   const [dwsCategory, setDwsCategory] = useState("");
- const [dwsMainType, setDwsMainType] = useState(1);
-  const [dwsType,     setDwsType]     = useState("");
+  const [dwsMainType, setDwsMainType] = useState(1);
+  const [dwsType, setDwsType] = useState("");
+
+  // Date Wise Kitchen Stock filters
+  const [dwsKFrom, setDwsKFrom] = useState("");
+  const [dwsKTo, setDwsKTo] = useState("");
+  const [dwsKCategory, setDwsKCategory] = useState("");
+  const [dwsKKitchenType, setDwsKKitchenType] = useState([]);
+  const [dwsKEventIds, setDwsKEventIds] = useState([]);
+  const [dwsKPartyEvents, setDwsKPartyEvents] = useState([]);
+
+  // Date Wise Batch Stock filters
+  const [dwsBBatchNo, setDwsBBatchNo] = useState("");
+  const [dwsBCategory, setDwsBCategory] = useState("");
+  const [dwsBRawMaterialId, setDwsBRawMaterialId] = useState(undefined);
+  const [dwsBRawMaterials, setDwsBRawMaterials] = useState([]);
+  const [dwsBRawMaterialLoading, setDwsBRawMaterialLoading] = useState(false);
+  const [dwsBBatchOptions, setDwsBBatchOptions] = useState([]);
+  const [dwsBPrintLoading, setDwsBPrintLoading] = useState(false);
 
   // Preview modal state
-  const [previewOpen,   setPreviewOpen]   = useState(false);
+  const [previewOpen, setPreviewOpen] = useState(false);
   const [activeSection, setActiveSection] = useState("");
-  const [reportData,    setReportData]    = useState([]);
+  const [reportData, setReportData] = useState([]);
   const [loadingReport, setLoadingReport] = useState(false);
-  const [searchQuery,   setSearchQuery]   = useState("");
-  const [currentPage,   setCurrentPage]   = useState(1);
-  const [totalPages,    setTotalPages]    = useState(1);
-  const [totalRecords,  setTotalRecords]  = useState(0);
-  const [pageSize,      setPageSize]      = useState(DEFAULT_PAGE_SIZE);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [totalRecords, setTotalRecords] = useState(0);
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
 
   // Loading states
-  const [soPrintLoading,  setSoPrintLoading]  = useState(false);
+  const [soPrintLoading, setSoPrintLoading] = useState(false);
   const [dwsPrintLoading, setDwsPrintLoading] = useState(false);
-  const [soExcelLoading,  setSoExcelLoading]  = useState(false);
+  const [dwsKPrintLoading, setDwsKPrintLoading] = useState(false);
+  const [soExcelLoading, setSoExcelLoading] = useState(false);
   const [dwsExcelLoading, setDwsExcelLoading] = useState(false);
-  const [printLoading,    setPrintLoading]    = useState(false);
+  const [printLoading, setPrintLoading] = useState(false);
   const [modalExcelLoading, setModalExcelLoading] = useState(false);
   const { filterStockTypes } = useStockTypePermission();
-const [printModalOpen, setPrintModalOpen] = useState(false);
-const [showCompanyDetails, setShowCompanyDetails] = useState(false); 
-const [showwithimages, setShowwithimages] = useState(false);
-const [pendingPrintFn, setPendingPrintFn] = useState(null); 
+  const { hasModuleAccess } = useModuleAccess();
+  const canAccessKitchenWise = hasModuleAccess("Kitchen Wise Store issue");
+
+  useEffect(() => {
+    if (!canAccessKitchenWise || !userId) return;
+    let cancelled = false;
+    getpartywitheventforstock(userId)
+      .then((res) => {
+        if (cancelled) return;
+        const list = Array.isArray(res?.data?.data) ? res.data.data : [];
+        setDwsKPartyEvents(
+          list.map((p) => ({
+            value: p.eventId,
+            label: `${p.partyName || ""}${p.eventName ? ` - ${p.eventName}` : ""}${p.eventDate ? ` (${p.eventDate})` : ""}`.trim(),
+          })),
+        );
+      })
+      .catch(() => {
+        if (!cancelled) setDwsKPartyEvents([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [canAccessKitchenWise, userId]);
+  const canAccessBatchWise = hasModuleAccess("BatchWise Purchase");
+  const [printModalOpen, setPrintModalOpen] = useState(false);
+  const [showCompanyDetails, setShowCompanyDetails] = useState(false);
+  const [showwithimages, setShowwithimages] = useState(false);
+  const [hideWithImageInPrint, setHideWithImageInPrint] = useState(false);
+  const [pendingPrintFn, setPendingPrintFn] = useState(null);
 
 
   // ── Helpers ──────────────────────────────────────────────────────────────
   const formatDate = (date) => {
     if (!date) return "";
     const d = new Date(date);
-    return `${String(d.getDate()).padStart(2,"0")}/${String(d.getMonth()+1).padStart(2,"0")}/${d.getFullYear()}`;
+    return `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}/${d.getFullYear()}`;
   };
 
   const openFile = (url) => {
     if (url) setTimeout(() => window.open(url, "_blank", "noopener,noreferrer"), 0);
   };
 
-const getFilters = useCallback((section) => ({
-  catId:         section === "stockOrder" ? soCategory || 0 : dwsCategory || 0,
-  stockId:       section === "stockOrder" ? soGodownType || 0 : dwsGodownType || 0,
-  kitchenTypeId: section === "stockOrder" ? soKitchenType || 0 : dwsKitchenType || 0,
-  fromDate:      section === "stockOrder" ? "" : formatDate(dwsFrom),
-  toDate:        section === "stockOrder" ? "" : formatDate(dwsTo),
-}), [soCategory, soGodownType, soKitchenType,
-     dwsCategory, dwsGodownType, dwsKitchenType,
-     dwsFrom, dwsTo]);
+  const getFilters = useCallback((section) => ({
+    catId: section === "stockOrder" ? soCategory || 0 : dwsCategory || 0,
+    stockId: section === "stockOrder" ? soGodownType || 0 : dwsGodownType || 0,
+    kitchenTypeId: section === "stockOrder" ? soKitchenType || 0 : dwsKitchenType || 0,
+    fromDate: section === "stockOrder" ? "" : formatDate(dwsFrom),
+    toDate: section === "stockOrder" ? "" : formatDate(dwsTo),
+  }), [soCategory, soGodownType, soKitchenType,
+    dwsCategory, dwsGodownType, dwsKitchenType,
+    dwsFrom, dwsTo]);
 
-const handleOpenPrintModal = (printFn) => {
-  setPendingPrintFn(() => printFn);
-  setShowCompanyDetails(false); 
-  setShowwithimages(false);
-  setPrintModalOpen(true);
-};
+  const handleOpenPrintModal = (printFn, options = {}) => {
+    setPendingPrintFn(() => printFn);
+    setShowCompanyDetails(false);
+    setShowwithimages(false);
+    setHideWithImageInPrint(Boolean(options?.hideWithImage));
+    setPrintModalOpen(true);
+  };
 
-const handleConfirmPrint = () => {
-  const isCompanyDetails = showCompanyDetails ? 1 : 0;
-  const withImageVal = showwithimages ? 1 : 0;
-  setPrintModalOpen(false);
-  pendingPrintFn?.(isCompanyDetails, withImageVal); // ← was missing withImageVal
-};
+  const handleConfirmPrint = () => {
+    const isCompanyDetails = showCompanyDetails ? 1 : 0;
+    const withImageVal = showwithimages ? 1 : 0;
+    setPrintModalOpen(false);
+    pendingPrintFn?.(isCompanyDetails, withImageVal); // ← was missing withImageVal
+  };
   // ── Fetch report data ─────────────────────────────────────────────────────
-const fetchReportData = useCallback(async ({ section, page = 1, size = pageSize, itemName = "" }) => {
-  try {
-    setLoadingReport(true);
-    const { catId, stockId, kitchenTypeId, fromDate, toDate } = getFilters(section);
-    const res = await GetStockReport(itemName, userId, catId, stockId, fromDate, toDate, page, size, kitchenTypeId);
+  const fetchReportData = useCallback(async ({ section, page = 1, size = pageSize, itemName = "" }) => {
+    try {
+      setLoadingReport(true);
+      const { catId, stockId, kitchenTypeId, fromDate, toDate } = getFilters(section);
+      const res = await GetStockReport(itemName, userId, catId, stockId, fromDate, toDate, page, size, kitchenTypeId);
       const data = res?.data?.data;
       setReportData(data?.items || []);
       setCurrentPage(page);
@@ -422,53 +471,114 @@ const fetchReportData = useCallback(async ({ section, page = 1, size = pageSize,
     loadCategories();
   }, [userId]);
 
-// ── Load item types whenever Godown/Kitchen (main type) changes — Date Wise section ──
-useEffect(() => {
-  const loadAllStockTypes = async () => {
-    try {
-      const [allRes, godownRes, kitchenRes] = await Promise.all([
-        GetStockTypeByUserId(userId, ''),
-        GetStockTypeByUserId(userId, ''),
-        GetStockTypeByUserId(userId, 1),
-      ]);
+  // ── Load item types whenever Godown/Kitchen (main type) changes — Date Wise section ──
+  useEffect(() => {
+    const loadAllStockTypes = async () => {
+      try {
+        const [allRes, godownRes, kitchenRes] = await Promise.all([
+          GetStockTypeByUserId(userId, ''),
+          GetStockTypeByUserId(userId, ''),
+          GetStockTypeByUserId(userId, 1),
+        ]);
 
-      const parse = (res) =>
-        Array.isArray(res?.data?.data) ? res.data.data
-        : Array.isArray(res?.data) ? res.data : [];
+        const parse = (res) =>
+          Array.isArray(res?.data?.data) ? res.data.data
+            : Array.isArray(res?.data) ? res.data : [];
 
-      const toOptions = (arr) => [
-        { value: "", label: "All Types" },
-        ...filterStockTypes(arr).map((t) => ({
-          value: t.stocktypeid ?? t.stockTypeId ?? t.id,
-          label: t.nameEnglish,
-        })),
-      ];
+        const toOptions = (arr) => [
+          { value: "", label: "All Types" },
+          ...filterStockTypes(arr).map((t) => ({
+            value: t.stocktypeid ?? t.stockTypeId ?? t.id,
+            label: t.nameEnglish,
+          })),
+        ];
 
-      const all     = toOptions(parse(allRes));
-      const godown  = toOptions(parse(godownRes));
-      const kitchen = toOptions(parse(kitchenRes));
+        const all = toOptions(parse(allRes));
+        const godown = toOptions(parse(godownRes));
+        const kitchen = toOptions(parse(kitchenRes));
 
-      // both sections share same lists
-      setSoAllTypes(all);
-      setSoGodownTypes(godown);
-      setSoKitchenTypes(kitchen);
+        // both sections share same lists
+        setSoAllTypes(all);
+        setSoGodownTypes(godown);
+        setSoKitchenTypes(kitchen);
 
-      setDwsAllTypes(all);
-      setDwsGodownTypes(godown);
-      setDwsKitchenTypes(kitchen);
-    } catch (err) {
-      console.error("Stock type load error:", err);
-    }
-  };
-  loadAllStockTypes();
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-}, [userId]);
+        setDwsAllTypes(all);
+        setDwsGodownTypes(godown);
+        setDwsKitchenTypes(kitchen);
+      } catch (err) {
+        console.error("Stock type load error:", err);
+      }
+    };
+    loadAllStockTypes();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [userId]);
+
+  // ── Load raw materials for Batch Wise Stock Report ──
+  const fetchBatchRawMaterials = useCallback(
+    async (search = "", categoryId = 0) => {
+      if (!canAccessBatchWise) return;
+      try {
+        setDwsBRawMaterialLoading(true);
+        const res = await SearchRawMaterial(
+          true,
+          userId,
+          1,
+          50,
+          search || "",
+          null,
+          false,
+          "",
+          categoryId || 0,
+        );
+        const list =
+          res?.data?.data?.["Raw Material Details"] ||
+          res?.data?.data?.items ||
+          res?.data?.data ||
+          [];
+        setDwsBRawMaterials(
+          (Array.isArray(list) ? list : []).map((rm) => ({
+            value: rm.id,
+            label: rm.nameEnglish || rm.rawMaterialName || "",
+          })),
+        );
+      } catch (err) {
+        console.error("Batch raw material load error:", err);
+        setDwsBRawMaterials([]);
+      } finally {
+        setDwsBRawMaterialLoading(false);
+      }
+    },
+    [userId, canAccessBatchWise],
+  );
+
+  useEffect(() => {
+    if (!canAccessBatchWise) return;
+    fetchBatchRawMaterials("", dwsBCategory || 0);
+  }, [canAccessBatchWise, dwsBCategory, fetchBatchRawMaterials]);
+
+  useEffect(() => {
+    if (!canAccessBatchWise || !userId) return;
+    GetAllBatchNo(userId)
+      .then((res) => {
+        const list = res?.data?.data || [];
+        setDwsBBatchOptions(
+          (Array.isArray(list) ? list : []).map((b) => ({
+            value: String(b),
+            label: String(b),
+          })),
+        );
+      })
+      .catch((err) => {
+        console.error("Batch no load error:", err);
+        setDwsBBatchOptions([]);
+      });
+  }, [canAccessBatchWise, userId]);
 
   // ── PDF/Excel helpers ─────────────────────────────────────────────────────
-  const downloadExcel = async (catId, stockId, fromDate, toDate, setLoading, itemName = "" , kitchenTypeId = 0) => {
+  const downloadExcel = async (catId, stockId, fromDate, toDate, setLoading, itemName = "", kitchenTypeId = 0) => {
     try {
       setLoading(true);
-   const res = await GetStockExcelReport(userId, catId, stockId, fromDate, toDate, "", kitchenTypeId);
+      const res = await GetStockExcelReport(userId, catId, stockId, fromDate, toDate, "", kitchenTypeId);
       const fileUrl = res?.data?.fileUrl;
       fileUrl ? openFile(fileUrl) : message.error(res?.data?.msg || "Failed to generate Excel");
     } catch {
@@ -511,18 +621,18 @@ useEffect(() => {
     setDwsType("");
   };
 
-const handleModalPrint = (isCompanyDetails = 1, withimages = 0) => {
-  const { catId, stockId, kitchenTypeId, fromDate, toDate } = getFilters(activeSection);
-  downloadPdf(
-    () => GetStockPdfReport(userId, catId, stockId, fromDate, toDate, isCompanyDetails, "", kitchenTypeId, withimages), // ← added withimages
-    setPrintLoading
-  );
-};
+  const handleModalPrint = (isCompanyDetails = 1, withimages = 0) => {
+    const { catId, stockId, kitchenTypeId, fromDate, toDate } = getFilters(activeSection);
+    downloadPdf(
+      () => GetStockPdfReport(userId, catId, stockId, fromDate, toDate, isCompanyDetails, "", kitchenTypeId, withimages), // ← added withimages
+      setPrintLoading
+    );
+  };
 
-const handleModalExcel = () => {
-  const { catId, stockId, kitchenTypeId, fromDate, toDate } = getFilters(activeSection);
-  downloadExcel(catId, stockId, fromDate, toDate, setModalExcelLoading, searchQuery, kitchenTypeId);
-};
+  const handleModalExcel = () => {
+    const { catId, stockId, kitchenTypeId, fromDate, toDate } = getFilters(activeSection);
+    downloadExcel(catId, stockId, fromDate, toDate, setModalExcelLoading, searchQuery, kitchenTypeId);
+  };
 
   // ── Render ────────────────────────────────────────────────────────────────
   return (
@@ -544,7 +654,7 @@ const handleModalExcel = () => {
           onExcel={handleModalExcel}
           printLoading={printLoading}
           excelLoading={modalExcelLoading}
-           onPrint={() => handleOpenPrintModal(handleModalPrint)}
+          onPrint={() => handleOpenPrintModal(handleModalPrint)}
         />
 
         <div className="flex items-center justify-between mb-5">
@@ -552,113 +662,254 @@ const handleModalExcel = () => {
         </div>
 
 
-      <SectionCard icon={Package} title="Stock Order Report">
-  <div className="flex flex-wrap items-end justify-between gap-4">
-    <div className="w-64">
-      <SelectField label="Item Category" value={soCategory} onChange={setSoCategory} options={categories} />
-    </div>
-    <div className="flex items-center gap-2">
-     <ActionButton
-  onClick={() => handleOpenPrintModal((isCompanyDetails, withImage) =>
-    downloadPdf(
-      () => GetStockPdfReport(
-        userId,
-        dwsCategory || 0,
-        dwsAllType || dwsGodownType || dwsKitchenType || 0,
-        formatDate(dwsFrom), formatDate(dwsTo), isCompanyDetails, "",
-        dwsGodownType || dwsKitchenType || 0,
-        withImage
-      ),
-      setDwsPrintLoading
-    )
-  )}
-  loading={dwsPrintLoading} icon={Printer} label="Print"
-/>
-      <ActionButton
-        onClick={() => downloadExcel(soCategory || 0, 0, "", "", setSoExcelLoading, "", 0)}
-        loading={soExcelLoading} icon={FileSpreadsheet} label="Excel" variant="excel"
-      />
-      <ActionButton onClick={() => openPreview("stockOrder")} icon={Eye} label="Preview" variant="primary" />
-    </div>
-  </div>
-</SectionCard>
+        <SectionCard icon={Package} title="Stock Order Report">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div className="w-64">
+              <SelectField label="Item Category" value={soCategory} onChange={setSoCategory} options={categories} />
+            </div>
+            <div className="flex items-center gap-2">
+              <ActionButton
+                onClick={() => handleOpenPrintModal((isCompanyDetails, withImage) =>
+                  downloadPdf(
+                    () => GetStockPdfReport(
+                      userId,
+                      dwsCategory || 0,
+                      dwsAllType || dwsGodownType || dwsKitchenType || 0,
+                      formatDate(dwsFrom), formatDate(dwsTo), isCompanyDetails, "",
+                      dwsGodownType || dwsKitchenType || 0,
+                      withImage
+                    ),
+                    setDwsPrintLoading
+                  )
+                )}
+                loading={dwsPrintLoading} icon={Printer} label="Print"
+              />
+              <ActionButton
+                onClick={() => downloadExcel(soCategory || 0, 0, "", "", setSoExcelLoading, "", 0)}
+                loading={soExcelLoading} icon={FileSpreadsheet} label="Excel" variant="excel"
+              />
+              <ActionButton onClick={() => openPreview("stockOrder")} icon={Eye} label="Preview" variant="primary" />
+            </div>
+          </div>
+        </SectionCard>
         {/* Date Wise Stock Report */}
-       <SectionCard icon={ClipboardList} title="Date Wise Stock Report">
-  <div className="flex flex-col gap-4">
-    <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-      <DateField label="From Date" value={dwsFrom} onChange={setDwsFrom} />
-      <DateField label="To Date"   value={dwsTo}   onChange={setDwsTo} />
-      <SelectField label="Item Category" value={dwsCategory} onChange={setDwsCategory} options={categories} />
-      <div className="col-span-2">
-       <ThreeTypeSelect
-  godownTypes={dwsGodownTypes}   kitchenTypes={dwsKitchenTypes}
-  godownVal={dwsGodownType}      kitchenVal={dwsKitchenType}
-  onGodownChange={setDwsGodownType}
-  onKitchenChange={setDwsKitchenType}
-/>
-      </div>
-    </div>
-    <div className="flex justify-end gap-2">
-<ActionButton
-  onClick={() => handleOpenPrintModal((isCompanyDetails, withImage) =>
-    downloadPdf(
-      () => GetStockPdfReport(userId, soCategory || 0, 0, "", "", isCompanyDetails, "", 0, withImage),
-      setSoPrintLoading
-    )
-  )}
-  loading={soPrintLoading} icon={Printer} label="Print"
-/>
-      <ActionButton
-  onClick={() => downloadExcel(
-    dwsCategory || 0,
-    dwsAllType || dwsGodownType || dwsKitchenType || 0,
-    formatDate(dwsFrom), formatDate(dwsTo),
-    setDwsExcelLoading, "",
-    dwsGodownType || dwsKitchenType || 0   // ← kitchenTypeId
-  )}
-  loading={dwsExcelLoading} icon={FileSpreadsheet} label="Excel" variant="excel"
-/>
-      <ActionButton onClick={() => openPreview("dateWise")} icon={Eye} label="Preview" variant="primary" />
-    </div>
-  </div>
-</SectionCard>
-<Modal
-  title="Print Report"
-  centered
-  open={printModalOpen}
-  onCancel={() => setPrintModalOpen(false)}
-  footer={[
-    <button
-      key="cancel"
-      className="btn btn-light"
-      onClick={() => setPrintModalOpen(false)}
-    >
-      Cancel
-    </button>,
-    <button
-      key="print"
-      className="btn btn-primary ms-2"
-      onClick={handleConfirmPrint}
-    >
-      Print
-    </button>,
-  ]}
->
-  <div className="flex items-center justify-between py-2">
-    <span className="text-sm text-gray-700">Show Company Details</span>
-    <Switch
-      checked={showCompanyDetails}
-      onChange={(checked) => setShowCompanyDetails(checked)}
-    />
-  </div>
-  <div className="flex items-center justify-between py-2">
-    <span className="text-sm text-gray-700">With Images</span>
-    <Switch
-      checked={showwithimages}
-      onChange={(checked) => setShowwithimages(checked)}
-    />
-  </div>
-</Modal>
+        <SectionCard icon={ClipboardList} title="Date Wise Stock Report">
+          <div className="flex flex-col gap-4">
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+              <DateField label="From Date" value={dwsFrom} onChange={setDwsFrom} />
+              <DateField label="To Date" value={dwsTo} onChange={setDwsTo} />
+              <SelectField label="Item Category" value={dwsCategory} onChange={setDwsCategory} options={categories} />
+              <div className="col-span-2">
+                <ThreeTypeSelect
+                  godownTypes={dwsGodownTypes} kitchenTypes={dwsKitchenTypes}
+                  godownVal={dwsGodownType} kitchenVal={dwsKitchenType}
+                  onGodownChange={setDwsGodownType}
+                  onKitchenChange={setDwsKitchenType}
+                />
+              </div>
+            </div>
+            <div className="flex justify-end gap-2">
+              <ActionButton
+                onClick={() => handleOpenPrintModal((isCompanyDetails, withImage) =>
+                  downloadPdf(
+                    () => GetStockPdfReport(userId, soCategory || 0, 0, "", "", isCompanyDetails, "", 0, withImage),
+                    setSoPrintLoading
+                  )
+                )}
+                loading={soPrintLoading} icon={Printer} label="Print"
+              />
+              <ActionButton
+                onClick={() => downloadExcel(
+                  dwsCategory || 0,
+                  dwsAllType || dwsGodownType || dwsKitchenType || 0,
+                  formatDate(dwsFrom), formatDate(dwsTo),
+                  setDwsExcelLoading, "",
+                  dwsGodownType || dwsKitchenType || 0   // ← kitchenTypeId
+                )}
+                loading={dwsExcelLoading} icon={FileSpreadsheet} label="Excel" variant="excel"
+              />
+              <ActionButton onClick={() => openPreview("dateWise")} icon={Eye} label="Preview" variant="primary" />
+            </div>
+          </div>
+        </SectionCard>
+
+        {/* Date Wise Stock Report (Kitchen) — only if Kitchen Wise Store issue is granted */}
+        {canAccessKitchenWise && (
+          <SectionCard icon={ClipboardList} title="Date Wise Stock Report (Kitchen)">
+            <div className="flex flex-col gap-4">
+              <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+                <DateField label="From Date" value={dwsKFrom} onChange={setDwsKFrom} />
+                <DateField label="To Date" value={dwsKTo} onChange={setDwsKTo} />
+                <SelectField
+                  label="Item Category"
+                  value={dwsKCategory}
+                  onChange={setDwsKCategory}
+                  options={categories}
+                />
+                <div className="flex flex-col">
+                  <FieldLabel>Type (Kitchen)</FieldLabel>
+                  <Select
+                    mode="multiple"
+                    allowClear
+                    showSearch
+                    optionFilterProp="label"
+                    maxTagCount="responsive"
+                    placeholder="All Types"
+                    value={dwsKKitchenType}
+                    onChange={setDwsKKitchenType}
+                    options={dwsKitchenTypes.filter((o) => o.value !== "")}
+                    className="w-full [&_.ant-select-selector]:!min-h-[38px] [&_.ant-select-selector]:!rounded-lg [&_.ant-select-selector]:!border-gray-200"
+                  />
+                </div>
+                <div className="flex flex-col">
+                  <FieldLabel>Party / Event</FieldLabel>
+                  <Select
+                    mode="multiple"
+                    allowClear
+                    showSearch
+                    optionFilterProp="label"
+                    maxTagCount="responsive"
+                    placeholder="All Parties / Events"
+                    value={dwsKEventIds}
+                    onChange={setDwsKEventIds}
+                    options={dwsKPartyEvents}
+                    className="w-full [&_.ant-select-selector]:!min-h-[38px] [&_.ant-select-selector]:!rounded-lg [&_.ant-select-selector]:!border-gray-200"
+                  />
+                </div>
+              </div>
+              <div className="flex justify-end gap-2">
+                <ActionButton
+                  onClick={() =>
+                    handleOpenPrintModal(
+                      (isCompanyDetails) =>
+                        downloadPdf(
+                          () =>
+                            GetKitchenWiseStockPdfReport(
+                              userId,
+                              dwsKCategory || -1,
+                              formatDate(dwsKFrom),
+                              formatDate(dwsKTo),
+                              isCompanyDetails,
+                              dwsKKitchenType.length > 0 ? dwsKKitchenType : [-1],
+                              dwsKEventIds,
+                            ),
+                          setDwsKPrintLoading,
+                        ),
+                      { hideWithImage: true },
+                    )
+                  }
+                  loading={dwsKPrintLoading}
+                  icon={Printer}
+                  label="Print"
+                />
+              </div>
+            </div>
+          </SectionCard>
+        )}
+
+        {/* Date Wise Stock Report (Batch Wise) — only if BatchWise Purchase is granted */}
+        {canAccessBatchWise && (
+          <SectionCard icon={ClipboardList} title="Stock Report (Batch Wise)">
+            <div className="flex flex-col gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <SelectField
+                  label="Item Category"
+                  value={dwsBCategory}
+                  onChange={(val) => {
+                    setDwsBCategory(val);
+                    setDwsBRawMaterialId(undefined);
+                  }}
+                  options={categories}
+                />
+
+                <div className="flex flex-col">
+                  <FieldLabel>Raw Material</FieldLabel>
+                  <Select
+                    showSearch
+                    allowClear
+                    placeholder="All Raw Materials"
+                    style={{ width: "100%", height: "38px" }}
+                    value={dwsBRawMaterialId}
+                    loading={dwsBRawMaterialLoading}
+                    onSearch={(val) =>
+                      fetchBatchRawMaterials(val, dwsBCategory || 0)
+                    }
+                    onChange={(val) => setDwsBRawMaterialId(val)}
+                    filterOption={false}
+                    notFoundContent={
+                      dwsBRawMaterialLoading ? "Loading..." : "No raw materials found"
+                    }
+                    options={dwsBRawMaterials}
+                  />
+                </div>
+              </div>
+
+              <div className="flex justify-end gap-2">
+                <ActionButton
+                  onClick={() =>
+                    handleOpenPrintModal(
+                      (isCompanyDetails) =>
+                        downloadPdf(
+                          () =>
+                            GetBatchWiseStockPdfReport(
+                              userId,
+                              "",
+                              dwsBCategory || -1,
+                              dwsBRawMaterialId || -1,
+                              isCompanyDetails,
+                            ),
+                          setDwsBPrintLoading,
+                        ),
+                      { hideWithImage: true },
+                    )
+                  }
+                  loading={dwsBPrintLoading}
+                  icon={Printer}
+                  label="Print"
+                />
+              </div>
+            </div>
+          </SectionCard>
+        )}
+        <Modal
+          title="Print Report"
+          centered
+          open={printModalOpen}
+          onCancel={() => setPrintModalOpen(false)}
+          footer={[
+            <button
+              key="cancel"
+              className="btn btn-light"
+              onClick={() => setPrintModalOpen(false)}
+            >
+              Cancel
+            </button>,
+            <button
+              key="print"
+              className="btn btn-primary ms-2"
+              onClick={handleConfirmPrint}
+            >
+              Print
+            </button>,
+          ]}
+        >
+          <div className="flex items-center justify-between py-2">
+            <span className="text-sm text-gray-700">Show Company Details</span>
+            <Switch
+              checked={showCompanyDetails}
+              onChange={(checked) => setShowCompanyDetails(checked)}
+            />
+          </div>
+          {!hideWithImageInPrint && (
+            <div className="flex items-center justify-between py-2">
+              <span className="text-sm text-gray-700">With Images</span>
+              <Switch
+                checked={showwithimages}
+                onChange={(checked) => setShowwithimages(checked)}
+              />
+            </div>
+          )}
+        </Modal>
       </Container>
     </Fragment>
   );

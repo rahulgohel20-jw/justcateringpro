@@ -544,6 +544,8 @@ export default function SummaryItemModalchefoutside({
       formData.append("priority", "");
       formData.append("sourceId", 0);
       formData.append("statusId", 0);
+      formData.append("venueId", "");
+      formData.append("banquetHallId", "");
 
       if (agencyId) formData.append("agencyId[]", agencyId);
       allItemIds.forEach((id) => formData.append("itemId[]", id));
