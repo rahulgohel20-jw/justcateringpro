@@ -296,8 +296,9 @@ export const GetQuotationReport = (
   partyId = -1,
   isShowBankDetails = 0,
   isShowInstruction = 0,
+  eventFunctionIds = [],
 ) => {
-  const params = new URLSearchParams({
+  const params = {
     adminTemplateModuleId,
     eventId,
     lang: language,
@@ -321,14 +322,20 @@ export const GetQuotationReport = (
     invoiceId,
     isShowBankDetails,
     isShowInstruction,
-  });
+  };
 
   // Only send the date range and party when they are provided
-  if (startDate) params.append("startDate", startDate);
-  if (endDate) params.append("endDate", endDate);
-  if (partyId && Number(partyId) !== -1) params.append("partyId", partyId);
+  if (startDate) params.startDate = startDate;
+  if (endDate) params.endDate = endDate;
+  if (partyId && Number(partyId) !== -1) params.partyId = partyId;
+  if (Array.isArray(eventFunctionIds) && eventFunctionIds.length > 0) {
+    params.eventFunctionIds = eventFunctionIds;
+  }
 
-  return POST(`/quotationreport/generatequotation?${params.toString()}`);
+  return axios.post("/quotationreport/generatequotation", null, {
+    params,
+    paramsSerializer: { indexes: null },
+  });
 };
 
 export const GetAllQuotationByFilter = (enddate, startdate, userid, id, isVenue) => {
@@ -459,8 +466,10 @@ export const OutsideContactName = (cattypeid, userid) => {
   );
 };
 
-export const StatusChange = (Id, name) => {
-  return PUT(`/eventmaster/changeeventstatus?eventId=${Id}&status=${name}`);
+export const StatusChange = (Id, name, note = "") => {
+  return PUT(
+    `/eventmaster/changeeventstatus?eventId=${Id}&status=${name}&note=${encodeURIComponent(note || "")}`,
+  );
 };
 
 //Delete Meal Type
@@ -2502,11 +2511,31 @@ export const GetKitchenWiseStockPdfReport = (
   fromDate = "",
   toDate = "",
   isCompanyDetails = 0,
-  kitchenTypeId = -1,
+  kitchenTypeIds = [-1],
+  eventIds = [],
 ) => {
-  return GET(
-    `datewisestockreport/generate-kitchen-wise-report?categoryId=${catId}&fromDate=${fromDate}&isCompanyDetails=${isCompanyDetails}&kitchenTypeId=${kitchenTypeId}&toDate=${toDate}&userId=${userId}`,
-  );
+  const normalizedKitchenIds =
+    Array.isArray(kitchenTypeIds) && kitchenTypeIds.length > 0
+      ? kitchenTypeIds
+      : [-1];
+
+  const params = {
+    categoryId: catId,
+    fromDate,
+    isCompanyDetails,
+    kitchenTypeIds: normalizedKitchenIds,
+    toDate,
+    userId,
+  };
+
+  if (Array.isArray(eventIds) && eventIds.length > 0) {
+    params.eventIds = eventIds;
+  }
+
+  return axios.get("datewisestockreport/generate-kitchen-wise-report", {
+    params,
+    paramsSerializer: { indexes: null },
+  });
 };
 
 export const GetBatchWiseStockPdfReport = (

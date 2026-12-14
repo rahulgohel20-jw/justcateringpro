@@ -998,6 +998,8 @@ const TableRow = ({ row, onChange, disabled, placeOptions = [], unitOptions = []
 
   const translateTimer = useRef(null);
   const kitchenTimer = useRef(null);
+  const translateReqIdRef = useRef(0);
+  const kitchenReqIdRef = useRef(0);
   const rowRef = useRef(row);
   rowRef.current = row; // always the latest row, so the delayed translation doesn't overwrite newer edits
   const rowUnitOptions = useMemo(() => {
@@ -1169,14 +1171,15 @@ const TableRow = ({ row, onChange, disabled, placeOptions = [], unitOptions = []
   const handleInstructionChange = (e) => {
     const rawVal = e.target.value;
     const val = stripHtmlTags(rawVal); // ← strip any HTML tags
+    const reqId = ++translateReqIdRef.current;
 
-    onChange({ ...row, instructions: val });
+    onChange({ ...rowRef.current, instructions: val });
 
     // Auto-translate with debounce
     if (translateTimer.current) clearTimeout(translateTimer.current);
 
     if (!val.trim()) {
-      onChange({ ...row, instructions: val, instructionsHindi: "", instructionsGujarati: "" });
+      onChange({ ...rowRef.current, instructions: val, instructionsHindi: "", instructionsGujarati: "" });
       return;
     }
 
@@ -1184,10 +1187,10 @@ const TableRow = ({ row, onChange, disabled, placeOptions = [], unitOptions = []
       try {
         const { Translateapi } = await import("@/services/apiServices");
         const res = await Translateapi(val);
+        if (reqId !== translateReqIdRef.current) return;
         const data = res?.data || {};
         onChange({
-          ...row,
-          instructions: val,
+          ...rowRef.current,
           instructionsHindi: data.hindi || "",
           instructionsGujarati: data.gujarati || "",
         });
@@ -1199,6 +1202,7 @@ const TableRow = ({ row, onChange, disabled, placeOptions = [], unitOptions = []
 
   const handleKitchenInstructionChange = (e) => {
     const val = stripHtmlTags(e.target.value);
+    const reqId = ++kitchenReqIdRef.current;
 
     onChange({ ...rowRef.current, kitchenInstructionEnglish: val });
 
@@ -1218,10 +1222,10 @@ const TableRow = ({ row, onChange, disabled, placeOptions = [], unitOptions = []
       try {
         const { Translateapi } = await import("@/services/apiServices");
         const res = await Translateapi(val);
+        if (reqId !== kitchenReqIdRef.current) return;
         const data = res?.data || {};
         onChange({
           ...rowRef.current,
-          kitchenInstructionEnglish: val,
           kitchenInstructionHindi: data.hindi || "",
           kitchenInstructionGujarati: data.gujarati || "",
         });
@@ -1750,9 +1754,9 @@ const EventMenuAllocationPage = ({ mode }) => {
     eventData?.eventFunctions?.find((f) => f.id === fnId)?.functionStartDateTime;
 
   // saved reporting time, or the function's start time when empty
- const resolveReportingTime = (alloc, row) =>
-  alloc.reportingTime ||
-  getFunctionTime(getFunctionStart(row.eventFunctionId), getEarlyHours(row));
+  const resolveReportingTime = (alloc, row) =>
+    alloc.reportingTime ||
+    getFunctionTime(getFunctionStart(row.eventFunctionId), getEarlyHours(row));
   // const isAllFunctions = activeFunction?.id === -1;
 
   // const groupedByFunction = useMemo(() => {
@@ -2013,7 +2017,7 @@ const EventMenuAllocationPage = ({ mode }) => {
             helperPrice: alloc.helperPrice || 0,
             totalPrice: allocationTotal,
             shiftTransPrice: alloc.shiftTransPrice ?? 0,
-reportingTime: alloc.reportingTime || getFunctionTime(getFunctionStart(item.eventFunctionId), getEarlyHours(item)),            isOutside,
+            reportingTime: alloc.reportingTime || getFunctionTime(getFunctionStart(item.eventFunctionId), getEarlyHours(item)), isOutside,
             isChefLabour,
             isInside,
             number: alloc.number ?? null,

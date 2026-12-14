@@ -8,6 +8,7 @@ import {
   GetRawMaterialcategory, GetStockReport, GetStockTypeByUserId,
   GetStockPdfReport, GetStockPdfReport2, GetStockExcelReport,
   GetKitchenWiseStockPdfReport, GetBatchWiseStockPdfReport, SearchRawMaterial, GetAllBatchNo,
+  getpartywitheventforstock,
 } from "../../../services/apiServices";
 import { useStockTypePermission } from "../../../hooks/useStockTypePermission";
 import { useModuleAccess } from "../../../hooks/useModuleAccess";
@@ -21,6 +22,7 @@ const DEFAULT_PAGE_SIZE = 20;
 // same pattern as AddPurchaseReturn's `selectedMainType`.
 const MAIN_TYPES = [
 
+  
   { value: 0, label: "Godown" },
   { value: 1, label: "Kitchen" },
 ];
@@ -325,7 +327,9 @@ export default function StockReport() {
   const [dwsKFrom, setDwsKFrom] = useState("");
   const [dwsKTo, setDwsKTo] = useState("");
   const [dwsKCategory, setDwsKCategory] = useState("");
-  const [dwsKKitchenType, setDwsKKitchenType] = useState("");
+  const [dwsKKitchenType, setDwsKKitchenType] = useState([]);
+  const [dwsKEventIds, setDwsKEventIds] = useState([]);
+  const [dwsKPartyEvents, setDwsKPartyEvents] = useState([]);
 
   // Date Wise Batch Stock filters
   const [dwsBBatchNo, setDwsBBatchNo] = useState("");
@@ -358,6 +362,28 @@ export default function StockReport() {
   const { filterStockTypes } = useStockTypePermission();
   const { hasModuleAccess } = useModuleAccess();
   const canAccessKitchenWise = hasModuleAccess("Kitchen Wise Store issue");
+
+  useEffect(() => {
+    if (!canAccessKitchenWise || !userId) return;
+    let cancelled = false;
+    getpartywitheventforstock(userId)
+      .then((res) => {
+        if (cancelled) return;
+        const list = Array.isArray(res?.data?.data) ? res.data.data : [];
+        setDwsKPartyEvents(
+          list.map((p) => ({
+            value: p.eventId,
+            label: `${p.partyName || ""}${p.eventName ? ` - ${p.eventName}` : ""}${p.eventDate ? ` (${p.eventDate})` : ""}`.trim(),
+          })),
+        );
+      })
+      .catch(() => {
+        if (!cancelled) setDwsKPartyEvents([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [canAccessKitchenWise, userId]);
   const canAccessBatchWise = hasModuleAccess("BatchWise Purchase");
   const [printModalOpen, setPrintModalOpen] = useState(false);
   const [showCompanyDetails, setShowCompanyDetails] = useState(false);
@@ -711,7 +737,7 @@ export default function StockReport() {
         {canAccessKitchenWise && (
           <SectionCard icon={ClipboardList} title="Date Wise Stock Report (Kitchen)">
             <div className="flex flex-col gap-4">
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
                 <DateField label="From Date" value={dwsKFrom} onChange={setDwsKFrom} />
                 <DateField label="To Date" value={dwsKTo} onChange={setDwsKTo} />
                 <SelectField
@@ -720,12 +746,36 @@ export default function StockReport() {
                   onChange={setDwsKCategory}
                   options={categories}
                 />
-                <SelectField
-                  label="Type (Kitchen)"
-                  value={dwsKKitchenType}
-                  onChange={setDwsKKitchenType}
-                  options={dwsKitchenTypes}
-                />
+                <div className="flex flex-col">
+                  <FieldLabel>Type (Kitchen)</FieldLabel>
+                  <Select
+                    mode="multiple"
+                    allowClear
+                    showSearch
+                    optionFilterProp="label"
+                    maxTagCount="responsive"
+                    placeholder="All Types"
+                    value={dwsKKitchenType}
+                    onChange={setDwsKKitchenType}
+                    options={dwsKitchenTypes.filter((o) => o.value !== "")}
+                    className="w-full [&_.ant-select-selector]:!min-h-[38px] [&_.ant-select-selector]:!rounded-lg [&_.ant-select-selector]:!border-gray-200"
+                  />
+                </div>
+                <div className="flex flex-col">
+                  <FieldLabel>Party / Event</FieldLabel>
+                  <Select
+                    mode="multiple"
+                    allowClear
+                    showSearch
+                    optionFilterProp="label"
+                    maxTagCount="responsive"
+                    placeholder="All Parties / Events"
+                    value={dwsKEventIds}
+                    onChange={setDwsKEventIds}
+                    options={dwsKPartyEvents}
+                    className="w-full [&_.ant-select-selector]:!min-h-[38px] [&_.ant-select-selector]:!rounded-lg [&_.ant-select-selector]:!border-gray-200"
+                  />
+                </div>
               </div>
               <div className="flex justify-end gap-2">
                 <ActionButton
@@ -740,7 +790,8 @@ export default function StockReport() {
                               formatDate(dwsKFrom),
                               formatDate(dwsKTo),
                               isCompanyDetails,
-                              dwsKKitchenType || -1,
+                              dwsKKitchenType.length > 0 ? dwsKKitchenType : [-1],
+                              dwsKEventIds,
                             ),
                           setDwsKPrintLoading,
                         ),
@@ -760,22 +811,7 @@ export default function StockReport() {
         {canAccessBatchWise && (
           <SectionCard icon={ClipboardList} title="Stock Report (Batch Wise)">
             <div className="flex flex-col gap-4">
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div className="flex flex-col">
-                  <FieldLabel>Batch No</FieldLabel>
-                  <AutoComplete
-                    allowClear
-                    value={dwsBBatchNo}
-                    onChange={(val) => setDwsBBatchNo(val || "")}
-                    options={dwsBBatchOptions}
-                    placeholder="Enter or select batch no"
-                    style={{ width: "100%", height: "38px" }}
-                    filterOption={(input, option) =>
-                      (option?.value ?? "").toLowerCase().includes(input.toLowerCase())
-                    }
-                  />
-                </div>
-
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <SelectField
                   label="Item Category"
                   value={dwsBCategory}
@@ -817,7 +853,7 @@ export default function StockReport() {
                           () =>
                             GetBatchWiseStockPdfReport(
                               userId,
-                              dwsBBatchNo || "",
+                              "",
                               dwsBCategory || -1,
                               dwsBRawMaterialId || -1,
                               isCompanyDetails,

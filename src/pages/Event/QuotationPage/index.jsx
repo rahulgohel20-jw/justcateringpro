@@ -37,7 +37,7 @@ import "@react-pdf-viewer/core/lib/styles/index.css";
 import { defaultLayoutPlugin } from "@react-pdf-viewer/default-layout";
 import "@react-pdf-viewer/default-layout/lib/styles/index.css";
 import InvoiceTheme from "../AddInvoicePage/InvoiceTheme";
-import { Lock, Sparkles, Unlock } from "lucide-react";
+import { Lock, Sparkles, Unlock, GripVertical } from "lucide-react";
 import { useModuleAccess } from "../../../hooks/useModuleAccess";
 import { usePermission } from "../../../hooks/usePermission";
 import SecurityDepositModal from "./SecurityDepositModal";
@@ -997,8 +997,16 @@ const QuotationPage = () => {
             quotationInfo.functionQuotationItems &&
             quotationInfo.functionQuotationItems.length > 0;
 
+          const sortedFunctionQuotationItems = hasFunctionQuotationItems
+            ? [...quotationInfo.functionQuotationItems].sort((a, b) => {
+              const sa = a.sortOrder ?? Number.MAX_SAFE_INTEGER;
+              const sb = b.sortOrder ?? Number.MAX_SAFE_INTEGER;
+              return sa - sb;
+            })
+            : [];
+
           const mappedFunctions = hasFunctionQuotationItems
-            ? quotationInfo.functionQuotationItems.map((item) => {
+            ? sortedFunctionQuotationItems.map((item) => {
               const persons = item.pax ?? 0;
               const packagePrice = item.customPackagePrice || 0;
               const ratePerPax = item.ratePerPlate;
@@ -1467,6 +1475,64 @@ const QuotationPage = () => {
     quotationData.functions.every((fn) => fn.isRoom);
 
 
+  const [draggedRowIndex, setDraggedRowIndex] = useState(null);
+  const [dragOverRowIndex, setDragOverRowIndex] = useState(null);
+
+  const handleRowDragStart = (e, index) => {
+    if (isLocked) {
+      e.preventDefault();
+      return;
+    }
+    const interactiveEl = e.target.closest(
+      "input, textarea, select, button, .ant-picker, .ant-select",
+    );
+    if (interactiveEl && !e.target.closest("[data-drag-handle='true']")) {
+      e.preventDefault();
+      return;
+    }
+    setDraggedRowIndex(index);
+    e.dataTransfer.effectAllowed = "move";
+    e.dataTransfer.setData("text/plain", String(index));
+  };
+
+  const handleRowDragOver = (e, index) => {
+    if (isLocked || draggedRowIndex === null) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = "move";
+    if (dragOverRowIndex !== index) {
+      setDragOverRowIndex(index);
+    }
+  };
+
+  const handleRowDrop = (e, dropIndex) => {
+    if (isLocked) return;
+    e.preventDefault();
+    const fromIndex =
+      draggedRowIndex !== null
+        ? draggedRowIndex
+        : Number(e.dataTransfer.getData("text/plain"));
+    if (Number.isNaN(fromIndex) || fromIndex === dropIndex) {
+      setDraggedRowIndex(null);
+      setDragOverRowIndex(null);
+      return;
+    }
+    setQuotationData((prev) => {
+      const updated = [...prev.functions];
+      const [movedRow] = updated.splice(fromIndex, 1);
+      if (!movedRow) return prev;
+      updated.splice(dropIndex, 0, movedRow);
+      return { ...prev, functions: updated };
+    });
+    setIsEdited(true);
+    setDraggedRowIndex(null);
+    setDragOverRowIndex(null);
+  };
+
+  const handleRowDragEnd = () => {
+    setDraggedRowIndex(null);
+    setDragOverRowIndex(null);
+  };
+
   const visibleFunctionRows = quotationData.functions
     .map((fn, index) => ({ fn, index }))
     .filter(
@@ -1865,7 +1931,7 @@ const QuotationPage = () => {
       eventId: parseInt(eventId),
       isDecore: isDecor,
       bankId: selectedBankId ? Number(selectedBankId) : null,
-      functionQuotationItems: allFunctions.map((fn) => ({
+      functionQuotationItems: allFunctions.map((fn, idx) => ({
         defaultFunctionId: fn.isExtraQuotationFunction
           ? fn.defaultFunctionId
           : fn.defaultFunctionId || null,
@@ -1882,6 +1948,7 @@ const QuotationPage = () => {
         pax: parseInt(fn.persons) || 0,
         ratePerPlate: parseFloat(fn.rate) || 0,
         offeredRate: parseFloat(fn.offeredRate) || 0,
+        sortOrder: idx + 1,
         isEventFunction: fn.isExtraQuotationFunction
           ? false
           : fn.isFromQuotationItems === true,
@@ -3461,14 +3528,40 @@ const QuotationPage = () => {
               <div className="divide-y divide-gray-200">
                 {visibleFunctionRows.map(({ fn, index }) => (<div
                   key={fn._tempId || fn.id}
-                  className="flex flex-col md:flex-row md:items-center md:justify-between p-4 gap-3 md:gap-0 hover:bg-gray-50 transition-colors"
+                  draggable={!isLocked}
+                  onDragStart={(e) => handleRowDragStart(e, index)}
+                  onDragOver={(e) => handleRowDragOver(e, index)}
+                  onDragLeave={() => {
+                    if (dragOverRowIndex === index) setDragOverRowIndex(null);
+                  }}
+                  onDrop={(e) => handleRowDrop(e, index)}
+                  onDragEnd={handleRowDragEnd}
+                  className={`flex flex-col md:flex-row md:items-center md:justify-between p-4 gap-3 md:gap-0 transition-colors ${!isLocked ? "cursor-grab active:cursor-grabbing" : ""
+                    } ${draggedRowIndex === index
+                      ? "opacity-50 bg-blue-50/40"
+                      : dragOverRowIndex === index
+                        ? "bg-blue-50/70 ring-1 ring-[#005BA8]/40"
+                        : "hover:bg-gray-50"
+                    }`}
                 >
                   {/* Number */}
-                  <div className="hidden md:block w-12 text-sm font-medium text-gray-700">
-                    {index + 1}
+                  <div className="hidden md:flex items-center gap-1.5 w-12 text-sm font-medium text-gray-700">
+                    {!isLocked && (
+                      <span
+                        data-drag-handle="true"
+                        title="Drag to reorder"
+                        className="text-gray-400 hover:text-gray-600 cursor-grab active:cursor-grabbing flex-shrink-0"
+                      >
+                        <GripVertical className="w-4 h-4" />
+                      </span>
+                    )}
+                    <span>{index + 1}</span>
                   </div>
-                  <div className="md:hidden text-xs font-bold text-gray-500 mb-2">
-                    Function #{index + 1}
+                  <div className="md:hidden flex items-center gap-1.5 text-xs font-bold text-gray-500 mb-2">
+                    {!isLocked && (
+                      <GripVertical className="w-4 h-4 text-gray-400 flex-shrink-0" />
+                    )}
+                    <span>Function #{index + 1}</span>
                   </div>
 
                   {/* Function Name */}

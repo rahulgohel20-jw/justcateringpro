@@ -502,7 +502,11 @@ const AddStorePO = () => {
       const parse = (res) =>
         Array.isArray(res?.data?.data) ? res.data.data
           : Array.isArray(res?.data) ? res.data : [];
-      setGodownTypes(filterStockTypes(parse(godownRes)));
+      const filteredGodowns = filterStockTypes(parse(godownRes));
+      setGodownTypes(filteredGodowns);
+      if (!isEdit && filteredGodowns.length > 0) {
+        setSelectedGodownType((prev) => prev ?? filteredGodowns[0].id);
+      }
       setKitchenTypes(filterStockTypes(parse(kitchenRes)));
     }).catch((err) => console.error("Failed to fetch stock types:", err));
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -535,7 +539,19 @@ const AddStorePO = () => {
       stock_type_id: editData.stockTypeId || "",
       invoice_type: editData.invoicetype || "",
       remark: editData.remarks || "",
-      status: editData.status || "Pending",
+      status: (() => {
+        const raw =
+          editData.status ||
+          editData.issueStatus ||
+          editData.statusName ||
+          "Pending";
+        const normalized =
+          String(raw).charAt(0).toUpperCase() +
+          String(raw).slice(1).toLowerCase();
+        return STATUS_OPTIONS.some((s) => s.value === normalized)
+          ? normalized
+          : "Pending";
+      })(),
     });
 
     // stockTypeId from API → Godown dropdown
@@ -671,62 +687,6 @@ const AddStorePO = () => {
     if (!crcode) {
       setItems([]);
       setForm((prev) => ({ ...prev, party_id: "", party_name: "", event_id: "" }));
-      return;
-    }
-
-    if (isKitchenWiseMode) {
-      const emptyKitchen = items.find(
-        (it) => !(it.kitchenRows || []).some((r) => r.kitchenId != null && Number(r.qty) > 0),
-      );
-      if (emptyKitchen) {
-        Swal.fire({
-          icon: "warning",
-          title: "Validation",
-          text: `Add at least one kitchen with qty for "${emptyKitchen.item_name}".`,
-          confirmButtonColor: "#3085d6",
-        });
-        return;
-      }
-
-      const kitchenPayload = buildKitchenWisePayload();
-
-      try {
-        setSaving(true);
-        const response = await addOrUpdateKitchenWisestore(kitchenPayload);
-        const result = response?.data;
-
-        if (result?.success === true) {
-          await sendLog("SAVE_SUCCESS", items, result?.data?.id || editData?.id || 0);
-          await Swal.fire({
-            icon: "success",
-            title: "Success!",
-            text: isEdit
-              ? "Kitchen store issue updated successfully."
-              : "Kitchen store issue saved successfully.",
-            confirmButtonColor: "#16a34a",
-          });
-          navigate("/stock-management/store-po");
-        } else {
-          await sendLog("SAVE_ERROR", items, editData?.id || 0);
-          Swal.fire({
-            icon: "error",
-            title: "Error",
-            text: result?.msg || "Failed to save kitchen-wise Store Issue.",
-            confirmButtonColor: "#d33",
-          });
-        }
-      } catch (error) {
-        console.error("Kitchen-wise save failed:", error);
-        await sendLog("SAVE_ERROR", items, editData?.id || 0);
-        Swal.fire({
-          icon: "error",
-          title: "Error",
-          text: "Failed to save kitchen-wise Store Issue. Please try again.",
-          confirmButtonColor: "#d33",
-        });
-      } finally {
-        setSaving(false);
-      }
       return;
     }
 
@@ -869,62 +829,6 @@ const AddStorePO = () => {
 
     if (!pocode) {
       setItems([]);
-      return;
-    }
-
-    if (isKitchenWiseMode) {
-      const emptyKitchen = items.find(
-        (it) => !(it.kitchenRows || []).some((r) => r.kitchenId != null && Number(r.qty) > 0),
-      );
-      if (emptyKitchen) {
-        Swal.fire({
-          icon: "warning",
-          title: "Validation",
-          text: `Add at least one kitchen with qty for "${emptyKitchen.item_name}".`,
-          confirmButtonColor: "#3085d6",
-        });
-        return;
-      }
-
-      const kitchenPayload = buildKitchenWisePayload();
-
-      try {
-        setSaving(true);
-        const response = await addOrUpdateKitchenWisestore(kitchenPayload);
-        const result = response?.data;
-
-        if (result?.success === true) {
-          await sendLog("SAVE_SUCCESS", items, result?.data?.id || editData?.id || 0);
-          await Swal.fire({
-            icon: "success",
-            title: "Success!",
-            text: isEdit
-              ? "Kitchen store issue updated successfully."
-              : "Kitchen store issue saved successfully.",
-            confirmButtonColor: "#16a34a",
-          });
-          navigate("/stock-management/store-po");
-        } else {
-          await sendLog("SAVE_ERROR", items, editData?.id || 0);
-          Swal.fire({
-            icon: "error",
-            title: "Error",
-            text: result?.msg || "Failed to save kitchen-wise Store Issue.",
-            confirmButtonColor: "#d33",
-          });
-        }
-      } catch (error) {
-        console.error("Kitchen-wise save failed:", error);
-        await sendLog("SAVE_ERROR", items, editData?.id || 0);
-        Swal.fire({
-          icon: "error",
-          title: "Error",
-          text: "Failed to save kitchen-wise Store Issue. Please try again.",
-          confirmButtonColor: "#d33",
-        });
-      } finally {
-        setSaving(false);
-      }
       return;
     }
 
@@ -1823,7 +1727,7 @@ const AddStorePO = () => {
               <Select
                 style={{ width: "100%", height: "38px" }}
                 value={form.status}
-                disabled
+                onChange={(value) => setForm((prev) => ({ ...prev, status: value }))}
                 options={STATUS_OPTIONS.map((s) => ({
                   value: s.value,
                   label: s.label,

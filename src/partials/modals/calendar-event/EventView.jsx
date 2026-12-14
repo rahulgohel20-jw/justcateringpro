@@ -12,6 +12,7 @@ import {
   updateeventmaster,
   GetUserlogs,
   GetEventChatUnreadCount,
+  GetAllfunctioneventbyid,
 } from "@/services/apiServices";
 import { errorMsgPopup, successMsgPopup } from "../../../underConstruction";
 import MenuReport from "@/partials/modals/menu-report/MenuReport";
@@ -59,7 +60,7 @@ const EventViewModal = ({
   const permissionExpense = usePermission("Expense Management");
   const permissionCrockeryCutlery = usePermission("Crockery Cutlery");
   const permissionRoomDetails = usePermission("Room Details");
-const permissionExhibitionSetup = usePermission("Exhibition Quotation");
+  const permissionExhibitionSetup = usePermission("Exhibition Quotation");
   const navigate = useNavigate();
   const eventDataAll = eventData?.event?._def?.extendedProps || {};
   const eventFunctionId = 108;
@@ -67,6 +68,7 @@ const permissionExhibitionSetup = usePermission("Exhibition Quotation");
   const safeEventId =
     eventDataAll?.eventid ?? eventDataAll?.id ?? eventData?.event?.id ?? null;
   const [statusId, setStatusId] = useState(eventDataAll?.statusCode ?? "0");
+  const [cancelNote, setCancelNote] = useState(eventDataAll?.note || "");
   const [isMenuReport, setIsMenuReport] = useState(false);
   const [menuReportEventId, setMenuReportEventId] = useState(null);
   const [translatedTitle, setTranslatedTitle] = useState("");
@@ -81,8 +83,34 @@ const permissionExhibitionSetup = usePermission("Exhibition Quotation");
   const [isFollowUpModalOpen, setIsFollowUpModalOpen] = useState(false);
   const [isChatModalOpen, setIsChatModalOpen] = useState(false);
   const [chatUnreadCount, setChatUnreadCount] = useState(0);
+  const [eventFunctions, setEventFunctions] = useState([]);
+  const [loadingFunctions, setLoadingFunctions] = useState(false);
   const userId = localStorage.getItem("userId");
   const [contextMenu, setContextMenu] = useState(null);
+
+  useEffect(() => {
+    if (!isModalOpen || !safeEventId) {
+      setEventFunctions([]);
+      return;
+    }
+    let cancelled = false;
+    setLoadingFunctions(true);
+    GetAllfunctioneventbyid(safeEventId)
+      .then((res) => {
+        if (cancelled) return;
+        const list = res?.data?.data?.["Event Function Details"] || [];
+        setEventFunctions(Array.isArray(list) ? list : []);
+      })
+      .catch(() => {
+        if (!cancelled) setEventFunctions([]);
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingFunctions(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isModalOpen, safeEventId]);
 
   useEffect(() => {
     if (isModalOpen && safeEventId) {
@@ -126,6 +154,8 @@ const permissionExhibitionSetup = usePermission("Exhibition Quotation");
 
   useEffect(() => {
     if (isModalOpen) {
+      setStatusId(String(eventDataAll?.statusCode ?? "0"));
+      setCancelNote(eventDataAll?.note || "");
       setRemarks({
         english: eventDataAll?.remark || "",
         gujarati: eventDataAll?.remarksGujarati || "",
@@ -262,6 +292,8 @@ const permissionExhibitionSetup = usePermission("Exhibition Quotation");
 
   useEffect(() => {
     if (isModalOpen) {
+      setStatusId(String(eventDataAll?.statusCode ?? "0"));
+      setCancelNote(eventDataAll?.note || "");
       setRemarks({
         english: eventDataAll?.remark || "",
         gujarati: eventDataAll?.remarksGujarati || "",
@@ -275,36 +307,36 @@ const permissionExhibitionSetup = usePermission("Exhibition Quotation");
     return page ? page[type] === true : false;
   };
 
- const formatInquiryDate = (value) => {
-  if (!value) return "N/A";
+  const formatInquiryDate = (value) => {
+    if (!value) return "N/A";
 
-  // DD/MM/YYYY (same format createdAt used)
-  if (typeof value === "string" && /^\d{1,2}\/\d{1,2}\/\d{4}/.test(value)) {
-    const [day, month, year] = value.split(" ")[0].split("/");
-    return `${day.padStart(2, "0")}/${month.padStart(2, "0")}/${year}`;
-  }
-
-  // ISO or any other date string
-  const d = new Date(value);
-  return isNaN(d.getTime()) ? String(value) : d.toLocaleDateString("en-GB");
-};
-
-
-const formatEventDate = (date) => {
-  if (!date) return "N/A";
-  if (typeof date.toLocaleDateString === "function") {
-    return date.toLocaleDateString("en-GB"); // DD/MM/YYYY
-  }
-  if (typeof date === "string") {
-    if (/^\d{1,2}\/\d{1,2}\/\d{4}/.test(date)) {
-      const [day, month, year] = date.split(" ")[0].split("/");
+    // DD/MM/YYYY (same format createdAt used)
+    if (typeof value === "string" && /^\d{1,2}\/\d{1,2}\/\d{4}/.test(value)) {
+      const [day, month, year] = value.split(" ")[0].split("/");
       return `${day.padStart(2, "0")}/${month.padStart(2, "0")}/${year}`;
     }
-    const d = new Date(date);
-    return isNaN(d.getTime()) ? String(date) : d.toLocaleDateString("en-GB");
-  }
-  return "N/A";
-};
+
+    // ISO or any other date string
+    const d = new Date(value);
+    return isNaN(d.getTime()) ? String(value) : d.toLocaleDateString("en-GB");
+  };
+
+
+  const formatEventDate = (date) => {
+    if (!date) return "N/A";
+    if (typeof date.toLocaleDateString === "function") {
+      return date.toLocaleDateString("en-GB"); // DD/MM/YYYY
+    }
+    if (typeof date === "string") {
+      if (/^\d{1,2}\/\d{1,2}\/\d{4}/.test(date)) {
+        const [day, month, year] = date.split(" ")[0].split("/");
+        return `${day.padStart(2, "0")}/${month.padStart(2, "0")}/${year}`;
+      }
+      const d = new Date(date);
+      return isNaN(d.getTime()) ? String(date) : d.toLocaleDateString("en-GB");
+    }
+    return "N/A";
+  };
 
   const handleOpenEventHistory = async () => {
     if (!safeEventId) {
@@ -388,16 +420,25 @@ const formatEventDate = (date) => {
       return;
     }
 
+    const isCancelStatus = String(statusId) === "2";
+    if (isCancelStatus && !cancelNote.trim()) {
+      errorMsgPopup("Please enter a cancellation note.");
+      return;
+    }
+
     Swal.fire({
-      title: "Confirm Status Change",
-      text: "Are you sure you want to change the status?",
-      icon: "question",
+      title: isCancelStatus ? "Cancel Event" : "Confirm Status Change",
+      text: isCancelStatus
+        ? "Are you sure you want to cancel this event?"
+        : "Are you sure you want to change the status?",
+      icon: isCancelStatus ? "warning" : "question",
       showCancelButton: true,
-      confirmButtonText: "Yes, change it",
+      confirmButtonText: isCancelStatus ? "Yes, cancel event" : "Yes, change it",
       cancelButtonText: "Cancel",
     }).then((result) => {
       if (result.isConfirmed) {
-        StatusChange(safeEventId, statusId)
+        const note = isCancelStatus ? cancelNote.trim() : "";
+        StatusChange(safeEventId, statusId, note)
           .then((res) => {
             successMsgPopup("Status changed successfully!");
             onEventsUpdated?.();
@@ -461,7 +502,7 @@ const formatEventDate = (date) => {
         const customerName = eventData?.event?._def?.title || "N/A";
         const eventNo = eventDataAll?.eventNo || `#${eventId}`;
         const venueName = eventDataAll?.address || "N/A";
-     const eventDate = formatEventDate(eventData?.event?.start);
+        const eventDate = formatEventDate(eventData?.event?.start);
         const statusMap = { 0: "Inquiry", 1: "Confirm", 2: "Cancel" };
         const currentStatus =
           statusMap[String(eventDataAll?.statusCode ?? statusId)] || "Unknown";
@@ -538,12 +579,12 @@ const formatEventDate = (date) => {
                   defaultMessage="Client Name"
                 />
               </p>
-             <h3 className="font-semibold text-base mb-2">
-  {translatedTitle ||
-    eventData?.event?._def?.title ||
-    eventDataAll?.partyName ||
-    "N/A"}
-</h3>
+              <h3 className="font-semibold text-base mb-2">
+                {translatedTitle ||
+                  eventData?.event?._def?.title ||
+                  eventDataAll?.partyName ||
+                  "N/A"}
+              </h3>
               <p className="text-xs text-gray-400"></p>
 
               <p className="text-gray-600">
@@ -564,9 +605,9 @@ const formatEventDate = (date) => {
               <h3 className="font-semibold text-base mb-2">
                 {formatEventDate(
                   eventData?.event?.start ||
-                    eventData?.start ||
-                    eventDataAll?.start ||
-                    eventDataAll?.eventStartDateTime
+                  eventData?.start ||
+                  eventDataAll?.start ||
+                  eventDataAll?.eventStartDateTime
                 )}
               </h3>
 
@@ -599,11 +640,69 @@ const formatEventDate = (date) => {
                   : translatedAddress || eventDataAll?.address || "N/A"}
               </h3>
 
-             
+              <div className="border-t border-gray-100 pt-2.5 mt-2.5">
+                <p className="text-gray-600 text-xs font-medium mb-1.5">
+                  <FormattedMessage
+                    id="USER.DASHBOARD.EVENT_VIEW.FUNCTIONS"
+                    defaultMessage="Functions"
+                  />
+                </p>
+                {loadingFunctions ? (
+                  <p className="text-xs text-gray-400">Loading functions...</p>
+                ) : eventFunctions.length === 0 ? (
+                  <p className="text-xs text-gray-400">No functions found</p>
+                ) : (
+                  <div className="space-y-1.5 max-h-44 overflow-y-auto pr-1">
+                    {eventFunctions.map((fn, idx) => {
+                      const fnName =
+                        fn?.function?.nameEnglish ||
+                        fn?.functionName ||
+                        fn?.nameEnglish ||
+                        "N/A";
+                      const pax = fn?.pax ?? 0;
+                      const startStr = fn?.functionStartDateTime || "";
+                      const endStr = fn?.functionEndDateTime || "";
+                      const startParts = startStr.split(" ");
+                      const endParts = endStr.split(" ");
+                      const sameDate =
+                        startParts[0] &&
+                        endParts[0] &&
+                        startParts[0] === endParts[0];
+                      const dateTimeDisplay = startStr
+                        ? sameDate && endParts.length > 1
+                          ? `${startStr} - ${endParts.slice(1).join(" ")}`
+                          : endStr
+                            ? `${startStr} - ${endStr}`
+                            : startStr
+                        : "N/A";
+
+                      return (
+                        <div
+                          key={fn?.id ?? idx}
+                          className="rounded-lg bg-gray-50 border border-gray-100 px-2.5 py-1.5"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-xs font-semibold text-gray-800 truncate">
+                              {fnName}
+                            </span>
+                            <span className="text-[11px] font-semibold text-[#005BA8] bg-blue-50 px-1.5 py-0.5 rounded flex-shrink-0">
+                              {pax} Pax
+                            </span>
+                          </div>
+                          <div className="text-[11px] text-gray-500 mt-0.5">
+                            {dateTimeDisplay}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
             </div>
 
             <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-2 space-y-2">
-             {permissionExhibitionSetup.view && canAccessExhibitionquotation && (
+              {permissionExhibitionSetup.view && canAccessExhibitionquotation && (
                 <button
                   onClick={() => navigate(`/exhibition-quotation/${safeEventId}`)}
                   className="w-full flex items-center justify-between bg-green-50 hover:bg-green-50 transition-all rounded-2xl px-2 py-1 group"
@@ -774,6 +873,20 @@ Exhibition quotation "
                   </option>
 
                 </select>
+                {String(statusId) === "2" && (
+                  <div className="mt-2.5 rounded-xl border border-red-300 bg-red-50/70 p-2.5">
+                    <label className="block text-xs font-bold text-red-700 uppercase tracking-wide mb-1.5">
+                      Cancel Note <span className="text-red-500">*</span>
+                    </label>
+                    <textarea
+                      rows={2}
+                      className="w-full border border-red-300 bg-white rounded-lg px-3 py-2 text-sm text-gray-800 placeholder:text-red-300 focus:outline-none focus:ring-2 focus:ring-red-400/30 focus:border-red-500 transition-all"
+                      placeholder="Enter cancellation note..."
+                      value={cancelNote}
+                      onChange={(e) => setCancelNote(e.target.value)}
+                    />
+                  </div>
+                )}
               </div>
 
               {/* Action Buttons */}
@@ -976,22 +1089,22 @@ Exhibition quotation "
                 >
                   <div className="text-blue-600 text-3xl mb-2">
                     {item.renderIcon ? (
-  item.renderIcon()
-) : item.tint ? (
-  <span
-    className="inline-block w-8 h-8 md:w-10 md:h-10 bg-primary"
-    style={{
-      WebkitMask: `url(${toAbsoluteUrl(item.icon)}) no-repeat center / contain`,
-      mask: `url(${toAbsoluteUrl(item.icon)}) no-repeat center / contain`,
-    }}
-  />
-) : (
-  <img
-    src={toAbsoluteUrl(item.icon)}
-    alt={typeof item.label === "string" ? item.label : "Icon"}
-    className="w-8 h-8 md:w-10 md:h-10"
-  />
-)}
+                      item.renderIcon()
+                    ) : item.tint ? (
+                      <span
+                        className="inline-block w-8 h-8 md:w-10 md:h-10 bg-primary"
+                        style={{
+                          WebkitMask: `url(${toAbsoluteUrl(item.icon)}) no-repeat center / contain`,
+                          mask: `url(${toAbsoluteUrl(item.icon)}) no-repeat center / contain`,
+                        }}
+                      />
+                    ) : (
+                      <img
+                        src={toAbsoluteUrl(item.icon)}
+                        alt={typeof item.label === "string" ? item.label : "Icon"}
+                        className="w-8 h-8 md:w-10 md:h-10"
+                      />
+                    )}
                   </div>
                   <p className="font-large text-gray font-bold text-center">{item.label}</p>
                 </div>
