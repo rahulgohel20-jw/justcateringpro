@@ -79,8 +79,8 @@ const StatusCell = ({ row, onStatusChange, readOnly }) => {
         type="button"
         onClick={handleOpen}
         className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium transition-all ${current.bg} ${current.text} ${isCompleted || readOnly
-            ? "cursor-default"
-            : "cursor-pointer hover:opacity-80"
+          ? "cursor-default"
+          : "cursor-pointer hover:opacity-80"
           }`}
       >
         <span className={`w-1.5 h-1.5 rounded-full ${current.dot}`} />
@@ -283,7 +283,7 @@ export const columns = (onEdit, onDelete, onPrint, onExcel, onStorePoPdf, onStat
             </Tooltip>
           )}
 
-          {onPrint && !isBatchWise && !isKitchenWise && (
+          {onPrint && !isKitchenWise && (
             <Tooltip title="Print">
               <button
                 className="btn btn-sm btn-icon btn-clear"
@@ -318,7 +318,7 @@ export const columns = (onEdit, onDelete, onPrint, onExcel, onStorePoPdf, onStat
           )}
 
 
-          {(!onPrint || isBatchWise || isKitchenWise) && !onExcel && !onStorePoPdf && (!onEdit || isCompleted) && (!onDelete || isCompleted) && (
+          {(!onPrint || isKitchenWise) && !onExcel && !onStorePoPdf && (!onEdit || isCompleted) && (!onDelete || isCompleted) && (
             <span className="text-xs text-gray-400">—</span>
           )}
         </div>

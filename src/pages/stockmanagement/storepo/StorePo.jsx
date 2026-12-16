@@ -69,12 +69,19 @@ const PrintModal = ({ item, onClose, onConfirm }) => {
   const [isRate, setIsRate] = useState(false);
   const [priceType, setPriceType] = useState("");
 
-  const buildPayload = () => ({
-    isCompanyDetails: isCompanyDetails ? 1 : 0,
-    isRate: isRate ? 1 : 0,
-    poId: item?.id || item?.issueid,
-    priceType: isRate ? priceType : "",
-  });
+  const buildPayload = () => {
+    const isBatchWise =
+      !!item?.isBatchWise ||
+      (Array.isArray(item?.batchWiseDetails) &&
+        item.batchWiseDetails.length > 0);
+    return {
+      isCompanyDetails: isCompanyDetails ? 1 : 0,
+      isRate: isRate ? 1 : 0,
+      poId: item?.id || item?.issueid,
+      priceType: isRate ? priceType : "",
+      type: isBatchWise ? "BATCH" : "NORMAL",
+    };
+  };
 
   const validate = () => {
     if (isRate && !priceType) {

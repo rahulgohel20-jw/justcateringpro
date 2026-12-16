@@ -55,8 +55,18 @@ export const displayHtmlToPayload = (html) => {
       return;
     }
 
-    if (blockTags.has(tag) && node.nextSibling) {
-      parent.insertBefore(document.createTextNode("\n"), node.nextSibling);
+    if (blockTags.has(tag)) {
+      const isOnlyNewline =
+        node.childNodes.length === 1 &&
+        node.firstChild.nodeType === 3 &&
+        node.firstChild.textContent === "\n";
+      const prev = node.previousSibling;
+      if (prev && !(prev.nodeType === 3 && prev.textContent.endsWith("\n"))) {
+        parent.insertBefore(document.createTextNode("\n"), node);
+      }
+      if (!isOnlyNewline && node.nextSibling) {
+        parent.insertBefore(document.createTextNode("\n"), node.nextSibling);
+      }
     }
     while (node.firstChild) parent.insertBefore(node.firstChild, node);
     parent.removeChild(node);

@@ -25,7 +25,7 @@ import {
   AddNormalPO as AddNormalPOApi,
   GetStockTypeByUserId,
   getpartywitheventforstock,
-  OutsideContactName,
+  GetAllCustomer,
 } from "../../../services/apiServices";
 import { usePermission } from "../../../hooks/usePermission";
 import { useStockTypePermission } from "../../../hooks/useStockTypePermission";
@@ -112,8 +112,23 @@ const AddNormalPO = () => {
       })
       .catch((err) => console.error("Failed to fetch parties:", err));
 
-    OutsideContactName(3, userId)
-      .then((res) => setVendors(res?.data?.data?.["Party Details"] || []))
+    GetAllCustomer(userId)
+      .then((res) => {
+        const allParties = res?.data?.data?.["Party Details"] || [];
+        const nonCustomerVendors = allParties.filter((party) => {
+          const typeId = Number(party?.contact?.contactType?.id);
+          const typeName = String(
+            party?.contact?.contactType?.nameEnglish || "",
+          ).toUpperCase();
+          const catName = String(party?.contact?.nameEnglish || "").toUpperCase();
+          if (typeId === 1) return false;
+          if (typeName.includes("CUSTOMER") || catName.includes("CUSTOMER")) {
+            return false;
+          }
+          return true;
+        });
+        setVendors(nonCustomerVendors);
+      })
       .catch((err) => console.error("Failed to fetch vendors:", err));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

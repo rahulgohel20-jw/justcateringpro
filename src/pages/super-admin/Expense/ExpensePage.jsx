@@ -241,15 +241,14 @@ const TripMemberRow = ({ memberName, exps }) => {
                   </td>
                   <td className="px-4 py-2.5">
                     <span
-                      className={`text-xs font-semibold px-2 py-1 rounded-lg capitalize ${
-                        exp.isPayout === "paid"
+                      className={`text-xs font-semibold px-2 py-1 rounded-lg capitalize ${exp.isPayout === "paid"
                           ? "bg-emerald-100 text-emerald-700"
                           : exp.isPayout === "confirm"
                             ? "bg-yellow-100 text-yellow-700"
                             : exp.isPayout === "pending"
                               ? "bg-amber-100 text-amber-700"
                               : "bg-red-100 text-red-600"
-                      }`}
+                        }`}
                     >
                       {exp.isPayout}
                     </span>
@@ -472,6 +471,15 @@ const ExpensePage = () => {
   const permExpense = usePermission("Expense");
   const userId = localStorage.getItem("userId"); // if expense bn thai toh mainId kri devanu -message by : rahul :)
   const numericUserId = Number(localStorage.getItem("mainId") || userId);
+  const isAdminExpenseList =
+    (String(userId) === "233" || String(userId) === "145") &&
+    Boolean(
+      permExpense?.view &&
+      permExpense?.add &&
+      permExpense?.edit &&
+      permExpense?.delete,
+    );
+  const listUserId = isAdminExpenseList ? Number(userId) : numericUserId;
   const [allTabs, setAllTabs] = useState([]);
   const [tabsLoading, setTabsLoading] = useState(true);
   const [tabsError, setTabsError] = useState(null);
@@ -511,25 +519,25 @@ const ExpensePage = () => {
   const autoSetDone = useRef(false);
   const isInitialLoad = useRef(true);
   const authStorage = JSON.parse(localStorage.getItem("auth-storage"));
-const [contacts, setContacts] = useState([]);
-const [selectedContact, setSelectedContact] = useState("");
-const [reportPanelOpen, setReportPanelOpen] = useState(false);
-const [reportRow, setReportRow] = useState(null);
-const [reportStartDate, setReportStartDate] = useState(null);
-const [reportEndDate, setReportEndDate] = useState(null);
-const [reportContactId, setReportContactId] = useState("");
-const [showReportDatePicker, setShowReportDatePicker] = useState(false);
+  const [contacts, setContacts] = useState([]);
+  const [selectedContact, setSelectedContact] = useState("");
+  const [reportPanelOpen, setReportPanelOpen] = useState(false);
+  const [reportRow, setReportRow] = useState(null);
+  const [reportStartDate, setReportStartDate] = useState(null);
+  const [reportEndDate, setReportEndDate] = useState(null);
+  const [reportContactId, setReportContactId] = useState("");
+  const [showReportDatePicker, setShowReportDatePicker] = useState(false);
   const roleId = authStorage?.state?.roleReportRights?.roleId;
   const toDMY = (iso) => {
-  if (!iso) return "";
-  const [y, m, d] = iso.split("-");
-  return `${d}/${m}/${y}`;
-};
+    if (!iso) return "";
+    const [y, m, d] = iso.split("-");
+    return `${d}/${m}/${y}`;
+  };
 
-const { isExpenseAllowed, filterTabs } = useExpensePermission();
-const visibleTabs = useMemo(() => filterTabs(allTabs), [allTabs, filterTabs]);
+  const { isExpenseAllowed, filterTabs } = useExpensePermission();
+  const visibleTabs = useMemo(() => filterTabs(allTabs), [allTabs, filterTabs]);
 
-const openReportPanel = (row) => {
+  const openReportPanel = (row) => {
     setReportRow(row);
     setReportStartDate(startDate);
     setReportEndDate(closeDate);
@@ -537,27 +545,27 @@ const openReportPanel = (row) => {
     setReportPanelOpen(true);
   };
   const fetchData = async () => {
-  try {
-    const res = await GetAllAccountContactMaster(userId);
+    try {
+      const res = await GetAllAccountContactMaster(userId);
 
-    const data = Array.isArray(res?.data?.data)
-      ? res.data.data
-      : [];
+      const data = Array.isArray(res?.data?.data)
+        ? res.data.data
+        : [];
 
-    setContacts(
-      data.sort(
-        (a, b) => b.accountContactId - a.accountContactId
-      )
-    );
-  } catch (err) {
-    console.error("Failed to fetch account contacts", err);
-    setContacts([]);
-  }
-};
+      setContacts(
+        data.sort(
+          (a, b) => b.accountContactId - a.accountContactId
+        )
+      );
+    } catch (err) {
+      console.error("Failed to fetch account contacts", err);
+      setContacts([]);
+    }
+  };
 
-useEffect(() => {
-  fetchData();
-}, [userId]);
+  useEffect(() => {
+    fetchData();
+  }, [userId]);
 
   const handlePdfViewerClose = () => {
     setPdfViewerOpen(false);
@@ -570,53 +578,53 @@ useEffect(() => {
     isLoading: closeDateLoading,
     saveCloseDate,
     isSaving,
-    refetch: refetchCloseDates, 
+    refetch: refetchCloseDates,
   } = useCloseDate(null, selectedYear, numericUserId);
 
-useEffect(() => {
-  if (filterMode !== "month" || selectedMonth == null) return;
-  if (!autoSetDone.current) return;
+  useEffect(() => {
+    if (filterMode !== "month" || selectedMonth == null) return;
+    if (!autoSetDone.current) return;
 
-  const entry = monthCloseDates[`${selectedYear}-${selectedMonth + 1}`];
-  if (entry?.startDate && entry?.closeDate) {
-    setStartDate(entry.startDate);
-    setCloseDate(entry.closeDate);
-  }
-  // no entry: keep the current dates instead of setting null
-}, [selectedMonth, selectedYear, monthCloseDates, filterMode]);
+    const entry = monthCloseDates[`${selectedYear}-${selectedMonth + 1}`];
+    if (entry?.startDate && entry?.closeDate) {
+      setStartDate(entry.startDate);
+      setCloseDate(entry.closeDate);
+    }
+    // no entry: keep the current dates instead of setting null
+  }, [selectedMonth, selectedYear, monthCloseDates, filterMode]);
   // ── Auto-select active month ──────────────────────────────────────────────
-const calendarRange = (year, monthIndex) => {
-  const fmt = (d) =>
-    `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}/${d.getFullYear()}`;
-  return {
-    start: fmt(new Date(year, monthIndex, 1)),
-    end: fmt(new Date(year, monthIndex + 1, 0)),
+  const calendarRange = (year, monthIndex) => {
+    const fmt = (d) =>
+      `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}/${d.getFullYear()}`;
+    return {
+      start: fmt(new Date(year, monthIndex, 1)),
+      end: fmt(new Date(year, monthIndex + 1, 0)),
+    };
   };
-};
 
-useEffect(() => {
-  if (closeDateLoading || autoSetDone.current) return;
+  useEffect(() => {
+    if (closeDateLoading || autoSetDone.current) return;
 
-  const now = new Date();
-  const entries = monthCloseDates || {};
-  const entry =
-    Object.values(entries).find((e) => e.isActive) ||
-    entries[`${now.getFullYear()}-${now.getMonth() + 1}`];
+    const now = new Date();
+    const entries = monthCloseDates || {};
+    const entry =
+      Object.values(entries).find((e) => e.isActive) ||
+      entries[`${now.getFullYear()}-${now.getMonth() + 1}`];
 
-  if (entry?.startDate && entry?.closeDate) {
-    setSelectedYear(entry.year);
-    setSelectedMonth(entry.month - 1);
-    setStartDate(entry.startDate);
-    setCloseDate(entry.closeDate);
-  } else {
-    const { start, end } = calendarRange(selectedYear, selectedMonth);
-    setStartDate(start);
-    setCloseDate(end);
-  }
+    if (entry?.startDate && entry?.closeDate) {
+      setSelectedYear(entry.year);
+      setSelectedMonth(entry.month - 1);
+      setStartDate(entry.startDate);
+      setCloseDate(entry.closeDate);
+    } else {
+      const { start, end } = calendarRange(selectedYear, selectedMonth);
+      setStartDate(start);
+      setCloseDate(end);
+    }
 
-  setFilterMode("month");
-  autoSetDone.current = true;
-}, [monthCloseDates, closeDateLoading]);
+    setFilterMode("month");
+    autoSetDone.current = true;
+  }, [monthCloseDates, closeDateLoading]);
 
   useEffect(() => {
     if (closeDateLoading) return;
@@ -641,7 +649,7 @@ useEffect(() => {
       autoSetDone.current = true;
     }
   }, [monthCloseDates, closeDateLoading]);
-  
+
   const getLivePeriodLabel = (monthIndex, year) => {
     const entry = monthCloseDates[`${year}-${monthIndex + 1}`];
     if (entry?.startDate && entry?.closeDate) {
@@ -669,39 +677,39 @@ useEffect(() => {
   };
 
   const handleCloseDateChange = (dmy_start, dmy_end) => {
-  saveCloseDate(
-    { startDate: dmy_start, endDate: dmy_end },
-    {
-      onSuccess: async (res) => {
-        // 1) try the save response itself
-        let entry = res?.data?.closeDate ?? null;
-        if (!(entry?.startDate && entry?.closeDate)) entry = null;
+    saveCloseDate(
+      { startDate: dmy_start, endDate: dmy_end },
+      {
+        onSuccess: async (res) => {
+          // 1) try the save response itself
+          let entry = res?.data?.closeDate ?? null;
+          if (!(entry?.startDate && entry?.closeDate)) entry = null;
 
-        // 2) otherwise reload from the API and use what it returns
-        if (!entry) {
-          const result = await refetchCloseDates();
-          const map = result?.data ?? {};
-          entry =
-            Object.values(map).find((e) => e.isActive) ||
-            map[`${selectedYear}-${(selectedMonth ?? 0) + 1}`] ||
-            null;
-        }
+          // 2) otherwise reload from the API and use what it returns
+          if (!entry) {
+            const result = await refetchCloseDates();
+            const map = result?.data ?? {};
+            entry =
+              Object.values(map).find((e) => e.isActive) ||
+              map[`${selectedYear}-${(selectedMonth ?? 0) + 1}`] ||
+              null;
+          }
 
-        if (entry) {
-          setSelectedYear(entry.year);
-          setSelectedMonth(entry.month - 1);
-          setStartDate(entry.startDate);   // from API
-          setCloseDate(entry.closeDate);   // from API
-          setFilterMode("month");
-        }
+          if (entry) {
+            setSelectedYear(entry.year);
+            setSelectedMonth(entry.month - 1);
+            setStartDate(entry.startDate);   // from API
+            setCloseDate(entry.closeDate);   // from API
+            setFilterMode("month");
+          }
 
-        Swal.fire({ title: "Updated!", icon: "success", timer: 2000, showConfirmButton: false });
+          Swal.fire({ title: "Updated!", icon: "success", timer: 2000, showConfirmButton: false });
+        },
+        onError: () =>
+          Swal.fire({ title: "Failed!", text: "Could not update the close date.", icon: "error" }),
       },
-      onError: () =>
-        Swal.fire({ title: "Failed!", text: "Could not update the close date.", icon: "error" }),
-    },
-  );
-};
+    );
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -758,7 +766,7 @@ useEffect(() => {
     fromCityId: item.fromCityId,
     toCityId: item.toCityId,
     files: item.files ?? [],           // ✅ added
-  docUrl: item.files?.[0]?.docPath ?? item.docPath ?? null,
+    docUrl: item.files?.[0]?.docPath ?? item.docPath ?? null,
   });
 
   const fetchTabData = useCallback(
@@ -775,11 +783,11 @@ useEffect(() => {
         let res;
 
         if (tab === "trip") {
-          res = await GEtEmployeeExpensebytype(contactId || -1, numericUserId, "trip", sd, cd);
+          res = await GEtEmployeeExpensebytype(contactId || -1, listUserId, "trip", sd, cd);
         } else if (simple) {
-          res = await GEtEmpofficeExpensebytype(numericUserId, typeId, sd, cd, contactId || -1);
+          res = await GEtEmpofficeExpensebytype(listUserId, typeId, sd, cd, contactId || -1);
         } else {
-          res = await GEtEmployeeExpensebytype(contactId || -1, numericUserId, typeId, sd, cd);
+          res = await GEtEmployeeExpensebytype(contactId || -1, listUserId, typeId, sd, cd);
         }
 
         const payload = res?.data?.data ?? res?.data ?? {};
@@ -798,14 +806,14 @@ useEffect(() => {
         setDataLoading(false);
       }
     },
-    [numericUserId, allTabs],
+    [listUserId, allTabs],
   );
- const fetchAllExpenses = useCallback(
+  const fetchAllExpenses = useCallback(
     async (sd, cd, contactId) => {
       if (!sd || !cd) return;
       setAllExpenseLoading(true);
       try {
-        const res = await GETALLexpense(cd, sd, numericUserId, contactId || -1);
+        const res = await GETALLexpense(cd, sd, listUserId, contactId || -1);
         setAllExpenseSummary(res?.data?.data ?? null);
       } catch (err) {
         console.error("fetchAllExpenses error:", err);
@@ -814,10 +822,10 @@ useEffect(() => {
         setAllExpenseLoading(false);
       }
     },
-    [numericUserId],
+    [listUserId],
   );
 
-useEffect(() => {
+  useEffect(() => {
     if (!activeTab || !startDate || !closeDate) return;
     if (activeTab === "all") fetchAllExpenses(startDate, closeDate, selectedContact);
     else fetchTabData(activeTab, startDate, closeDate, selectedContact);
@@ -844,30 +852,30 @@ useEffect(() => {
   const validDoc = (url) =>
     url && !url.endsWith("null") && !url.endsWith("undefined") ? url : null;
 
- const handleEdit = async (row) => {
-  setEditLoading(true);
-  try {
-    const simple = isSimpleType(activeTab);
-    if (simple) {
-      const { data: res } = await GETofficeexpenseById(row.id);
-      const d = res?.data ?? {};
+  const handleEdit = async (row) => {
+    setEditLoading(true);
+    try {
+      const simple = isSimpleType(activeTab);
+      if (simple) {
+        const { data: res } = await GETofficeexpenseById(row.id);
+        const d = res?.data ?? {};
 
-      // Keep the drawer data (for "view" elsewhere) — unchanged
-      setSelectedUser({
-        name: d?.title ?? row.title ?? "Unknown",
-        role: d?.incomeExpenseTypeName ?? d?.expenseType ?? activeTab,
-        accountContactName: d?.accountContactName ?? null,
-        username: null,
-        email: null,
-        phone: null,
-        avatar: null,
-        totalAmount: d?.expenseAmount ?? 0,
-        payoutAmount: d?.payoutAmount ?? 0,
-        remaingAmount: d?.remaingAmount ?? 0,
-        payoutHistory: d?.payoutHistory ?? [],
-        files: d?.files ?? [],
-        transactions: d
-          ? [
+        // Keep the drawer data (for "view" elsewhere) — unchanged
+        setSelectedUser({
+          name: d?.title ?? row.title ?? "Unknown",
+          role: d?.incomeExpenseTypeName ?? d?.expenseType ?? activeTab,
+          accountContactName: d?.accountContactName ?? null,
+          username: null,
+          email: null,
+          phone: null,
+          avatar: null,
+          totalAmount: d?.expenseAmount ?? 0,
+          payoutAmount: d?.payoutAmount ?? 0,
+          remaingAmount: d?.remaingAmount ?? 0,
+          payoutHistory: d?.payoutHistory ?? [],
+          files: d?.files ?? [],
+          transactions: d
+            ? [
               {
                 description: d.description ?? "",
                 date: formatDate(d.expenseDate),
@@ -878,72 +886,72 @@ useEffect(() => {
                 files: d.files ?? [],
               },
             ]
-          : [],
-      });
+            : [],
+        });
 
-      // ✅ NEW — actually populate editData so SimpleExpenseForm opens pre-filled
-      setEditData({
-        id: d.id ?? row.id,
-        title: d.title ?? "",
-        accountContactId: d.accountContactId ?? null,
-        expenseDate: d.expenseDate ?? "",
-        paidDate: d.paidDate ?? "",
-        dueDate: d.dueDate ?? "",
-        amount: d.expenseAmount ?? "",
-        expenseAmount: d.expenseAmount ?? "",
-        paymentMode: d.paymentMode ?? "gpay",
-        paymentMethod: d.paymentMode ?? "gpay",
-        remarks: d.remark ?? d.remarks ?? "",
-        incomeExpenseTypeId: d.incomeExpenseTypeId ?? null,
-        files: d.files ?? [],           // ✅ existing files
-        existingFiles: d.files ?? [],   // ✅ alias, in case form expects this name
+        // ✅ NEW — actually populate editData so SimpleExpenseForm opens pre-filled
+        setEditData({
+          id: d.id ?? row.id,
+          title: d.title ?? "",
+          accountContactId: d.accountContactId ?? null,
+          expenseDate: d.expenseDate ?? "",
+          paidDate: d.paidDate ?? "",
+          dueDate: d.dueDate ?? "",
+          amount: d.expenseAmount ?? "",
+          expenseAmount: d.expenseAmount ?? "",
+          paymentMode: d.paymentMode ?? "gpay",
+          paymentMethod: d.paymentMode ?? "gpay",
+          remarks: d.remark ?? d.remarks ?? "",
+          incomeExpenseTypeId: d.incomeExpenseTypeId ?? null,
+          files: d.files ?? [],           // ✅ existing files
+          existingFiles: d.files ?? [],   // ✅ alias, in case form expects this name
+        });
+      } else {
+        const { data: res } = await GETtripexpenseById(row.id);
+        const d = res?.data ?? {};
+        setEditData({
+          id: d.id ?? row.id,
+          title: d.title ?? "-",
+          tripName: d.title ?? "",
+          startDate: toInputDate(d.fromDate),
+          endDate: toInputDate(d.toDate),
+          dueDate: toInputDate(d.dueDate),
+          fromCity: d.fromCityId ?? null,
+          toCity: d.toCityId ?? null,
+          amount: d.totalAmount ?? "",
+          remark: d.remark ?? "",
+          isPayout: d.status ?? "",
+          memberId: d.accountContactId ?? d.userId ?? null,
+          expenseRows: (d.detailRequestDtos ?? []).map((tx) => ({
+            id: tx.id ?? -1,
+            expenseId: tx.expenseId ?? d.id ?? -1,
+            date: toInputDate(tx.expenseDate),
+            description: tx.perticular ?? "",
+            paymentMode: tx.paymentMode ?? "gpay",
+            amount: tx.amount ?? "",
+            remarks: tx.remarks ?? "",
+            file: null,
+            km: tx.km ?? "",
+            existingDocUrl: validDoc(tx.docPath),
+          })),
+        });
+      }
+      setModalKey((k) => k + 1);
+      setModalOpen(true);
+    } catch (err) {
+      console.error("handleEdit error:", err);
+      Swal.fire({
+        title: "Failed!",
+        text: "Could not load expense details.",
+        icon: "error",
       });
-    } else {
-      const { data: res } = await GETtripexpenseById(row.id);
-      const d = res?.data ?? {};
-      setEditData({
-        id: d.id ?? row.id,
-        title: d.title ?? "-",
-        tripName: d.title ?? "",
-        startDate: toInputDate(d.fromDate),
-        endDate: toInputDate(d.toDate),
-        dueDate: toInputDate(d.dueDate),
-        fromCity: d.fromCityId ?? null,
-        toCity: d.toCityId ?? null,
-        amount: d.totalAmount ?? "",
-        remark: d.remark ?? "",
-        isPayout: d.status ?? "",
-        memberId: d.accountContactId ?? d.userId ?? null,
-        expenseRows: (d.detailRequestDtos ?? []).map((tx) => ({
-          id: tx.id ?? -1,
-          expenseId: tx.expenseId ?? d.id ?? -1,
-          date: toInputDate(tx.expenseDate),
-          description: tx.perticular ?? "",
-          paymentMode: tx.paymentMode ?? "gpay",
-          amount: tx.amount ?? "",
-          remarks: tx.remarks ?? "",
-          file: null,
-          km: tx.km ?? "",
-          existingDocUrl: validDoc(tx.docPath),
-        })),
-      });
+    } finally {
+      setEditLoading(false);
     }
-    setModalKey((k) => k + 1);
-    setModalOpen(true);
-  } catch (err) {
-    console.error("handleEdit error:", err);
-    Swal.fire({
-      title: "Failed!",
-      text: "Could not load expense details.",
-      icon: "error",
-    });
-  } finally {
-    setEditLoading(false);
-  }
-};
+  };
 
   const handleDelete = async (id) => {
-      const row = data.find((r) => r.id === id);  
+    const row = data.find((r) => r.id === id);
     const { isConfirmed } = await Swal.fire({
       title: "Are you sure?",
       text: "This expense will be permanently deleted.",
@@ -1006,35 +1014,35 @@ useEffect(() => {
       if (simple) {
         const { data: res } = await GETofficeexpenseById(row.id);
         const d = res?.data ?? {};
-      
 
-setSelectedUser({
-  name: d?.title ?? row.title ?? "Unknown",
-  role: d?.incomeExpenseTypeName ?? d?.expenseType ?? activeTab,
-  accountContactName: d?.accountContactName ?? null,
-  username: null,
-  email: null,
-  phone: null,
-  avatar: null,
-  totalAmount: d?.expenseAmount ?? 0,
-  payoutAmount: d?.payoutAmount ?? 0,
-  remaingAmount: d?.remaingAmount ?? 0,
-  payoutHistory: d?.payoutHistory ?? [],
-  files: d?.files ?? [],    
-  transactions: d
-    ? [
-        {
-          description: d.description ?? "",
-          date: formatDate(d.expenseDate),
-          type: d.paymentMode ?? "",
-          particular: d.title ?? "",
-          amount: d.expenseAmount ?? 0,
-          status: d.status ?? "Pending",
-          docUrl: d.docPath ?? null,
-        },
-      ]
-    : [],
-});
+
+        setSelectedUser({
+          name: d?.title ?? row.title ?? "Unknown",
+          role: d?.incomeExpenseTypeName ?? d?.expenseType ?? activeTab,
+          accountContactName: d?.accountContactName ?? null,
+          username: null,
+          email: null,
+          phone: null,
+          avatar: null,
+          totalAmount: d?.expenseAmount ?? 0,
+          payoutAmount: d?.payoutAmount ?? 0,
+          remaingAmount: d?.remaingAmount ?? 0,
+          payoutHistory: d?.payoutHistory ?? [],
+          files: d?.files ?? [],
+          transactions: d
+            ? [
+              {
+                description: d.description ?? "",
+                date: formatDate(d.expenseDate),
+                type: d.paymentMode ?? "",
+                particular: d.title ?? "",
+                amount: d.expenseAmount ?? 0,
+                status: d.status ?? "Pending",
+                docUrl: d.docPath ?? null,
+              },
+            ]
+            : [],
+        });
       } else {
         const { data: res } = await GETtripexpenseById(row.id);
         const d = res?.data ?? null;
@@ -1089,7 +1097,7 @@ setSelectedUser({
     setPayoutModalOpen(true);
   };
 
- 
+
   const generateReport = async ({ startDate: rSd, endDate: rEd, expenseId, contactId }) => {
     if (!rSd || !rEd) {
       Swal.fire({
@@ -1142,7 +1150,7 @@ setSelectedUser({
       setPdfLoading(false);
     }
   };
-const handleReport = () =>
+  const handleReport = () =>
     generateReport({
       startDate: reportStartDate,
       endDate: reportEndDate,
@@ -1166,7 +1174,7 @@ const handleReport = () =>
       onEdit: handleEdit,
       onDelete: handleDelete,
       onPayout: handleOpenPayout,
-       onReport: handleRowReport, 
+      onReport: handleRowReport,
       onTitleClick: handleTitleClick,
     },
     {
@@ -1190,8 +1198,8 @@ const handleReport = () =>
       ? (allExpenseSummary?.totalUnPaidAmount ?? 0)
       : summary.remaing_expense;
   const expenseGroups = (allExpenseSummary?.expenses ?? []).filter((g) =>
-  isExpenseAllowed(g.typeId, g.typeName),
-);
+    isExpenseAllowed(g.typeId, g.typeName),
+  );
   const tripExpenses = allExpenseSummary?.tripExpenses ?? [];
   const filteredData = data.filter(
     (row) =>
@@ -1256,21 +1264,21 @@ const handleReport = () =>
                 selectedYear={selectedYear}
                 selectedMonth={selectedMonth}
                 onClose={() => setShowYearMonthPicker(false)}
-               onSelect={(m, y) => {
-  setSelectedYear(y);
-  setSelectedMonth(m);
-  setFilterMode("month");
-  const entry = monthCloseDates[`${y}-${m + 1}`];
-  if (entry?.startDate && entry?.closeDate) {
-    setStartDate(entry.startDate);
-    setCloseDate(entry.closeDate);
-  } else {
-    const { start, end } = calendarRange(y, m);
-    setStartDate(start);
-    setCloseDate(end);
-  }
-  setShowYearMonthPicker(false);
-}}
+                onSelect={(m, y) => {
+                  setSelectedYear(y);
+                  setSelectedMonth(m);
+                  setFilterMode("month");
+                  const entry = monthCloseDates[`${y}-${m + 1}`];
+                  if (entry?.startDate && entry?.closeDate) {
+                    setStartDate(entry.startDate);
+                    setCloseDate(entry.closeDate);
+                  } else {
+                    const { start, end } = calendarRange(y, m);
+                    setStartDate(start);
+                    setCloseDate(end);
+                  }
+                  setShowYearMonthPicker(false);
+                }}
               />
             </>
           )}
@@ -1386,42 +1394,55 @@ const handleReport = () =>
       <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-5 mb-6">
         {[
           {
+            key: "total",
             label: <FormattedMessage id="COMMON.TOTAL_EXPENSES" defaultMessage="Total Expenses" />,
             value: `₹ ${totalExpenses.toLocaleString()}`,
             iconBg: "bg-red-50",
             icon: toAbsoluteUrl("/media/icons/expense4.png"),
           },
           {
+            key: "paid",
             label: <FormattedMessage id="COMMON.TOTAL_PAID" defaultMessage="Total Paid" />,
             value: `₹ ${totalPaid.toLocaleString()}`,
             icon: toAbsoluteUrl("/media/icons/expense3.png"),
             iconBg: "bg-emerald-50",
           },
           {
+            key: "remaining",
             label: <FormattedMessage id="COMMON.TOTAL_REMAINING" defaultMessage="Total Remaining" />,
             value: `₹ ${totalRemaining.toLocaleString()}`,
             icon: toAbsoluteUrl("/media/icons/expense2.png"),
             iconBg: "bg-blue-50",
           },
-        ].map((card) => (
+        ].map((card) => {
+          const isCardLoading =
+            tabsLoading || (activeTab === "all" ? allExpenseLoading : dataLoading);
+          return (
           <div
-            key={card.label}
+            key={card.key}
             className="bg-white rounded-2xl px-4 sm:px-6 py-5 shadow-sm flex items-center justify-between hover:-translate-y-0.5 hover:shadow-md transition-all duration-150"
           >
             <div>
               <p className="text-xs sm:text-sm font-medium mb-1">
                 {card.label}
               </p>
-              <p className="text-base sm:text-2xl font-bold text-gray-900">
-                {card.value}
-              </p>
+              {isCardLoading ? (
+                <div className="flex items-center gap-2 h-8">
+                  <span className="inline-block w-4 h-4 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+                  <span className="inline-block h-5 w-24 rounded-md bg-gray-200 animate-pulse" />
+                </div>
+              ) : (
+                <p className="text-base sm:text-2xl font-bold text-gray-900">
+                  {card.value}
+                </p>
+              )}
             </div>
             <div
               className={`w-10 h-10 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center ${card.iconBg}`}
             >
               <img
                 src={card.icon}
-                alt={card.label}
+                alt={card.key}
                 className="w-6 h-6 object-contain"
                 onError={(e) => {
                   e.target.style.display = "none";
@@ -1429,51 +1450,52 @@ const handleReport = () =>
               />
             </div>
           </div>
-        ))}
+          );
+        })}
 
         {[1, 2].includes(Number(roleId)) && (
-        <div
-          className="col-span-2 xl:col-span-1 bg-white rounded-2xl px-3 py-5 shadow-sm flex flex-col justify-between hover:-translate-y-0.5 hover:shadow-md transition-all duration-150 cursor-pointer"
-          onClick={() => setShowDatePicker(true)}
-        >
-          <div className="flex items-center justify-between mb-3">
-            <p className="text-xs sm:text-sm font-medium"><FormattedMessage id="COMMON.MONTH_CLOSE_DATE" defaultMessage="Month Close Date" /></p>
-            <div className="w-8 h-8 rounded-lg bg-blue-50 flex items-center justify-center">
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                className="w-4 h-4 text-blue-500"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-                strokeWidth={2}
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
-                />
-              </svg>
+          <div
+            className="col-span-2 xl:col-span-1 bg-white rounded-2xl px-3 py-5 shadow-sm flex flex-col justify-between hover:-translate-y-0.5 hover:shadow-md transition-all duration-150 cursor-pointer"
+            onClick={() => setShowDatePicker(true)}
+          >
+            <div className="flex items-center justify-between mb-3">
+              <p className="text-xs sm:text-sm font-medium"><FormattedMessage id="COMMON.MONTH_CLOSE_DATE" defaultMessage="Month Close Date" /></p>
+              <div className="w-8 h-8 rounded-lg bg-blue-50 flex items-center justify-center">
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  className="w-4 h-4 text-blue-500"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                  strokeWidth={2}
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
+                  />
+                </svg>
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              <div className="flex-1 bg-gray-50 rounded-xl px-3 py-2.5">
+                <p className="text-xs text-gray-400 mb-0.5"><FormattedMessage id="COMMON.START" defaultMessage="Start" /></p>
+                <p className="text-xs sm:text-sm font-bold text-gray-800">
+                  {isSaving ? "Saving…" : startDate || "—"}
+                </p>
+              </div>
+              <div className="flex-1 bg-gray-50 rounded-xl px-3 py-2.5">
+                <p className="text-xs text-gray-400 mb-0.5"><FormattedMessage id="COMMON.END" defaultMessage="End" /></p>
+                <p className="text-xs sm:text-sm font-bold text-gray-800">
+                  {isSaving ? "Saving…" : closeDate || "—"}
+                </p>
+              </div>
             </div>
           </div>
-          <div className="flex items-center gap-2">
-            <div className="flex-1 bg-gray-50 rounded-xl px-3 py-2.5">
-              <p className="text-xs text-gray-400 mb-0.5"><FormattedMessage id="COMMON.START" defaultMessage="Start" /></p>
-              <p className="text-xs sm:text-sm font-bold text-gray-800">
-                {isSaving ? "Saving…" : startDate || "—"}
-              </p>
-            </div>
-            <div className="flex-1 bg-gray-50 rounded-xl px-3 py-2.5">
-              <p className="text-xs text-gray-400 mb-0.5"><FormattedMessage id="COMMON.END" defaultMessage="End" /></p>
-              <p className="text-xs sm:text-sm font-bold text-gray-800">
-                {isSaving ? "Saving…" : closeDate || "—"}
-              </p>
-            </div>
-          </div>
-        </div>
-        )} 
+        )}
       </div>
 
-     {showDatePicker && [1, 2].includes(Number(roleId)) && (
+      {showDatePicker && [1, 2].includes(Number(roleId)) && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 backdrop-blur-sm"
           onClick={(e) => {
@@ -1503,16 +1525,16 @@ const handleReport = () =>
             }}
           />
         </div>
-        
-          <button
-            type="button"
-            onClick={() => setAddTypeOpen(true)}
-            className="flex-shrink-0 w-9 h-9 flex items-center justify-center rounded-xl bg-primary text-white border-0 cursor-pointer hover:opacity-90 transition shadow-sm"
-            title="Add Expense Type"
-          >
-            <IconPlus />
-          </button>
-        
+
+        <button
+          type="button"
+          onClick={() => setAddTypeOpen(true)}
+          className="flex-shrink-0 w-9 h-9 flex items-center justify-center rounded-xl bg-primary text-white border-0 cursor-pointer hover:opacity-90 transition shadow-sm"
+          title="Add Expense Type"
+        >
+          <IconPlus />
+        </button>
+
       </div>
 
       {tabsError && (
@@ -1532,8 +1554,8 @@ const handleReport = () =>
                 {startDate} → {closeDate}
               </p>
             </div>
-            
-           <div className="flex items-center gap-2 flex-wrap">
+
+            <div className="flex items-center gap-2 flex-wrap">
               <select
                 value={selectedContact}
                 onChange={(e) => setSelectedContact(e.target.value)}
@@ -1610,15 +1632,15 @@ const handleReport = () =>
                       <thead className="bg-gray-50">
                         <tr>
                           {[
-                            
-  <FormattedMessage id="COMMON.SR_NO" defaultMessage="#" />,
-  <FormattedMessage id="COMMON.TITLE" defaultMessage="Title" />,
-  <FormattedMessage id="COMMON.FROM" defaultMessage="From" />,
-  <FormattedMessage id="COMMON.TO" defaultMessage="To" />,
-  <FormattedMessage id="COMMON.TOTAL" defaultMessage="Total" />,
-  <FormattedMessage id="COMMON.PAID" defaultMessage="Paid" />,
-  <FormattedMessage id="COMMON.REMAINING" defaultMessage="Remaining" />,
-  <FormattedMessage id="COMMON.STATUS" defaultMessage="Status" />,
+
+                            <FormattedMessage id="COMMON.SR_NO" defaultMessage="#" />,
+                            <FormattedMessage id="COMMON.TITLE" defaultMessage="Title" />,
+                            <FormattedMessage id="COMMON.FROM" defaultMessage="From" />,
+                            <FormattedMessage id="COMMON.TO" defaultMessage="To" />,
+                            <FormattedMessage id="COMMON.TOTAL" defaultMessage="Total" />,
+                            <FormattedMessage id="COMMON.PAID" defaultMessage="Paid" />,
+                            <FormattedMessage id="COMMON.REMAINING" defaultMessage="Remaining" />,
+                            <FormattedMessage id="COMMON.STATUS" defaultMessage="Status" />,
 
                           ].map((h) => (
                             <th
@@ -1767,15 +1789,14 @@ const handleReport = () =>
                               </td>
                               <td className="px-4 py-3">
                                 <span
-                                  className={`text-xs font-semibold px-2 py-1 rounded-lg capitalize ${
-                                    exp.status === "paid"
+                                  className={`text-xs font-semibold px-2 py-1 rounded-lg capitalize ${exp.status === "paid"
                                       ? "bg-emerald-100 text-emerald-700"
                                       : exp.status === "confirm"
                                         ? "bg-green-100 text-green-700"
                                         : exp.status === "pending"
                                           ? "bg-amber-100 text-amber-700"
                                           : "bg-red-100 text-red-600"
-                                  }`}
+                                    }`}
                                 >
                                   {exp.status ?? "unpaid"}
                                 </span>
@@ -1816,59 +1837,59 @@ const handleReport = () =>
                 {startDate && closeDate ? `${startDate} → ${closeDate}` : ""}
               </p>
             </div>
-           <div className="flex items-center gap-2 flex-wrap">
+            <div className="flex items-center gap-2 flex-wrap">
 
-  <div className="relative flex-1 sm:flex-none">
-    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">
-      <IconSearch />
-    </span>
-    <input
-      value={search}
-      onChange={(e) => setSearch(e.target.value)}
-      placeholder="Search..."
-      className="pl-9 pr-4 py-2 border border-gray-200 rounded-xl text-sm text-gray-600 bg-gray-50 outline-none focus:ring-2 focus:ring-blue-100 w-full sm:w-44 placeholder-gray-400"
-    />
-  </div>
+              <div className="relative flex-1 sm:flex-none">
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">
+                  <IconSearch />
+                </span>
+                <input
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Search..."
+                  className="pl-9 pr-4 py-2 border border-gray-200 rounded-xl text-sm text-gray-600 bg-gray-50 outline-none focus:ring-2 focus:ring-blue-100 w-full sm:w-44 placeholder-gray-400"
+                />
+              </div>
 
-  <select
-    value={selectedContact}
-    onChange={(e) => setSelectedContact(e.target.value)}
-    className="pl-3 pr-8 py-2 border border-gray-200 rounded-xl text-sm text-gray-600 bg-gray-50 outline-none focus:ring-2 focus:ring-blue-100 w-full sm:w-44 cursor-pointer"
-  >
-    <option value="">All Contacts</option>
-    {contacts.map((c) => (
-      <option key={c.accountContactId} value={c.accountContactId}>
-        {c.contactName || c.name}
-      </option>
-    ))}
-  </select>
+              <select
+                value={selectedContact}
+                onChange={(e) => setSelectedContact(e.target.value)}
+                className="pl-3 pr-8 py-2 border border-gray-200 rounded-xl text-sm text-gray-600 bg-gray-50 outline-none focus:ring-2 focus:ring-blue-100 w-full sm:w-44 cursor-pointer"
+              >
+                <option value="">All Contacts</option>
+                {contacts.map((c) => (
+                  <option key={c.accountContactId} value={c.accountContactId}>
+                    {c.contactName || c.name}
+                  </option>
+                ))}
+              </select>
 
-  <div className="flex gap-2 w-full sm:w-auto">
-    <button
-      type="button"
-      onClick={() => openReportPanel({ id: -1 })}
-      className="flex items-center justify-center gap-1.5 bg-white hover:bg-gray-50 text-gray-700 border border-gray-200 text-sm font-semibold px-4 py-2 rounded-xl w-full sm:w-auto transition cursor-pointer"
-      title="Export PDF"
-    >
-      <IconDoc />
-      <span className="hidden sm:inline">Export</span>
-    </button>
-    {permExpense.add && (
-    <button
-      type="button"
-      disabled={editLoading}
-      onClick={() => {
-        setEditData(null);
-        setModalKey((k) => k + 1);
-        setModalOpen(true);
-      }}
-      className="flex items-center justify-center gap-1.5 bg-primary hover:bg-blue-800 active:bg-blue-900 text-white text-sm font-semibold px-4 py-2 rounded-xl w-full sm:w-auto transition cursor-pointer border-0 disabled:opacity-60"
-    >
-      {editLoading ? <Spinner /> : <IconPlus />} New
-    </button>
-    )}
-  </div>
-</div>
+              <div className="flex gap-2 w-full sm:w-auto">
+                <button
+                  type="button"
+                  onClick={() => openReportPanel({ id: -1 })}
+                  className="flex items-center justify-center gap-1.5 bg-white hover:bg-gray-50 text-gray-700 border border-gray-200 text-sm font-semibold px-4 py-2 rounded-xl w-full sm:w-auto transition cursor-pointer"
+                  title="Export PDF"
+                >
+                  <IconDoc />
+                  <span className="hidden sm:inline">Export</span>
+                </button>
+                {permExpense.add && (
+                  <button
+                    type="button"
+                    disabled={editLoading}
+                    onClick={() => {
+                      setEditData(null);
+                      setModalKey((k) => k + 1);
+                      setModalOpen(true);
+                    }}
+                    className="flex items-center justify-center gap-1.5 bg-primary hover:bg-blue-800 active:bg-blue-900 text-white text-sm font-semibold px-4 py-2 rounded-xl w-full sm:w-auto transition cursor-pointer border-0 disabled:opacity-60"
+                  >
+                    {editLoading ? <Spinner /> : <IconPlus />} New
+                  </button>
+                )}
+              </div>
+            </div>
           </div>
 
           <div className="h-px bg-gray-100" />
@@ -1894,7 +1915,7 @@ const handleReport = () =>
         </div>
       )}
 
-     {modalOpen && activeTab === "trip" && (
+      {modalOpen && activeTab === "trip" && (
         <ComplexExpenseForm
           key={modalKey}
           isOpen={modalOpen}
@@ -1922,7 +1943,7 @@ const handleReport = () =>
         />
       )}
 
-    <RecordExpensepayoutModal
+      <RecordExpensepayoutModal
         open={payoutModalOpen}
         onClose={() => {
           setPayoutModalOpen(false);
@@ -1963,7 +1984,7 @@ const handleReport = () =>
           });
         }}
       />
-    {reportPanelOpen && (
+      {reportPanelOpen && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 backdrop-blur-sm"
           onClick={(e) => {
@@ -2026,7 +2047,7 @@ const handleReport = () =>
           </div>
         </div>
       )}
-     <Modal
+      <Modal
         title="Expense Report"
         open={pdfViewerOpen}
         onCancel={handlePdfViewerClose}

@@ -17,6 +17,21 @@ export const useExpensePermission = () => {
     const clientId = Number(
       state?.user?.clientId ?? state?.user?.userBasicDetails?.clientId
     );
+    const effectiveClientId = Number(
+      localStorage.getItem("userId") ||
+        (clientId === 0 || clientId === -1 ? state?.user?.id : clientId)
+    );
+    const expensePerm =
+      state?.normalizedRights?.Expense ?? state?.rights?.Expense;
+    const hasFullExpenseRight = Boolean(
+      expensePerm?.view &&
+        expensePerm?.add &&
+        expensePerm?.edit &&
+        expensePerm?.delete
+    );
+    const isTargetAdminExpense =
+      (effectiveClientId === 233 || effectiveClientId === 145) &&
+      hasFullExpenseRight;
 
     const allowed = (state?.expenseRights ?? []).filter(
       (r) => r.isAllow === true,
@@ -28,7 +43,8 @@ export const useExpensePermission = () => {
       isSuperUser:
         roleId === 1 ||
         roleId === 2 ||
-        (clientId === 1 && !hasSpecificExpenseRights),
+        (clientId === 1 && !hasSpecificExpenseRights) ||
+        isTargetAdminExpense,
       allowedIds: new Set(allowed.map((r) => Number(r.expenseId ?? r.id))),
       allowedNames: new Set(
         allowed.map((r) => String(r.expenseName ?? "").trim().toLowerCase()),

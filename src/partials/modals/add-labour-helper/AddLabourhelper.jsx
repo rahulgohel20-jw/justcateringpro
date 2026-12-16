@@ -158,7 +158,7 @@ const AddLabourhelper = ({
     const e = {};
     if (!form.name.trim()) e.name = "Name is required";
     if (!form.contactCategoryId) e.contactCategoryId = "Category is required";
-    if (!PHONE_REGEX.test(form.phonenumber))
+    if (form.phonenumber && !PHONE_REGEX.test(form.phonenumber))
       e.phonenumber = "Enter a valid 10-digit phone number";
     if (form.pancard && !PAN_REGEX.test(form.pancard.toUpperCase()))
       e.pancard = "Enter a valid PAN (e.g. ABCDE1234F)";
@@ -268,7 +268,7 @@ if (pancardFile) {
             />
           </Row>
 
-          <Row label="Phone No." required error={errors.phonenumber}>
+          <Row label="Phone No." error={errors.phonenumber}>
             <input
               className="input w-full"
               maxLength={10}
