@@ -528,9 +528,20 @@ export default function SelectMenureport({
             const activeTabName = tabs.find(
               (t) => t.key === activeTab,
             )?.nameEnglish;
-            const isRawMaterial = activeTabName === "Raw Material Theme";
+            const isMultiFunctionTab = [
+              "Raw Material Theme",
+              "Exclusive Theme",
+              "Back Office Theme",
+            ].includes(activeTabName);
 
-            if (isRawMaterial) {
+            if (isMultiFunctionTab) {
+              const allFnIds = (eventData?.eventFunctions || []).map(
+                (item) => item.id,
+              );
+              const selectedMultiIds = selectedFunctionIds.includes(-1)
+                ? allFnIds
+                : selectedFunctionIds;
+
               return (
                 <div className="mb-6 max-w-sm">
                   <label className="block text-sm font-semibold mb-2">
@@ -542,15 +553,9 @@ export default function SelectMenureport({
                     maxTagCount="responsive"
                     style={{ width: "100%" }}
                     placeholder="Select Functions"
-                    value={
-                      selectedFunctionIds.includes(-1)
-                        ? []
-                        : selectedFunctionIds
-                    }
+                    value={selectedMultiIds}
                     onChange={(values) => {
-                      setSelectedFunctionIds(
-                        values.length === 0 ? [-1] : values,
-                      );
+                      setSelectedFunctionIds(values);
                     }}
                     options={eventData?.eventFunctions?.map((item) => ({
                       label: `${getLangValue(item.function, "name", activeLang)}${item.bookingDate ? `  ${item.bookingDate}` : ""
@@ -558,10 +563,10 @@ export default function SelectMenureport({
                       value: item.id,
                     }))}
                   />
-                  {!selectedFunctionIds.includes(-1) && (
+                  {selectedMultiIds.length > 0 && (
                     <p className="text-xs text-gray-500 mt-1">
-                      {selectedFunctionIds.length} function
-                      {selectedFunctionIds.length > 1 ? "s" : ""} selected
+                      {selectedMultiIds.length} function
+                      {selectedMultiIds.length > 1 ? "s" : ""} selected
                     </p>
                   )}
                 </div>

@@ -584,6 +584,7 @@ const AddStorePO = () => {
             rawMaterialId: d.rawMaterialId || 0,
             item_name: d.rawMaterialName || "",
             qty: sumRowsQty(rows, d.unitName || ""),
+            requestedQty: d.requestedQty ?? null,
             unit: d.unitName || "",
             unitId: d.unitId || 0,
             closingStock: d.closingStock ?? d.qty ?? null,   // ← changed
@@ -619,6 +620,7 @@ const AddStorePO = () => {
             rawMaterialId: d.rawMaterialId || 0,
             item_name: d.rawMaterialName || "",
             qty: sumRowsQty(rows, d.unitName || ""),
+            requestedQty: d.requestedQty ?? null,
             unit: d.unitName || "",
             unitId: d.unitId || 0,
             closingStock: d.closingStock ?? null,
@@ -772,6 +774,7 @@ const AddStorePO = () => {
             rawMaterialId: d.rawMaterialId || 0,
             item_name: d.rawMaterialName || "",
             qty: sumRowsQty(rows, d.unitName || ""),
+            requestedQty: d.requestedQty ?? null,
             unit: d.unitName || "",
             unitId: d.unitId ?? 0,
             closingStock: d.closingStock ?? null,
@@ -881,6 +884,7 @@ const AddStorePO = () => {
             rawMaterialId: d.rawMaterialId || 0,
             item_name: d.rawMaterialName || "",
             qty: sumRowsQty(rows, d.unitName || ""),
+            requestedQty: d.requestedQty ?? null,
             unit: d.unitName || "",
             unitId: d.unitId ?? 0,
             closingStock: d.closingStock ?? null,
@@ -1981,6 +1985,7 @@ const AddStorePO = () => {
                       defaultMessage="Item Name"
                     />,
                     <FormattedMessage id="COMMON.QTY" defaultMessage="Qty *" />,
+                    ...(isBatchNoMode ? ["Requested Qty"] : []),
                     " Available Stock",
 
                     <FormattedMessage id="COMMON.UNIT" defaultMessage="Unit" />,
@@ -2105,6 +2110,17 @@ const AddStorePO = () => {
                               </p>
                             )}
                           </td>
+                          {isBatchNoMode && (
+                            <td className="px-4 py-2 w-28 text-center">
+                              {item.requestedQty != null ? (
+                                <span className="text-xs font-semibold px-2.5 py-1 rounded-lg inline-block whitespace-nowrap bg-slate-100 text-slate-700">
+                                  {item.requestedQty} {item.unit}
+                                </span>
+                              ) : (
+                                <span className="text-slate-300 text-xs">—</span>
+                              )}
+                            </td>
+                          )}
                           <td className="px-4 py-2 w-36 text-center">
                             {item.closingStock != null ? (
                               <span

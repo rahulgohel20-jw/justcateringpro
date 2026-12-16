@@ -560,6 +560,8 @@ const AppRoutingSetup = () => {
                 <Route path="/hallpackagerate" element={<HallPackageratemaster />} />
                 <Route path="/menu-preparation/:eventId" element={<EventPlanningPage mode="menu" />} />
                 <Route path="/decor-preparation/:eventId" element={<EventPlanningPage mode="decor" />} />
+                <Route path="/menu-preparation/:eventId" element={<EventPlanningPage key="menu" mode="menu" />} />
+                <Route path="/decor-preparation/:eventId" element={<EventPlanningPage key="decor" mode="decor" />} />
                 <Route
                   path="/menu-allocation/:eventId"
                   element={<EventMenuAllocationPage mode="allocation" />}
