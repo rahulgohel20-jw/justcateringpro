@@ -115,19 +115,19 @@ const AddNormalPO = () => {
     GetAllCustomer(userId)
       .then((res) => {
         const allParties = res?.data?.data?.["Party Details"] || [];
-        const nonCustomerVendors = allParties.filter((party) => {
-          const typeId = Number(party?.contact?.contactType?.id);
+        const labourVendors = allParties.filter((party) => {
           const typeName = String(
             party?.contact?.contactType?.nameEnglish || "",
           ).toUpperCase();
           const catName = String(party?.contact?.nameEnglish || "").toUpperCase();
-          if (typeId === 1) return false;
-          if (typeName.includes("CUSTOMER") || catName.includes("CUSTOMER")) {
-            return false;
-          }
-          return true;
+          return (
+            typeName.includes("LABOUR") ||
+            typeName.includes("LABOR") ||
+            catName.includes("LABOUR") ||
+            catName.includes("LABOR")
+          );
         });
-        setVendors(nonCustomerVendors);
+        setVendors(labourVendors);
       })
       .catch((err) => console.error("Failed to fetch vendors:", err));
     // eslint-disable-next-line react-hooks/exhaustive-deps

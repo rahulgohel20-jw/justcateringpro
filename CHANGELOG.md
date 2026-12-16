@@ -10,6 +10,55 @@
 
 ---
 
+## 2026-12-16 — Show non-editable Requested Qty column in batch-wise Store Issue
+- **Date:** 2026-12-16
+- **Title:** Show non-editable Requested Qty column in batch-wise Store Issue
+- **File:** `src/pages/stockmanagement/storepo/AddStorePO.jsx`
+- **What changed:** Mapped `requestedQty` from `batchWiseDetails` in `handleCrCodeSelect`, `handlePoCodeSelect`, and `editData`, and rendered a non-editable `Requested Qty` column in the `Store Issue Details` table when `isBatchNoMode` is enabled.
+- **Why:** Display the Chef Requisition `requestedQty` in batch-wise Store Issue mode without allowing edits.
+- **Status:** Applied
+
+## 2026-12-16 — Default-select all functions in SelectMenureport multi-select
+- **Date:** 2026-12-16
+- **Title:** Default-select all functions in SelectMenureport multi-select
+- **File:** `src/partials/modals/menu-report/SelectMenureport.jsx`
+- **What changed:** Updated `Select Function(s)` multi-select `value` to show all `eventFunctions` IDs when `selectedFunctionIds` is `[-1]` (default), and updated `onChange` to store `values` directly so clearing does not snap back.
+- **Why:** Pre-select all functions by default in the multi-select dropdown for Exclusive, Back Office, and Raw Material tabs.
+- **Status:** Applied
+
+## 2026-12-16 — Enable multi-select Function for Exclusive, Back Office, and Raw Material tabs in SelectMenureport
+- **Date:** 2026-12-16
+- **Title:** Enable multi-select Function for Exclusive, Back Office, and Raw Material tabs in SelectMenureport
+- **File:** `src/partials/modals/menu-report/SelectMenureport.jsx`
+- **What changed:** Updated the multi-select `Select Function(s)` condition from `activeTabName === "Raw Material Theme"` to include `"Raw Material Theme"`, `"Exclusive Theme"`, and `"Back Office Theme"`.
+- **Why:** Allow selecting multiple functions in Exclusive Theme and Back Office Theme in addition to Raw Material Theme.
+- **Status:** Applied
+
+## 2026-12-16 — Isolate Menu Planning and Decor Planning route instances and draft keys
+- **Date:** 2026-12-16
+- **Title:** Isolate Menu Planning and Decor Planning route instances and draft keys
+- **File:** `src/routing/AppRoutingSetup.jsx`, `src/pages/Event/EventPlanningPage/index.jsx`
+- **What changed:** Added `key="menu"` and `key="decor"` to the `/menu-preparation/:eventId` and `/decor-preparation/:eventId` `<EventPlanningPage />` route elements, and updated `getDraftKey` prefix to `menuPlanningDraft:v2:`.
+- **Why:** Prevent shared React state and autosave from writing Menu Planning's unsaved items into Decor Planning's draft key, and ignore previously poisoned drafts.
+- **Status:** Applied
+
+
+## 2026-12-16 — Filter Vendor Name in AddNormalPO to Labour party type only
+- **Date:** 2026-12-16
+- **Title:** Filter Vendor Name in AddNormalPO to Labour party type only
+- **File:** `src/pages/stockmanagement/normal-po/AddNormalPO.jsx`
+- **What changed:** Updated the `GetAllCustomer(userId)` filter to include only parties whose `contact.contactType.nameEnglish` or `contact.nameEnglish` matches `LABOUR` / `LABOR`.
+- **Why:** Vendor Name in Normal PO should list only Labour-type parties and exclude other suppliers.
+- **Status:** Applied
+
+## 2026-12-16 — Highlight active Menu Planning / Decor Planning button in EventPlanningPage
+- **Date:** 2026-12-16
+- **Title:** Highlight active Menu Planning / Decor Planning button in EventPlanningPage
+- **File:** `src/pages/Event/EventPlanningPage/index.jsx`
+- **What changed:** Added `PLAN_BTN_ACTIVE` (`bg-primary text-white`) and applied it conditionally based on `mode === "decor"` vs `mode !== "decor"` on the Menu Planning and Decor Planning buttons (with matching white icon color).
+- **Why:** Visually indicate which planning mode is currently active.
+- **Status:** Applied
+
 ## 2026-12-15 — Fix missing first newline in RichTextEditable displayHtmlToPayload
 - **Date:** 2026-12-15
 - **Title:** Fix missing first newline in RichTextEditable displayHtmlToPayload

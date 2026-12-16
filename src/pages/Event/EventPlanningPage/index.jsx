@@ -87,6 +87,8 @@ const NAV_BTN_DISABLED =
   "opacity-40 cursor-not-allowed hover:border-gray-300 hover:text-gray-700";
 const PLAN_BTN =
   "text-primary font-semibold text-md border border-primary px-4 py-2 rounded-lg flex items-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed";
+const PLAN_BTN_ACTIVE =
+  "bg-primary text-white font-semibold text-md border border-primary px-4 py-2 rounded-lg flex items-center gap-2 shadow-sm disabled:opacity-60 disabled:cursor-not-allowed";
 const TOOL_BTN =
   "flex items-center justify-center gap-2 px-4 py-2 rounded-lg border border-gray-700 bg-white text-gray-700 text-sm font-semibold hover:bg-gray-50 transition-colors";
 const ACTION_BTN =
@@ -1697,15 +1699,15 @@ const EventPlanningPage = ({ mode = "menu" }) => {
       const res = await GetPermissableNonPermissable(selectedFunction, eventId, userId);
       const data = res?.data?.data;
       if (data) {
-       const enrich = (list = []) =>
-  list.map((item) => ({
-    rawMaterialId: item.rawMaterialId,
-    rawMaterialName: item.rawMaterialNameEnglish || `RM #${item.rawMaterialId}`,
-    rawMaterialNameGujarati: item.rawMaterialNameGujarati || "",
-    rawMaterialNameHindi: item.rawMaterialNameHindi || "",
-    categoryId: item.rawCatId,
-    categoryName: item.rawCatNameEnglish || "—",
-  }));
+        const enrich = (list = []) =>
+          list.map((item) => ({
+            rawMaterialId: item.rawMaterialId,
+            rawMaterialName: item.rawMaterialNameEnglish || `RM #${item.rawMaterialId}`,
+            rawMaterialNameGujarati: item.rawMaterialNameGujarati || "",
+            rawMaterialNameHindi: item.rawMaterialNameHindi || "",
+            categoryId: item.rawCatId,
+            categoryName: item.rawCatNameEnglish || "—",
+          }));
         const enriched = {
           permissables: enrich(data.permissables),
           notPermissables: enrich(data.notPermissables),
@@ -2121,7 +2123,7 @@ const EventPlanningPage = ({ mode = "menu" }) => {
   }, [selectedFunction, eventData]);
 
 
-  const getDraftKey = (fnId) => `menuPlanningDraft:${mode}:${eventId}:${fnId}`;
+  const getDraftKey = (fnId) => `menuPlanningDraft:v2:${mode}:${eventId}:${fnId}`;
 
   const clearDraft = (fnId = selectedFunction) => {
     try { sessionStorage.removeItem(getDraftKey(fnId)); } catch { }
@@ -4689,12 +4691,12 @@ const EventPlanningPage = ({ mode = "menu" }) => {
                             setNavigatingMode("menu");
                             navigate(`/menu-preparation/${eventId}`);
                           }}
-                          className={PLAN_BTN}
+                          className={mode !== "decor" ? PLAN_BTN_ACTIVE : PLAN_BTN}
                         >
                           {navigatingMode === "menu" ? (
-                            <Loader2 size={18} className="animate-spin text-primary" />
+                            <Loader2 size={18} className={`animate-spin ${mode !== "decor" ? "text-white" : "text-primary"}`} />
                           ) : (
-                            <ChefHat size={18} className="text-primary" />
+                            <ChefHat size={18} className={mode !== "decor" ? "text-white" : "text-primary"} />
                           )}
                           <FormattedMessage id="USER.EVENT_PLANNING.MENU_PLANNING_BTN" defaultMessage="Menu Planning" />
                         </button>
@@ -4708,12 +4710,12 @@ const EventPlanningPage = ({ mode = "menu" }) => {
                             setNavigatingMode("decor");
                             navigate(`/decor-preparation/${eventId}`);
                           }}
-                          className={PLAN_BTN}
+                          className={mode === "decor" ? PLAN_BTN_ACTIVE : PLAN_BTN}
                         >
                           {navigatingMode === "decor" ? (
-                            <Loader2 size={18} className="animate-spin text-primary" />
+                            <Loader2 size={18} className={`animate-spin ${mode === "decor" ? "text-white" : "text-primary"}`} />
                           ) : (
-                            <Sparkles size={18} className="text-primary" />
+                            <Sparkles size={18} className={mode === "decor" ? "text-white" : "text-primary"} />
                           )}
                           <FormattedMessage id="USER.EVENT_PLANNING.DECOR_PLANNING_BTN" defaultMessage="Decor Planning" />
                         </button>
@@ -6140,23 +6142,23 @@ const EventPlanningPage = ({ mode = "menu" }) => {
         selectedEvent={null}
         eventId={eventId}
       />
-   <PermissableNonPermissableModal
-  isOpen={showPermissableModal}
-  onClose={() => setShowPermissableModal(false)}
-  rawMaterials={rawMaterials}
-  categories={rawMaterialCategories}
-  onSave={handlePermissableSave}
-  onLoadMore={handleRawMaterialLoadMore}
-  hasMore={rawMaterialHasMore}
-  loading={rawMaterialLoading}
-  onCategoryChange={handleRawMaterialCategoryChange}
-  selectedCategoryId={rawMaterialCategoryFilter}
-  userId={userId}
-  eventFunctionId={selectedFunction}
-  eventId={eventId}
-  eventFunctions={eventData?.eventFunctions || []}   // ← add this
-  initialData={permissionRawMaterials}
-/>
+      <PermissableNonPermissableModal
+        isOpen={showPermissableModal}
+        onClose={() => setShowPermissableModal(false)}
+        rawMaterials={rawMaterials}
+        categories={rawMaterialCategories}
+        onSave={handlePermissableSave}
+        onLoadMore={handleRawMaterialLoadMore}
+        hasMore={rawMaterialHasMore}
+        loading={rawMaterialLoading}
+        onCategoryChange={handleRawMaterialCategoryChange}
+        selectedCategoryId={rawMaterialCategoryFilter}
+        userId={userId}
+        eventFunctionId={selectedFunction}
+        eventId={eventId}
+        eventFunctions={eventData?.eventFunctions || []}   // ← add this
+        initialData={permissionRawMaterials}
+      />
 
 
     </Fragment>
