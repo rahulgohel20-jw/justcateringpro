@@ -744,6 +744,20 @@ const handleClose = () => {
   onClose();
 };
   const handleSave = async () => {
+    const missingVenueIdx = rows.findIndex((f) => {
+      const hasBanquet =
+        Array.isArray(f.banquetHallId) && f.banquetHallId.filter(Boolean).length > 0;
+      return !hasBanquet && !String(f.function_venue || "").trim();
+    });
+    if (missingVenueIdx !== -1) {
+      Swal.fire({
+        icon: "warning",
+        title: "Venue Required",
+        text: `Please enter Function Venue for row ${missingVenueIdx + 1}.`,
+      });
+      return;
+    }
+
     setSaving(true);
     try {
       const payload = rows.map((f, index) => {
@@ -834,7 +848,7 @@ const handleClose = () => {
                 <th className="p-2 w-[90px]">Rate</th>
                 <th className="p-2 min-w-[150px]">Banquet Hall</th>
                 <th className="p-2 min-w-[150px]">Package</th>
-                <th className="p-2 min-w-[160px]">Venue / Shift</th>
+                <th className="p-2 min-w-[160px]">Venue * / Shift</th>
                 <th className="p-2 text-center w-[70px]">Actions</th>
               </tr>
             </thead>

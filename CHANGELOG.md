@@ -10,6 +10,126 @@
 
 ---
 
+## 2026-12-15 — Fix missing first newline in RichTextEditable displayHtmlToPayload
+- **Date:** 2026-12-15
+- **Title:** Fix missing first newline in RichTextEditable displayHtmlToPayload
+- **File:** `src/components/form-inputs/RichTextEditable/index.jsx`
+- **What changed:** Updated `displayHtmlToPayload` to insert `\n` before a block tag (`div`, `p`, `li`) when its previous sibling does not already end with `\n`.
+- **Why:** In `contentEditable`, typing `demo<Enter>test<Enter>and` produces `demo<div>test</div><div>and</div>`; previously `\n` was only inserted *after* `<div>`, merging the first two lines into `"demotest\nand"`.
+- **Status:** Applied
+
+## 2026-12-15 — Load all non-customer vendors in AddNormalPO
+- **Date:** 2026-12-15
+- **Title:** Load all non-customer vendors in AddNormalPO
+- **File:** `src/pages/stockmanagement/normal-po/AddNormalPO.jsx`
+- **What changed:** Replaced `OutsideContactName(3, userId)` with `GetAllCustomer(userId)` and filtered out Customer category entries (`contact.contactType.id === 1` or `"CUSTOMER"` in `contactType.nameEnglish` / `contact.nameEnglish`).
+- **Why:** Vendor Name dropdown should show all vendors across categories while excluding Customer category parties.
+- **Status:** Applied
+
+## 2026-12-15 — Prevent hidden isSignatureVisible from forcing isSignature=1 in InvoiceTheme
+- **Date:** 2026-12-15
+- **Title:** Prevent hidden isSignatureVisible from forcing isSignature=1 in InvoiceTheme
+- **File:** `src/pages/Event/AddInvoicePage/InvoiceTheme.jsx`
+- **What changed:** Updated `isSignature` calculation in `handleConfigGenerate` to check `visibleOptions` before reading `isSignature` or `isSignatureVisible`.
+- **Why:** When `config.isSignatureVisible === 0`, the option was hidden from UI (`visibleOptions`) yet initialized to `true`, causing `isSignature` to always send `1`.
+- **Status:** Applied
+
+## 2026-12-15 — Default isSignature to false (OFF) in InvoiceTheme
+- **Date:** 2026-12-15
+- **Title:** Default isSignature to false (OFF) in InvoiceTheme
+- **File:** `src/pages/Event/AddInvoicePage/InvoiceTheme.jsx`
+- **What changed:** Changed `isSignature` initial value in `fetchAllModuleConfigs` `options` to `false` so it defaults to OFF (`0` in payload) and sends `1` when toggled ON.
+- **Why:** `isSignature` should be off by default and match the toggle state in the payload.
+- **Status:** Applied
+
+## 2026-12-15 — Fix isSignature initialization and payload evaluation in InvoiceTheme
+- **Date:** 2026-12-15
+- **Title:** Fix isSignature initialization and payload evaluation in InvoiceTheme
+- **File:** `src/pages/Event/AddInvoicePage/InvoiceTheme.jsx`
+- **What changed:** Added `isSignature: config.isSignature === 1` to `options` in `fetchAllModuleConfigs` and changed `isSignature` evaluation in `handleConfigGenerate` from `??` to `||` between `isSignature` and `isSignatureVisible`.
+- **Why:** `isSignature` was missing from `options` (starting `undefined`/OFF) and `??` prevented `isSignatureVisible: true` from sending `1` when `isSignature` was `false`.
+- **Status:** Applied
+
+## 2026-12-15 — Wire isShowExtraCharges, isShowFunctionNotes, and isShowInsturction in InvoiceTheme
+- **Date:** 2026-12-15
+- **Title:** Wire isShowExtraCharges, isShowFunctionNotes, and isShowInsturction in InvoiceTheme
+- **File:** `src/pages/Event/AddInvoicePage/InvoiceTheme.jsx`, `src/services/apiServices.js`
+- **What changed:** Added `isShowExtraCharges` (default `1`) and `isShowFunctionNotes` (from `nonExclusiveConfig.isExtraCharges` / `isShowFunctionNotes`) to `handleConfigGenerate` → `generateQuotationPdfs` → `GetQuotationReport`, fixed `isSignature` to also read `isSignatureVisible`, and sent `isShowInsturction` in `GetQuotationReport` matching the Swagger query parameter.
+- **Why:** Ensure toggling Extra Charges, Function Notes, Signature, and Instruction in `ConfigModal` sends the exact query parameters expected by `/quotationreport/generatequotation`.
+- **Status:** Applied
+
+## 2026-12-15 — Make Phone No. optional in AddLabourhelper
+- **Date:** 2026-12-15
+- **Title:** Make Phone No. optional in AddLabourhelper
+- **File:** `src/partials/modals/add-labour-helper/AddLabourhelper.jsx`
+- **What changed:** Removed `required` from the `Phone No.` field row and only validated the 10-digit phone format when `form.phonenumber` is non-empty.
+- **Why:** Phone number is not required when adding or editing a Labour Helper.
+- **Status:** Applied
+
+## 2026-12-15 — Add loader to summary cards in ExpensePage
+- **Date:** 2026-12-15
+- **Title:** Add loader to summary cards in ExpensePage
+- **File:** `src/pages/super-admin/Expense/ExpensePage.jsx`
+- **What changed:** Added a spinner + skeleton loader inside the `Total Expenses`, `Total Paid`, and `Total Remaining` summary cards while `tabsLoading`, `allExpenseLoading`, or `dataLoading` is active.
+- **Why:** Show loading feedback on the summary number cards while expense data is being fetched.
+- **Status:** Applied
+
+## 2026-12-15 — Require Function Venue in EditFunctionDetailsModal
+- **Date:** 2026-12-15
+- **Title:** Require Function Venue in EditFunctionDetailsModal
+- **File:** `src/pages/Event/EventPlanningPage/components/EditFunctionDetailsModal.jsx`
+- **What changed:** Added required validation in `handleSave` for `function_venue` on ODC rows (when no banquet hall is selected) with a `Swal.fire` warning, and updated the column header to `Venue * / Shift`.
+- **Why:** Ensure Function Venue cannot be left empty when saving Function Details for non-banquet rows.
+- **Status:** Applied
+
+## 2026-12-15 — Allow all expense tabs and items in useExpensePermission for users 233 and 145 with full Expense rights
+- **Date:** 2026-12-15
+- **Title:** Allow all expense tabs and items in useExpensePermission for users 233 and 145 with full Expense rights
+- **File:** `src/hooks/useExpensePermission.js`
+- **What changed:** Updated `useExpensePermission` so when `effectiveClientId` is `233` or `145` and `Expense` rights (`view`, `add`, `edit`, `delete`) are all `true`, `isSuperUser` evaluates to `true`.
+- **Why:** Members under clients 233 and 145 with full `Expense` permissions had `expenseRights: []`, causing `filterTabs` and `isExpenseAllowed` to hide all non-Trip expense tabs and sections.
+- **Status:** Applied
+
+## 2026-12-14 — Set inactivity auto-logout timer to 3 hours in JWTProvider
+- **Date:** 2026-12-14
+- **Title:** Set inactivity auto-logout timer to 3 hours in JWTProvider
+- **File:** `src/auth/providers/JWTProvider.jsx`
+- **What changed:** Restored `inactivityTimerRef` and activity listeners (`mousemove`, `keydown`, `click`, `scroll`, `touchstart`) with `INACTIVITY_LIMIT = 3 * 60 * 60 * 1000` (3 hours).
+- **Why:** Automatically log out users after 3 hours of inactivity per business requirement.
+- **Status:** Applied
+
+## 2026-12-14 — Harden system-token refresh, verify() error handling, and persistent login
+- **Date:** 2026-12-14
+- **Title:** Harden system-token refresh, verify() error handling, and persistent login
+- **File:** `src/services/axiosInstance.js`, `src/auth/providers/JWTProvider.jsx`
+- **What changed:** Added a single-flight `systemTokenRefreshPromise` lock to `getNewToken()` and stopped deleting `userToken`/`userId` or redirecting to `/auth/login` when system-token refresh fails; updated `verify()` in `JWTProvider.jsx` to only call `logout()` on 401/403 (preserving cached user/permissions on 5xx/network/timeout errors); removed the 10-hour inactivity auto-logout timer.
+- **Why:** Prevent unintended mid-day logouts caused by system-token refresh failures, concurrent 401 stampedes, or transient network/server errors during startup verification, while awaiting the backend `/v1/api/auth/refresh-token` contract.
+- **Status:** Check — Verified hardening applied; `POST /v1/api/auth/refresh-token` user-token refresh awaits backend request/response contract.
+
+## 2026-12-14 — Default Include Advance Pay (isAdvance) to 1 in InvoiceTheme
+- **Date:** 2026-12-14
+- **Title:** Default Include Advance Pay (isAdvance) to 1 in InvoiceTheme
+- **File:** `src/pages/Event/AddInvoicePage/InvoiceTheme.jsx`
+- **What changed:** Changed `const [isAdvance, setIsAdvance] = useState(false)` to `useState(true)` in `ConfigModal`.
+- **Why:** Default `isAdvance` (Include Advance Pay) to `1` when opening report configuration.
+- **Status:** Applied
+
+## 2026-12-14 — Admin-wise expense list for users 233 and 145 with full Expense rights
+- **Date:** 2026-12-14
+- **Title:** Admin-wise expense list for users 233 and 145 with full Expense rights
+- **File:** `src/pages/super-admin/Expense/ExpensePage.jsx`
+- **What changed:** Added `listUserId` in `ExpensePage.jsx` so when `userId` is `233` or `145` and all 4 `Expense` rights (`view`, `add`, `edit`, `delete`) are `true`, `fetchTabData` and `fetchAllExpenses` query with `Number(userId)` (admin ID) instead of `mainId`.
+- **Why:** Allow members under clients 233 and 145 who have full Expense permissions to see the admin-wise expense list.
+- **Status:** Applied
+
+## 2026-12-14 — Enable Print option for batch-wise Store Issue and send type (BATCH / NORMAL) in StorePoPricePdf
+- **Date:** 2026-12-14
+- **Title:** Enable Print option for batch-wise Store Issue and send type (BATCH / NORMAL) in StorePoPricePdf
+- **File:** `src/pages/stockmanagement/storepo/constant.jsx`, `src/pages/stockmanagement/storepo/StorePo.jsx`
+- **What changed:** Showed the Print action button in `constant.jsx` when `isBatchWise` is true (hiding only for `isKitchenWise`), and added `type: isBatchWise ? "BATCH" : "NORMAL"` to `buildPayload()` in `StorePo.jsx` for `StorePoPricePdf`.
+- **Why:** Support printing batch-wise Store Issues and pass `BATCH` vs `NORMAL` type to the PDF API.
+- **Status:** Applied
+
 ## 2026-12-14 — Remove Batch No input from Stock Report (Batch Wise) UI
 - **Date:** 2026-12-14
 - **Title:** Remove Batch No input from Stock Report (Batch Wise) UI

@@ -27,12 +27,12 @@ const LOGO_MAP = {
     monogramWhite: "/images/just_banq_monogram_white.svg",
   },
   jcxpro: {
-    default: "/images/just-catering-diwali-logo-sidebar.gif",
-    monogram: "/images/monogram-diwali.gif",
+    default: "/images/logo.svg",
+    monogram: "/images/monogram.svg",
     defaultWhite: "/images/logo_white.svg",
     monogramWhite: "/images/monogram_white.svg",
   },
-  
+
 };
 
 
@@ -60,12 +60,12 @@ const SidebarHeader = forwardRef((props, ref) => {
       <Link to="/" className="hidden dark:block">
         <img
           src={toAbsoluteUrl(logos.defaultWhite)}
-          
+
           className="default-logo h-[40px] max-w-none transition-all"
         />
         <img
           src={toAbsoluteUrl(logos.monogramWhite)}
-         className="small-logo h-[36px] max-w-none transition-all"
+          className="small-logo h-[36px] max-w-none transition-all"
         />
       </Link>
     </Fragment>
@@ -89,7 +89,7 @@ const SidebarHeader = forwardRef((props, ref) => {
   return (
     <div
       ref={ref}
-       className="sidebar-header hidden lg:flex items-center relative justify-between px-3 lg:px-6 shrink-0 transition-all"
+      className="sidebar-header hidden lg:flex items-center relative justify-between px-3 lg:px-6 shrink-0 transition-all"
     >
       {layout.options.sidebar.theme === "light" ? lightLogo() : darkLogo()}
       <SidebarToggle />

@@ -169,7 +169,7 @@ const ConfigModal = ({ open, onClose, onGenerate, selectedModules, loading, isEx
   const [catFontSize, setCatFontSize] = useState(null);
   const [itemFontSize, setItemFontSize] = useState(null);
   const [sloganFontSize, setSloganFontSize] = useState(null);
-  const [isAdvance, setIsAdvance] = useState(false);
+  const [isAdvance, setIsAdvance] = useState(true);
   const [isShowLastPage, setIsShowLastPage] = useState(
     () => String(userId) === "376" && isQuotationFlow,
   );
@@ -409,6 +409,7 @@ const ConfigModal = ({ open, onClose, onGenerate, selectedModules, loading, isEx
               isNotes: config.isNotes === 0,
               showAddOnLabel: config.showAddOnLabel === 0,
               isShowBankDetails: config.isShowBankDetails === 1,
+              isSignature: false,
             },
           };
         } catch (e) {
@@ -1082,6 +1083,8 @@ const InvoiceTheme = ({ open, onClose, eventId, isinvoice, isDecor = false, mobi
     isShowBankDetails = 0,
     isShowInstruction = 0,
     eventFunctionIds = [],
+    isShowExtraCharges = 1,
+    isShowFunctionNotes = 0,
   } = {}) => {
     setLoadingPdf(true);
     try {
@@ -1125,6 +1128,8 @@ const InvoiceTheme = ({ open, onClose, eventId, isinvoice, isDecor = false, mobi
             isShowBankDetails,
             isShowInstruction,
             eventFunctionIds,
+            isShowExtraCharges,
+            isShowFunctionNotes,
           ),
         ),
       );
@@ -1368,12 +1373,30 @@ const InvoiceTheme = ({ open, onClose, eventId, isinvoice, isDecor = false, mobi
       const isAllItemTogether = nonExclusiveConfig?.isAllItemTogether ? 1 : 0;
       const isShowRoomDetails = nonExclusiveConfig?.isShowRoomDetails ? 1 : 0;
       const isShowFunctionDetails = nonExclusiveConfig?.isShowFunctionDetails ? 1 : 0;
-      const isSignature = nonExclusiveConfig?.isSignature ? 1 : 0;
+      const nonExclusiveVisible = nonExclusiveModuleId
+        ? configData.moduleConfigs[nonExclusiveModuleId]?.visibleOptions || []
+        : [];
+      const isSignature = nonExclusiveVisible.includes("isSignature")
+        ? nonExclusiveConfig?.isSignature
+          ? 1
+          : 0
+        : nonExclusiveVisible.includes("isSignatureVisible")
+          ? nonExclusiveConfig?.isSignatureVisible
+            ? 1
+            : 0
+          : 0;
       const isShowFunctionImg = nonExclusiveConfig?.isShowFunctionImg ? 1 : 0;
       const isShowInstruction = nonExclusiveConfig?.isShowInstruction ? 1 : 0;
       const isShowCashAmount = nonExclusiveConfig?.isShowCashAmount ? 1 : 0;
       const isShowChequeAmount = nonExclusiveConfig?.isShowChequeAmount ? 1 : 0;
       const isShowBankDetails = nonExclusiveConfig?.isShowBankDetails ? 1 : 0;
+      const isShowExtraCharges =
+        nonExclusiveConfig?.isExtraCharges !== undefined
+          ? nonExclusiveConfig.isExtraCharges
+            ? 1
+            : 0
+          : 1;
+      const isShowFunctionNotes = nonExclusiveConfig?.isShowFunctionNotes ? 1 : 0;
 
 
       // ⬅ Exclusive Theme module — pass the theme record's OWN id (e.g. 18402),
@@ -1430,6 +1453,8 @@ const InvoiceTheme = ({ open, onClose, eventId, isinvoice, isDecor = false, mobi
           isShowBankDetails,
           isShowInstruction,
           eventFunctionIds: configData.eventFunctionIds,
+          isShowExtraCharges,
+          isShowFunctionNotes,
         }),
       ]);
 

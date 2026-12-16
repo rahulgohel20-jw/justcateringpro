@@ -57,43 +57,59 @@ axiosInstance.interceptors.request.use((config) => {
   return config;
 }, (error) => Promise.reject(error));
 
-export const getNewToken = async () => {
-  try {
-    const response = await fetch(
-      "http://172.105.39.203:38246/api/system-api/admin/token?=null",
-      {
-        method: "POST",
-        headers: {
-          "x-am-response-case": "noChange",
-          "x-am-response-object-type": "no_action",
-          "x-am-meta": "false",
-          "x-am-secret": "685e86fde0b506ce98e9f399",
-          "x-am-internationalization": "DEFAULT",
-          "x-am-run-in-sandbox": "0",
-          "x-am-content-type-response": "application/json",
-          "x-am-cache-control": "no_action",
-          "x-am-get-encrypted-data": "no_encryption",
-          "x-am-sandbox-timeout": "13000",
-          "x-no-compression": "true",
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          authTokenType: "AM",
-          authTokenAM: {
-            u: "default",
-            p: "default",
-          },
-        }),
-      },
-    );
+let systemTokenRefreshPromise = null;
 
-    const data = await response.json();
-    localStorage.setItem("token", data.data.token);
-    return data.data.token;
-  } catch (error) {
-    console.error("Failed to get new token", error);
-    throw error;
+export const getNewToken = async () => {
+  if (systemTokenRefreshPromise) {
+    return systemTokenRefreshPromise;
   }
+
+  systemTokenRefreshPromise = (async () => {
+    try {
+      const response = await fetch(
+        "http://172.105.39.203:38246/api/system-api/admin/token?=null",
+        {
+          method: "POST",
+          headers: {
+            "x-am-response-case": "noChange",
+            "x-am-response-object-type": "no_action",
+            "x-am-meta": "false",
+            "x-am-secret": "685e86fde0b506ce98e9f399",
+            "x-am-internationalization": "DEFAULT",
+            "x-am-run-in-sandbox": "0",
+            "x-am-content-type-response": "application/json",
+            "x-am-cache-control": "no_action",
+            "x-am-get-encrypted-data": "no_encryption",
+            "x-am-sandbox-timeout": "13000",
+            "x-no-compression": "true",
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            authTokenType: "AM",
+            authTokenAM: {
+              u: "default",
+              p: "default",
+            },
+          }),
+        },
+      );
+
+      const data = await response.json();
+      const newSystemToken = data?.data?.token;
+      if (!newSystemToken) {
+        throw new Error("Invalid system token response");
+      }
+      localStorage.setItem("token", newSystemToken);
+      return newSystemToken;
+    } catch (error) {
+      console.error("Failed to get new token", error);
+      throw error;
+    } finally {
+      systemTokenRefreshPromise = null;
+    }
+  })();
+
+  return systemTokenRefreshPromise;
 };
 
 
@@ -117,12 +133,6 @@ axiosInstance.interceptors.response.use(
         return axiosInstance(originalRequest);
       } catch (err) {
         localStorage.removeItem("token");
-        localStorage.removeItem("userToken");
-        localStorage.removeItem("userId");
-
-        if (!isSharePage) {
-          window.location.href = "/auth/login"; // ← skip for share users
-        }
         return Promise.reject(err);
       }
     }
