@@ -1,10 +1,12 @@
-import { Fragment, useEffect, useState, useRef } from "react";
+import { Fragment, useEffect, useState, useRef, useMemo } from "react";
+import { Modal, Select } from "antd";
 import { Container } from "@/components/container";
 import { TableComponent } from "@/components/table/TableComponent";
 import { columns } from "./constant";
 import {
   getalllabourhelperbyuserid,
   GetAllContactCategory,
+  GetPartyMasterByCatId,
   deletelabourhelperbyid,
   getlabourheplerpdf,
 } from "@/services/apiServices";
@@ -21,7 +23,16 @@ const Labourhelper = () => {
   const [originalData, setOriginalData] = useState([]);
   const [tableData, setTableData] = useState([]);
   const [categoryList, setCategoryList] = useState([]);
+  const [selectedCategoryId, setSelectedCategoryId] = useState(null);
+  const [partyList, setPartyList] = useState([]);
+  const [partyLoading, setPartyLoading] = useState(false);
+  const [selectedPartyIds, setSelectedPartyIds] = useState([]);
   const [searchQuery, setSearchQuery] = useState("");
+  const [isPrintModalOpen, setIsPrintModalOpen] = useState(false);
+  const [printCategoryIds, setPrintCategoryIds] = useState([]);
+  const [printMainAccountIds, setPrintMainAccountIds] = useState([]);
+  const [printLaborHelperIds, setPrintLaborHelperIds] = useState([]);
+  const [printLoading, setPrintLoading] = useState(false);
   const intl = useIntl();
 
   let Id = localStorage.getItem("userId");
@@ -67,7 +78,51 @@ const Labourhelper = () => {
     FetchConatctCategory();
   }, []);
 
-  // Map + client-side search
+  useEffect(() => {
+    if (!selectedCategoryId) {
+      setPartyList([]);
+      return;
+    }
+    let cancelled = false;
+    setPartyLoading(true);
+    GetPartyMasterByCatId(selectedCategoryId, Id)
+      .then((res) => {
+        if (cancelled) return;
+        const list = res?.data?.data?.["Party Details"] || [];
+        setPartyList(Array.isArray(list) ? list : []);
+      })
+      .catch((error) => {
+        console.error("Error fetching main accounts:", error);
+        if (!cancelled) setPartyList([]);
+      })
+      .finally(() => {
+        if (!cancelled) setPartyLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedCategoryId, Id]);
+
+  const mainAccountOptions = useMemo(() => {
+    if (selectedCategoryId) {
+      return partyList.map((p) => ({
+        value: Number(p.id),
+        label: p.nameEnglish || p.partyName || `Party #${p.id}`,
+      }));
+    }
+    const map = new Map();
+    originalData.forEach((item) => {
+      if (item.partyId != null && !map.has(Number(item.partyId))) {
+        map.set(Number(item.partyId), {
+          value: Number(item.partyId),
+          label: item.partyName || `Party #${item.partyId}`,
+        });
+      }
+    });
+    return Array.from(map.values());
+  }, [selectedCategoryId, partyList, originalData]);
+
+  // Map + client-side search & filters
   useEffect(() => {
     let list = originalData.map((item, index) => ({
       sr_no: index + 1,
@@ -88,6 +143,17 @@ const Labourhelper = () => {
       _originalItem: item,
     }));
 
+    if (selectedCategoryId != null) {
+      list = list.filter(
+        (item) => Number(item.contactCategoryId) === Number(selectedCategoryId),
+      );
+    }
+
+    if (selectedPartyIds.length > 0) {
+      const selectedSet = new Set(selectedPartyIds.map(Number));
+      list = list.filter((item) => selectedSet.has(Number(item.partyId)));
+    }
+
     if (searchQuery.trim()) {
       const term = searchQuery.toLowerCase();
       list = list.filter(
@@ -99,8 +165,10 @@ const Labourhelper = () => {
       );
     }
 
+    list = list.map((item, idx) => ({ ...item, sr_no: idx + 1 }));
+
     setTableData(list);
-  }, [originalData, searchQuery]);
+  }, [originalData, searchQuery, selectedCategoryId, selectedPartyIds]);
 
   // Build suggestions while typing
   useEffect(() => {
@@ -223,10 +291,10 @@ const Labourhelper = () => {
     setSelectedRow(null);
   };
 
-  const handlePrint = async (row) => {
+  const openPdfResponse = async (pdfParams) => {
     const newTab = window.open("", "_blank");
     try {
-      const res = await getlabourheplerpdf(row.id, Id);
+      const res = await getlabourheplerpdf(pdfParams);
       const data = res?.data;
 
       let url = null;
@@ -245,10 +313,76 @@ const Labourhelper = () => {
       if (!url) throw new Error(data?.msg || "PDF not received");
 
       newTab.location.href = url;
+      return true;
     } catch (error) {
       newTab?.close();
       console.error("Error printing labour helper:", error);
       Swal.fire("Error", error?.message || "Failed to load PDF", "error");
+      return false;
+    }
+  };
+
+  const handlePrint = async (row) => {
+    await openPdfResponse({ laborHelperIds: [row.id], userId: Id });
+  };
+
+  const printMainAccountOptions = useMemo(() => {
+    const catSet = new Set(printCategoryIds.map(Number));
+    const map = new Map();
+    originalData.forEach((item) => {
+      if (catSet.size > 0 && !catSet.has(Number(item.contactCategoryId))) {
+        return;
+      }
+      if (item.partyId != null && !map.has(Number(item.partyId))) {
+        map.set(Number(item.partyId), {
+          value: Number(item.partyId),
+          label: item.partyName || `Party #${item.partyId}`,
+        });
+      }
+    });
+    return Array.from(map.values());
+  }, [originalData, printCategoryIds]);
+
+  const printLaborHelperOptions = useMemo(() => {
+    const catSet = new Set(printCategoryIds.map(Number));
+    const partySet = new Set(printMainAccountIds.map(Number));
+    return originalData
+      .filter((item) => {
+        if (catSet.size > 0 && !catSet.has(Number(item.contactCategoryId))) {
+          return false;
+        }
+        if (partySet.size > 0 && !partySet.has(Number(item.partyId))) {
+          return false;
+        }
+        return true;
+      })
+      .map((item) => ({
+        value: Number(item.id),
+        label: item.partyName ? `${item.name} (${item.partyName})` : item.name,
+      }));
+  }, [originalData, printCategoryIds, printMainAccountIds]);
+
+  const handleOpenPrintModal = () => {
+    setPrintCategoryIds(selectedCategoryId != null ? [Number(selectedCategoryId)] : []);
+    setPrintMainAccountIds(selectedPartyIds.map(Number));
+    setPrintLaborHelperIds([]);
+    setIsPrintModalOpen(true);
+  };
+
+  const handleGeneratePrintPdf = async () => {
+    setPrintLoading(true);
+    try {
+      const ok = await openPdfResponse({
+        categoryIds: printCategoryIds,
+        mainAccountIds: printMainAccountIds,
+        laborHelperIds: printLaborHelperIds,
+        userId: Id,
+      });
+      if (ok) {
+        setIsPrintModalOpen(false);
+      }
+    } finally {
+      setPrintLoading(false);
     }
   };
 
@@ -307,10 +441,50 @@ const Labourhelper = () => {
                 </div>
               )}
             </div>
+
+            <Select
+              allowClear
+              showSearch
+              placeholder="Filter by Category"
+              style={{ minWidth: 190 }}
+              value={selectedCategoryId}
+              onChange={(val) => {
+                setSelectedCategoryId(val ?? null);
+                setSelectedPartyIds([]);
+              }}
+              optionFilterProp="label"
+              options={categoryList.map((cat) => ({
+                value: Number(cat.id),
+                label: cat.nameEnglish || `Category #${cat.id}`,
+              }))}
+            />
+
+            <Select
+              mode="multiple"
+              allowClear
+              showSearch
+              maxTagCount="responsive"
+              placeholder="Filter by Main Account"
+              style={{ minWidth: 230 }}
+              loading={partyLoading}
+              value={selectedPartyIds}
+              onChange={(vals) => setSelectedPartyIds(vals || [])}
+              optionFilterProp="label"
+              options={mainAccountOptions}
+            />
           </div>
 
-          {permissions.add && (
-            <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              className="btn btn-light"
+              onClick={handleOpenPrintModal}
+            >
+              <i className="ki-filled ki-printer"></i>{" "}
+              <FormattedMessage id="COMMON.PRINT" defaultMessage="Print" />
+            </button>
+
+            {permissions.add && (
               <button
                 className="btn btn-primary"
                 onClick={() => {
@@ -324,8 +498,8 @@ const Labourhelper = () => {
                   defaultMessage="Create New"
                 />
               </button>
-            </div>
-          )}
+            )}
+          </div>
         </div>
 
         <AddLabourhelper
@@ -335,6 +509,82 @@ const Labourhelper = () => {
           editData={selectedRow?._originalItem}
           categoryList={categoryList}
         />
+
+        <Modal
+          title="Print Labour Helper PDF"
+          open={isPrintModalOpen}
+          onCancel={() => setIsPrintModalOpen(false)}
+          onOk={handleGeneratePrintPdf}
+          okText="Generate PDF"
+          confirmLoading={printLoading}
+          destroyOnClose
+        >
+          <div className="flex flex-col gap-4 py-2">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Category
+              </label>
+              <Select
+                mode="multiple"
+                allowClear
+                showSearch
+                maxTagCount="responsive"
+                placeholder="Select Categories (optional)"
+                style={{ width: "100%" }}
+                value={printCategoryIds}
+                onChange={(vals) => {
+                  setPrintCategoryIds(vals || []);
+                  setPrintMainAccountIds([]);
+                  setPrintLaborHelperIds([]);
+                }}
+                optionFilterProp="label"
+                options={categoryList.map((cat) => ({
+                  value: Number(cat.id),
+                  label: cat.nameEnglish || `Category #${cat.id}`,
+                }))}
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Main Account
+              </label>
+              <Select
+                mode="multiple"
+                allowClear
+                showSearch
+                maxTagCount="responsive"
+                placeholder="Select Main Accounts (optional)"
+                style={{ width: "100%" }}
+                value={printMainAccountIds}
+                onChange={(vals) => {
+                  setPrintMainAccountIds(vals || []);
+                  setPrintLaborHelperIds([]);
+                }}
+                optionFilterProp="label"
+                options={printMainAccountOptions}
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Labour Helper
+              </label>
+              <Select
+                mode="multiple"
+                allowClear
+                showSearch
+                maxTagCount="responsive"
+                placeholder="Select Labour Helpers (optional)"
+                style={{ width: "100%" }}
+                value={printLaborHelperIds}
+                onChange={(vals) => setPrintLaborHelperIds(vals || [])}
+                optionFilterProp="label"
+                options={printLaborHelperOptions}
+              />
+            </div>
+          </div>
+        </Modal>
 
         <TableComponent
           columns={columns(handleEdit, handleDelete, permissions, handlePrint)}

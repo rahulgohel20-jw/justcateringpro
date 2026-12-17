@@ -4418,8 +4418,26 @@ export const purchasereportvendorwise = (startDate, endDate, uerId) => {
   return GET(`purchaseorder/purchaseReportPdf?startDate=${startDate}&endDate=${endDate}&userId=${uerId}`);
 };
 
-export const getlabourheplerpdf = (laborHelperId, userId) => {
-  return GET(`/laborhelper/pdf?laborHelperId=${laborHelperId}&userId=${userId}`);
+export const getlabourheplerpdf = ({
+  categoryIds = [],
+  laborHelperIds = [],
+  mainAccountIds = [],
+  userId,
+} = {}) => {
+  const params = { userId };
+  if (Array.isArray(categoryIds) && categoryIds.length > 0) {
+    params.categoryIds = categoryIds;
+  }
+  if (Array.isArray(laborHelperIds) && laborHelperIds.length > 0) {
+    params.laborHelperIds = laborHelperIds;
+  }
+  if (Array.isArray(mainAccountIds) && mainAccountIds.length > 0) {
+    params.mainAccountIds = mainAccountIds;
+  }
+  return axios.get("/laborhelper/pdf", {
+    params,
+    paramsSerializer: { indexes: null },
+  });
 };
 
 

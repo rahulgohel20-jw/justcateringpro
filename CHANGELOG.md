@@ -10,6 +10,62 @@
 
 ---
 
+## 2026-12-17 — Send crId in Auto Manual PO add/update payload
+- **Date:** 2026-12-17
+- **Title:** Send crId in Auto Manual PO add/update payload
+- **File:** `src/pages/stockmanagement/auto-manual-po/AddAutoManualPO.jsx`
+- **What changed:** Added `selectedCrId` state, populated it from `crCodes` / `GetMaterialByCrcode` in `handleCrCodeSelect` and from `editData.crId` on edit, synced `selectedCrCode` from `crCodes` when `editData.crId` is present, and included `crId: selectedCrId || 0` in the `AddAutoManualPOApi` payload for both add and update.
+- **Why:** Pass the selected Chef Requisition ID (`crId`) to the Auto Manual PO add/update API and display the matching CR code in the Chef Requisition dropdown when editing.
+- **Status:** Applied
+
+## 2026-12-17 — Add Vehicle No. field to Add/Edit Labour Helper modal
+- **Date:** 2026-12-17
+- **Title:** Add Vehicle No. field to Add/Edit Labour Helper modal
+- **File:** `src/partials/modals/add-labour-helper/AddLabourhelper.jsx`
+- **What changed:** Added `vehicleNo` to `form` state (initialized from `editData.vehicleNo` on edit), rendered a `Vehicle No.` input row in the modal, and appended `vehicleNo` to the `FormData` payload in `handleSubmit`.
+- **Why:** Support entering, editing, and submitting `vehicleNo` for Labour Helpers.
+- **Status:** Applied
+
+## 2026-12-17 — Add multi-select Print PDF modal and array query params for Labour Helper
+- **Date:** 2026-12-17
+- **Title:** Add multi-select Print PDF modal and array query params for Labour Helper
+- **File:** `src/services/apiServices.js`, `src/pages/master/labourhelper/index.jsx`
+- **What changed:** Updated `getlabourheplerpdf` to call `GET /laborhelper/pdf` with `userId` and optional `categoryIds`, `mainAccountIds`, and `laborHelperIds` array query params (`paramsSerializer: { indexes: null }`). Added a `Print` button in the Labour Helper toolbar and a `Print Labour Helper PDF` modal with multi-select dropdowns for Category, Main Account, and Labour Helper, while keeping per-row print working via `laborHelperIds: [row.id]`.
+- **Why:** Support printing Labour Helper PDFs filtered by multiple categories, main accounts, and/or labour helpers using the updated `/v1/api/laborhelper/pdf` endpoint.
+- **Status:** Applied
+
+## 2026-12-17 — Flush pending Hindi/Gujarati translations before saving in Agency Distribution
+- **Date:** 2026-12-17
+- **Title:** Flush pending Hindi/Gujarati translations before saving in Agency Distribution
+- **File:** `src/pages/Event/EventMenuAllocationPage/index.jsx`
+- **What changed:** Tracked pending/in-flight instruction and kitchen instruction translations (including debounce timer IDs) in `pendingTranslationsRef` inside `TableRow`, added `Translating...` status indicators under the instruction inputs and in the Save progress overlay (`isTranslatingOnSave`), and added `flushPendingTranslations` in `handleMainSave` and `handleSilentSave` to cancel any pending debounce timer, await/run a single `Translateapi` call, and merge `instructionsHindi`, `instructionsGujarati`, `kitchenInstructionHindi`, and `kitchenInstructionGujarati` into `rows` before calling `MenuAllocationSave`.
+- **Why:** Clicking Save while the 600ms translation debounce or `Translateapi` request was still pending saved empty/stale Hindi/Gujarati fields, triggered a duplicate `transliterate` call, and gave no visual feedback that translation was in progress.
+- **Status:** Applied
+
+## 2026-12-16 — Allow deselecting (clearing) Event in Payment & Receipt modals
+- **Date:** 2026-12-16
+- **Title:** Allow deselecting (clearing) Event in Payment & Receipt modals
+- **File:** `src/pages/payments/CreateBankPayment.jsx`, `src/pages/payments/CreateCashRecipet.jsx`
+- **What changed:** Added `allowClear` to the event `Select` in `eventRows` and cleared `eventname` and `payAmount` in `handleEventRowChange` when the selected event is cleared.
+- **Why:** Allow users to deselect a chosen event with the `×` clear button instead of keeping it selected.
+- **Status:** Applied
+
+## 2026-12-16 — Support both manual and event-row Settlement Amount in Payment & Receipt modals
+- **Date:** 2026-12-16
+- **Title:** Support both manual and event-row Settlement Amount in Payment & Receipt modals
+- **File:** `src/pages/payments/CreateBankPayment.jsx`, `src/pages/payments/CreateCashRecipet.jsx`
+- **What changed:** Initialized `formData.settlementAmount` on open/reset/edit from `editData.settlementAmount`, synced `formData.settlementAmount` when event row `settlementAmount` changes or a row with settlement amount is removed, sent `Number(formData.settlementAmount)` (with row-sum fallback) as `totalSettlementAmount` in `AddVendorPayment`, and used `Number(formData.settlementAmount) || 0` as `settlementAmount` in `PayvendorEdit`.
+- **Why:** Previously, entering `Total Settlement Amount` directly without event rows sent `totalSettlementAmount: 0`, entering row-level `Settlement Amount` did not update `Total Settlement Amount`, and editing `Total Settlement Amount` on an existing record with an event could be overridden by `firstRow.settlementAmount`.
+- **Status:** Applied
+
+## 2026-12-16 — Add Category and multi-select Main Account frontend filters to Labour Helper
+- **Date:** 2026-12-16
+- **Title:** Add Category and multi-select Main Account frontend filters to Labour Helper
+- **File:** `src/pages/master/labourhelper/index.jsx`
+- **What changed:** Added Category single-select and Main Account multi-select (`Select mode="multiple"`) filters in the Labour Helper toolbar, loading category-specific main accounts via `GetPartyMasterByCatId` (or deriving from `originalData` when no category is selected) and filtering `tableData` on the frontend.
+- **Why:** Allow filtering Labour Helper records by Category and one or more Main Accounts client-side.
+- **Status:** Applied
+
 ## 2026-12-16 — Show non-editable Requested Qty column in batch-wise Store Issue
 - **Date:** 2026-12-16
 - **Title:** Show non-editable Requested Qty column in batch-wise Store Issue

@@ -52,6 +52,7 @@ const CreateCashRecipet = ({ isOpen, onClose, onSaveSuccess, editData }) => {
     remarks: "",
     voucherNo: "",
     vendorCat: "",
+    settlementAmount: "",
   });
 
   const getUserEmail = () => {
@@ -139,10 +140,17 @@ const CreateCashRecipet = ({ isOpen, onClose, onSaveSuccess, editData }) => {
   };
   // ─── Event Rows handlers ────────────────────────────────────────────────
   const handleEventRowChange = (rowId, field, value) => {
-    setEventRows((prev) =>
-      prev.map((row) => {
+    setEventRows((prev) => {
+      const nextRows = prev.map((row) => {
         if (row.id !== rowId) return row;
         if (field === "eventname") {
+          if (!value) {
+            return {
+              ...row,
+              eventname: "",
+              payAmount: "",
+            };
+          }
           const selectedEvent = eventData.find((e) => e.eventId === value);
           return {
             ...row,
@@ -154,8 +162,19 @@ const CreateCashRecipet = ({ isOpen, onClose, onSaveSuccess, editData }) => {
           };
         }
         return { ...row, [field]: value };
-      }),
-    );
+      });
+      if (field === "settlementAmount") {
+        const sum = nextRows.reduce(
+          (acc, row) => acc + (parseFloat(row.settlementAmount) || 0),
+          0,
+        );
+        setFormData((f) => ({
+          ...f,
+          settlementAmount: sum > 0 ? String(sum) : "",
+        }));
+      }
+      return nextRows;
+    });
     setErrors((prev) => {
       const updated = { ...prev };
       delete updated[`eventRow_${rowId}_${field}`];
@@ -168,7 +187,20 @@ const CreateCashRecipet = ({ isOpen, onClose, onSaveSuccess, editData }) => {
   };
 
   const removeEventRow = (rowId) => {
-    setEventRows((prev) => prev.filter((row) => row.id !== rowId));
+    setEventRows((prev) => {
+      const nextRows = prev.filter((row) => row.id !== rowId);
+      if (prev.some((row) => parseFloat(row.settlementAmount) > 0)) {
+        const sum = nextRows.reduce(
+          (acc, row) => acc + (parseFloat(row.settlementAmount) || 0),
+          0,
+        );
+        setFormData((f) => ({
+          ...f,
+          settlementAmount: sum > 0 ? String(sum) : "",
+        }));
+      }
+      return nextRows;
+    });
   };
 
   // ─── Account change ─────────────────────────────────────────────────────
@@ -266,6 +298,10 @@ const CreateCashRecipet = ({ isOpen, onClose, onSaveSuccess, editData }) => {
           remarks: editData.remarks ?? "",
           voucherNo: editData.voucherno ?? "",
           vendorCat: editData.vendorCat ?? "",
+          settlementAmount:
+            editData.settlementAmount != null
+              ? String(editData.settlementAmount)
+              : "",
         });
         // Auto-detect isPurchase from editData vendorCat
         setIsPurchase(editData.vendorCat === "Purchase");
@@ -291,6 +327,7 @@ const CreateCashRecipet = ({ isOpen, onClose, onSaveSuccess, editData }) => {
           remarks: "",
           voucherNo: "",
           vendorCat: "",
+          settlementAmount: "",
         });
         setEventRows([emptyEventRow()]);
         setIsPurchase(false);
@@ -362,7 +399,7 @@ const CreateCashRecipet = ({ isOpen, onClose, onSaveSuccess, editData }) => {
           remarks: formData.remarks,
           settlementAmount: isPurchase
             ? 0
-            : Number(firstRow?.settlementAmount) || 0,
+            : Number(formData.settlementAmount) || 0,
           userId: Number(userId),
           vendorCat:
             formData.vendorCat ||
@@ -422,12 +459,14 @@ const CreateCashRecipet = ({ isOpen, onClose, onSaveSuccess, editData }) => {
           remarks: formData.remarks,
           totalPayAmount: 0,
           totalReceivedAmount: Number(totalPayAmount) || 0,
-          totalSettlementAmount: isPurchase
-            ? 0
-            : eventRows.reduce(
-              (sum, row) => sum + (Number(row.settlementAmount) || 0),
-              0,
-            ),
+          totalSettlementAmount:
+            Number(formData.settlementAmount) ||
+            (isPurchase
+              ? 0
+              : eventRows.reduce(
+                (sum, row) => sum + (Number(row.settlementAmount) || 0),
+                0,
+              )),
           userId: Number(userId),
           vendorCat: formData.vendorCat,
           vendorEventsPayment: isPurchase
@@ -859,6 +898,7 @@ const CreateCashRecipet = ({ isOpen, onClose, onSaveSuccess, editData }) => {
                             <div>
                               <Select
                                 showSearch
+                                allowClear
                                 placeholder={
                                   formData.partyId
                                     ? "Select Event"

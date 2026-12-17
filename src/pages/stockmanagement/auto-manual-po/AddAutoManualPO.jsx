@@ -97,6 +97,7 @@ const todayStr = new Date().toISOString().split("T")[0];
 const [crCodes, setCrCodes] = useState([]);
 const [loadingCR, setLoadingCR] = useState(false);
 const [selectedCrCode, setSelectedCrCode] = useState(null);
+const [selectedCrId, setSelectedCrId] = useState(0);
 const [loadingCRItems, setLoadingCRItems] = useState(false);
 
 // Fetch full PO detail when editing
@@ -141,6 +142,10 @@ useEffect(() => {
 
   setIsPurchaseApproved(!!editData.isPurchaseApprove);
   setSelectedApprovedPurchaseId(editData.purchaseApproveRequestId || null);
+  setSelectedCrId(editData.crId || 0);
+  if (editData.crCode || editData.crcode) {
+    setSelectedCrCode(editData.crCode || editData.crcode);
+  }
 
   const prefilledItems = (editData.details || []).map((d) => ({
   id: d.id || 0,              // ← add this
@@ -162,6 +167,16 @@ useEffect(() => {
 
   setItems(prefilledItems);
 }, [editData]);
+
+useEffect(() => {
+  if (!editData?.crId || !crCodes.length) return;
+  const matched = crCodes.find(
+    (cr) => Number(cr.id) === Number(editData.crId),
+  );
+  if (matched?.crcode) {
+    setSelectedCrCode(matched.crcode);
+  }
+}, [editData, crCodes]);
  
 
 
@@ -201,9 +216,13 @@ const fetchCrCodes = async () => {
   setSelectedCrCode(crcode || null);
 
   if (!crcode) {
+    setSelectedCrId(0);
     setItems([]);
     return;
   }
+
+  const matchedCr = crCodes.find((item) => item.crcode === crcode);
+  setSelectedCrId(matchedCr?.id || 0);
 
   try {
     setLoadingCRItems(true);
@@ -212,6 +231,9 @@ const fetchCrCodes = async () => {
     if (!data) return;
 
     const cr = Array.isArray(data) ? null : data;
+    if (cr?.id) {
+      setSelectedCrId(cr.id);
+    }
 
     if (cr?.remarks) {
       setForm((prev) => ({ ...prev, remark: cr.remarks }));
@@ -470,6 +492,7 @@ const handleSave = async () => {
 
     const payload = {
 id: isEdit ? (editData?.id ?? editId) : -1,
+      crId: selectedCrId || 0,
       userId: parseInt(userId),
       partyId: form.supplier_id,         
       voucherDate: form.date               
