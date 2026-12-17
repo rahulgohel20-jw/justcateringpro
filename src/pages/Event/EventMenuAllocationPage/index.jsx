@@ -34,6 +34,7 @@ import {
   SyncItemWiseRawMaterial,
   Getunit,
   eventexcelforallocation,
+  Translateapi,
 } from "@/services/apiServices";
 import { useParams, useNavigate, useBlocker } from "react-router-dom";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -990,11 +991,13 @@ const calcTotalRate = (row, overrides = {}) => {
   const hiddenWeight = weight * (selectedFactor / baseFactor);
   return String(Number((hiddenWeight * rate).toFixed(2)));
 };
-const TableRow = ({ row, onChange, disabled, placeOptions = [], unitOptions = [] }) => {
+const TableRow = ({ row, onChange, disabled, placeOptions = [], unitOptions = [], pendingTranslationsRef }) => {
   const showRateColumns = canSeeRateColumns();
   const [localPersonCount, setLocalPersonCount] = useState(row.personCount);
   const [hasError, setHasError] = useState(false);
   const [isTranslateOpen, setIsTranslateOpen] = useState(false);
+  const [isTranslatingInstruction, setIsTranslatingInstruction] = useState(false);
+  const [isTranslatingKitchen, setIsTranslatingKitchen] = useState(false);
 
   const translateTimer = useRef(null);
   const kitchenTimer = useRef(null);
@@ -1172,6 +1175,7 @@ const TableRow = ({ row, onChange, disabled, placeOptions = [], unitOptions = []
     const rawVal = e.target.value;
     const val = stripHtmlTags(rawVal); // ← strip any HTML tags
     const reqId = ++translateReqIdRef.current;
+    const pendingKey = `${rowRef.current.key}:instructions`;
 
     onChange({ ...rowRef.current, instructions: val });
 
@@ -1179,14 +1183,29 @@ const TableRow = ({ row, onChange, disabled, placeOptions = [], unitOptions = []
     if (translateTimer.current) clearTimeout(translateTimer.current);
 
     if (!val.trim()) {
+      pendingTranslationsRef?.current?.delete(pendingKey);
+      setIsTranslatingInstruction(false);
       onChange({ ...rowRef.current, instructions: val, instructionsHindi: "", instructionsGujarati: "" });
       return;
     }
 
+    setIsTranslatingInstruction(true);
+    const entry = {
+      rowKey: rowRef.current.key,
+      field: "instructions",
+      text: val,
+      promise: null,
+      timer: null,
+      onSettled: () => setIsTranslatingInstruction(false),
+    };
+    pendingTranslationsRef?.current?.set(pendingKey, entry);
+
     translateTimer.current = setTimeout(async () => {
       try {
-        const { Translateapi } = await import("@/services/apiServices");
-        const res = await Translateapi(val);
+        entry.timer = null;
+        const promise = Translateapi(val);
+        entry.promise = promise;
+        const res = await promise;
         if (reqId !== translateReqIdRef.current) return;
         const data = res?.data || {};
         onChange({
@@ -1196,19 +1215,30 @@ const TableRow = ({ row, onChange, disabled, placeOptions = [], unitOptions = []
         });
       } catch (err) {
         console.error("Translation error:", err);
+      } finally {
+        if (reqId === translateReqIdRef.current) {
+          setIsTranslatingInstruction(false);
+        }
+        if (pendingTranslationsRef?.current?.get(pendingKey) === entry) {
+          pendingTranslationsRef.current.delete(pendingKey);
+        }
       }
     }, 600);
+    entry.timer = translateTimer.current;
   };
 
   const handleKitchenInstructionChange = (e) => {
     const val = stripHtmlTags(e.target.value);
     const reqId = ++kitchenReqIdRef.current;
+    const pendingKey = `${rowRef.current.key}:kitchen`;
 
     onChange({ ...rowRef.current, kitchenInstructionEnglish: val });
 
     if (kitchenTimer.current) clearTimeout(kitchenTimer.current);
 
     if (!val.trim()) {
+      pendingTranslationsRef?.current?.delete(pendingKey);
+      setIsTranslatingKitchen(false);
       onChange({
         ...rowRef.current,
         kitchenInstructionEnglish: "",
@@ -1218,10 +1248,23 @@ const TableRow = ({ row, onChange, disabled, placeOptions = [], unitOptions = []
       return;
     }
 
+    setIsTranslatingKitchen(true);
+    const entry = {
+      rowKey: rowRef.current.key,
+      field: "kitchen",
+      text: val,
+      promise: null,
+      timer: null,
+      onSettled: () => setIsTranslatingKitchen(false),
+    };
+    pendingTranslationsRef?.current?.set(pendingKey, entry);
+
     kitchenTimer.current = setTimeout(async () => {
       try {
-        const { Translateapi } = await import("@/services/apiServices");
-        const res = await Translateapi(val);
+        entry.timer = null;
+        const promise = Translateapi(val);
+        entry.promise = promise;
+        const res = await promise;
         if (reqId !== kitchenReqIdRef.current) return;
         const data = res?.data || {};
         onChange({
@@ -1231,8 +1274,16 @@ const TableRow = ({ row, onChange, disabled, placeOptions = [], unitOptions = []
         });
       } catch (err) {
         console.error("Kitchen instruction translation error:", err);
+      } finally {
+        if (reqId === kitchenReqIdRef.current) {
+          setIsTranslatingKitchen(false);
+        }
+        if (pendingTranslationsRef?.current?.get(pendingKey) === entry) {
+          pendingTranslationsRef.current.delete(pendingKey);
+        }
       }
     }, 600);
+    entry.timer = kitchenTimer.current;
   };
 
   return (
@@ -1414,26 +1465,33 @@ const TableRow = ({ row, onChange, disabled, placeOptions = [], unitOptions = []
         </div>
 
         {/* Instructions */}
-        <div className="min-w-0 flex items-center gap-1">
-          <Input
-            size="small"
-            placeholder="Add note..."
-            value={stripHtmlTags(row.instructions)}
-            onChange={handleInstructionChange}
-            className="w-full text-sm"
-            onDoubleClick={() => setIsTranslateOpen(true)}
-          />
-          <button
-            type="button"
-            onClick={() => setIsTranslateOpen(true)}
-            className="flex-shrink-0 p-1 rounded hover:bg-blue-50 text-gray-400 hover:text-blue-500 transition-colors"
-            title="View/edit translations"
-          >
-            <Languages size={16} />
-          </button>
+        <div className="min-w-0 flex flex-col">
+          <div className="min-w-0 flex items-center gap-1">
+            <Input
+              size="small"
+              placeholder="Add note..."
+              value={stripHtmlTags(row.instructions)}
+              onChange={handleInstructionChange}
+              className="w-full text-sm"
+              onDoubleClick={() => setIsTranslateOpen(true)}
+            />
+            <button
+              type="button"
+              onClick={() => setIsTranslateOpen(true)}
+              className="flex-shrink-0 p-1 rounded hover:bg-blue-50 text-gray-400 hover:text-blue-500 transition-colors"
+              title="View/edit translations"
+            >
+              <Languages size={16} />
+            </button>
+          </div>
+          {isTranslatingInstruction && (
+            <span className="text-[10px] text-blue-500 leading-tight mt-0.5">
+              Translating...
+            </span>
+          )}
         </div>
         {showRateColumns && (
-          <div className="min-w-0">
+          <div className="min-w-0 flex flex-col">
             <Input
               size="small"
               placeholder="Kitchen instruction..."
@@ -1441,6 +1499,11 @@ const TableRow = ({ row, onChange, disabled, placeOptions = [], unitOptions = []
               onChange={handleKitchenInstructionChange}
               className="w-full text-sm"
             />
+            {isTranslatingKitchen && (
+              <span className="text-[10px] text-blue-500 leading-tight mt-0.5">
+                Translating...
+              </span>
+            )}
           </div>
         )}
       </div>
@@ -1563,6 +1626,63 @@ const EventMenuAllocationPage = ({ mode }) => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
   const [unitOptions, setUnitOptions] = useState([]);
+  const pendingTranslationsRef = useRef(new Map());
+  const [isTranslatingOnSave, setIsTranslatingOnSave] = useState(false);
+
+  const flushPendingTranslations = async (currentRows) => {
+    const pendingEntries = Array.from(pendingTranslationsRef.current.entries());
+    if (pendingEntries.length === 0) return currentRows;
+
+    setIsTranslatingOnSave(true);
+    const updatedMap = new Map();
+    try {
+      await Promise.all(
+        pendingEntries.map(async ([key, entry]) => {
+          try {
+            if (entry.timer) {
+              clearTimeout(entry.timer);
+              entry.timer = null;
+            }
+            if (!entry.promise) {
+              entry.promise = Translateapi(entry.text);
+            }
+            const res = await entry.promise;
+            const data = res?.data || {};
+            const prevPatch = updatedMap.get(entry.rowKey) || {};
+            if (entry.field === "instructions") {
+              updatedMap.set(entry.rowKey, {
+                ...prevPatch,
+                instructionsHindi: data.hindi || "",
+                instructionsGujarati: data.gujarati || "",
+              });
+            } else if (entry.field === "kitchen") {
+              updatedMap.set(entry.rowKey, {
+                ...prevPatch,
+                kitchenInstructionHindi: data.hindi || "",
+                kitchenInstructionGujarati: data.gujarati || "",
+              });
+            }
+          } catch (err) {
+            console.error("Flush translation error:", err);
+          } finally {
+            if (pendingTranslationsRef.current.get(key) === entry) {
+              pendingTranslationsRef.current.delete(key);
+              entry.onSettled?.();
+            }
+          }
+        }),
+      );
+    } finally {
+      setIsTranslatingOnSave(false);
+    }
+
+    if (updatedMap.size === 0) return currentRows;
+    const nextRows = currentRows.map((r) =>
+      updatedMap.has(r.key) ? { ...r, ...updatedMap.get(r.key) } : r,
+    );
+    setRows(nextRows);
+    return nextRows;
+  };
   const blocker = useBlocker(
     ({ currentLocation, nextLocation }) =>
       hasUnsavedChanges && currentLocation.pathname !== nextLocation.pathname,
@@ -3110,7 +3230,9 @@ const EventMenuAllocationPage = ({ mode }) => {
         return;
       }
 
-      const payload = rows.map((r) => {
+      const rowsToSave = await flushPendingTranslations(rows);
+
+      const payload = rowsToSave.map((r) => {
         // Derive flags directly from row booleans - don't trust alloc-level flags
         const menuAllocationOrders = (r.eventFunctionMenuAllocations || []).map((alloc) => {
           if (r.chefLabour) {
@@ -3330,7 +3452,9 @@ const EventMenuAllocationPage = ({ mode }) => {
       const hasInvalidPerson = rows.some((r) => r.personCount === 0);
       if (hasInvalidPerson) return false;
 
-      const payload = rows.map((r) => {
+      const rowsToSave = await flushPendingTranslations(rows);
+
+      const payload = rowsToSave.map((r) => {
         const menuAllocationOrders = [];
 
         if (r.outside) {
@@ -3757,13 +3881,15 @@ const EventMenuAllocationPage = ({ mode }) => {
             </span>
           </div>
           <span className="text-white text-sm font-medium tracking-wide">
-            {saveProgress < 30
-              ? "Preparing..."
-              : saveProgress < 75
-                ? "Saving..."
-                : saveProgress < 100
-                  ? "Finishing..."
-                  : "Done!"}
+            {isTranslatingOnSave
+              ? "Translating..."
+              : saveProgress < 30
+                ? "Preparing..."
+                : saveProgress < 75
+                  ? "Saving..."
+                  : saveProgress < 100
+                    ? "Finishing..."
+                    : "Done!"}
           </span>
         </div>
       </div>
@@ -4295,6 +4421,7 @@ const EventMenuAllocationPage = ({ mode }) => {
                           onChange={updateRow}
                           placeOptions={placeOptions}
                           unitOptions={unitOptions}
+                          pendingTranslationsRef={pendingTranslationsRef}
                         />
                       ))
                     );
@@ -4552,13 +4679,15 @@ const EventMenuAllocationPage = ({ mode }) => {
               </span>
             </div>
             <span className="text-white text-sm font-medium tracking-wide">
-              {saveProgress < 30
-                ? "Preparing..."
-                : saveProgress < 75
-                  ? "Saving..."
-                  : saveProgress < 100
-                    ? "Finishing..."
-                    : "Done!"}
+              {isTranslatingOnSave
+                ? "Translating..."
+                : saveProgress < 30
+                  ? "Preparing..."
+                  : saveProgress < 75
+                    ? "Saving..."
+                    : saveProgress < 100
+                      ? "Finishing..."
+                      : "Done!"}
             </span>
           </div>
         </div>

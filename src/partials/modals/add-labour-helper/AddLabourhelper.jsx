@@ -94,6 +94,7 @@ const AddLabourhelper = ({
     pancard: "",
     aadharcard: "",
     partyId: "",
+    vehicleNo: "",
   });
   const [photo, setPhoto] = useState(null);
   const [aadharFront, setAadharFront] = useState(null);
@@ -133,6 +134,7 @@ const AddLabourhelper = ({
         pancard: editData.pancard || "",
         aadharcard: editData.aadharcard || "",
         partyId: editData.partyId || "",
+        vehicleNo: editData.vehicleNo || "",
       });
     } else {
       setForm({
@@ -142,6 +144,7 @@ const AddLabourhelper = ({
         pancard: "",
         aadharcard: "",
         partyId: "",
+        vehicleNo: "",
       });
     }
     setPhoto(null);
@@ -181,6 +184,7 @@ const AddLabourhelper = ({
       if (form.pancard) formData.append("pancard", form.pancard.toUpperCase());
       if (form.aadharcard) formData.append("aadharcard", form.aadharcard);
       if (form.partyId) formData.append("partyId", form.partyId);
+      formData.append("vehicleNo", form.vehicleNo.trim());
       formData.append("userId", Id);
 
       if (photo) {
@@ -327,6 +331,17 @@ if (pancardFile) {
               value={form.pancard}
               onChange={(e) =>
                 setForm({ ...form, pancard: e.target.value.toUpperCase() })
+              }
+            />
+          </Row>
+
+          <Row label="Vehicle No.">
+            <input
+              className="input w-full"
+              placeholder="Enter Vehicle No."
+              value={form.vehicleNo}
+              onChange={(e) =>
+                setForm({ ...form, vehicleNo: e.target.value })
               }
             />
           </Row>
