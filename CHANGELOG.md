@@ -10,6 +10,46 @@
 
 ---
 
+## 2026-12-18 — Allow saving Store Issue in batch mode when items have no batch
+- **Date:** 2026-12-18
+- **Title:** Allow saving Store Issue in batch mode when items have no batch
+- **File:** `src/pages/stockmanagement/storepo/AddStorePO.jsx`
+- **What changed:** Removed the `Add at least one batch with qty` validation in `handleSubmit` and updated `buildBatchWisePayload` to filter `details` by `item.rawMaterialId > 0` instead of `item.batchList.length > 0`.
+- **Why:** Allow users to save Store Issue records in batch mode even when an item has no batch (`batchList: []`).
+- **Status:** Applied
+
+## 2026-12-18 — Fallback to GetAllChefReq for CR Code display in Auto Manual PO edit
+- **Date:** 2026-12-18
+- **Title:** Fallback to GetAllChefReq for CR Code display in Auto Manual PO edit
+- **File:** `src/pages/stockmanagement/auto-manual-po/AddAutoManualPO.jsx`
+- **What changed:** Added a fallback lookup via `GetAllChefReq(userId)` when `editData.crId` is not present in `GetAllCrCodes(userId)` so `selectedCrCode` and its option are still populated in Edit mode.
+- **Why:** Used/completed CR codes may not be returned by `/storepo/getallcrcodes`, causing the Chef Requisition dropdown to appear empty when editing an Auto Manual PO.
+- **Status:** Applied
+
+## 2026-12-17 — Fetch raw material batches when generating Purchase Invoice from Auto Manual PO
+- **Date:** 2026-12-17
+- **Title:** Fetch raw material batches when generating Purchase Invoice from Auto Manual PO
+- **File:** `src/pages/stockmanagement/purchase/AddPurchase.jsx`
+- **What changed:** Initialized `batches: d.batches || []` when mapping `poData.details` and added a `useEffect` on `[poData, userId]` that calls `SearchRawMaterial` for each raw material in `poData.details` and populates `item.batches` on matching rows.
+- **Why:** When redirecting from Auto Manual PO to Generate Purchase Invoice, `SearchRawMaterial` was not called and `item.batches` was undefined, so enabling Batch Wise showed an empty batch list.
+- **Status:** Applied
+
+## 2026-12-17 — Allow selecting batch-wise PO Code in Store Issue when batch mode is enabled
+- **Date:** 2026-12-17
+- **Title:** Allow selecting batch-wise PO Code in Store Issue when batch mode is enabled
+- **File:** `src/pages/stockmanagement/storepo/AddStorePO.jsx`
+- **What changed:** Kept the PO Code dropdown visible when `isBatchNoMode` is enabled, filtered its options to `po.isBatchWise === true` in batch mode, handled `isBatchNoMode` toggles for `selectedPoCode`, and in `handlePoCodeSelect` grouped `data.details` by `rawMaterialId` (using `batchNo`, `expiryDate`, `qty`, `unitId`, `unitName`) when `data.batchWiseDetails` is absent.
+- **Why:** `GetByPoCode` returns batch-wise purchase items in `details[]` (with `batchNo`) rather than `batchWiseDetails[]`, so batch rows and quantities now populate properly when selecting a batch-wise PO code.
+- **Status:** Applied
+
+## 2026-12-17 — Send chefRequestedQty in batch-wise Store Issue payload and gate Requested Qty column on CR code
+- **Date:** 2026-12-17
+- **Title:** Send chefRequestedQty in batch-wise Store Issue payload and gate Requested Qty column on CR code
+- **File:** `src/pages/stockmanagement/storepo/AddStorePO.jsx`
+- **What changed:** Added `chefRequestedQty: Number(item.requestedQty ?? 0)` to each detail item in `buildBatchWisePayload`, fell back to `d.chefRequestedQty` when mapping `requestedQty`, and restricted the `Requested Qty` table header and cell to render only when `isBatchNoMode && selectedCrCode`.
+- **Why:** Include `chefRequestedQty` in batch-wise Store Issue add/update requests and show `Requested Qty` only when batch-wise mode is active with a CR code selected.
+- **Status:** Applied
+
 ## 2026-12-17 — Send crId in Auto Manual PO add/update payload
 - **Date:** 2026-12-17
 - **Title:** Send crId in Auto Manual PO add/update payload

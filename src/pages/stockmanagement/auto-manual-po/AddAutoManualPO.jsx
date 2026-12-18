@@ -28,8 +28,9 @@ import {
   AddAutoManualPOApi,
   GetAllApprovedPurchase,
   getautomanualpurchsaseid,
-   GetAllCrCodes,          
-  GetMaterialByCrcode,    
+   GetAllCrCodes,
+  GetMaterialByCrcode,
+  GetAllChefReq,
 } from "@/services/apiServices";
 import AddContactName from "@/pages/master/MenuItemMaster/components/AddContactName";
 import Swal from "sweetalert2";
@@ -169,14 +170,39 @@ useEffect(() => {
 }, [editData]);
 
 useEffect(() => {
-  if (!editData?.crId || !crCodes.length) return;
+  if (!editData?.crId) return;
   const matched = crCodes.find(
     (cr) => Number(cr.id) === Number(editData.crId),
   );
   if (matched?.crcode) {
     setSelectedCrCode(matched.crcode);
+    return;
   }
-}, [editData, crCodes]);
+  if (loadingCR) return;
+
+  let cancelled = false;
+  GetAllChefReq(userId)
+    .then((res) => {
+      if (cancelled) return;
+      const list = Array.isArray(res?.data?.data) ? res.data.data : [];
+      const found = list.find(
+        (cr) => Number(cr.id) === Number(editData.crId),
+      );
+      if (found?.crcode) {
+        setCrCodes((prev) =>
+          prev.some((p) => Number(p.id) === Number(found.id))
+            ? prev
+            : [...prev, { id: found.id, crcode: found.crcode }],
+        );
+        setSelectedCrCode(found.crcode);
+      }
+    })
+    .catch((err) => console.error("Fallback GetAllChefReq error:", err));
+
+  return () => {
+    cancelled = true;
+  };
+}, [editData, crCodes, loadingCR, userId]);
  
 
 

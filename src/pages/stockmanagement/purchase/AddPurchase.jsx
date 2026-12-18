@@ -385,11 +385,60 @@
           isAddInStock:  d.isAddInStock ?? true,
           batchNo: "",
           expiryDate: "",
+          batches: d.batches || [],
           remarks: d.remarks || d.remark || "",
         };
       }),
     );
   }, [poData]);
+
+  useEffect(() => {
+    if (!poData?.details?.length || !userId) return;
+    let cancelled = false;
+
+    const loadPoRawMaterialBatches = async () => {
+      const uniqueItems = Array.from(
+        new Map(
+          poData.details
+            .filter((d) => d.rawMaterialId)
+            .map((d) => [d.rawMaterialId, d.rawMaterialName || ""])
+        ).entries()
+      );
+      if (uniqueItems.length === 0) return;
+
+      const batchMap = new Map();
+      await Promise.all(
+        uniqueItems.map(async ([rmId, rmName]) => {
+          try {
+            const res = await SearchRawMaterial(true, userId, 1, 20, rmName);
+            const list = res?.data?.data?.["Raw Material Details"] || [];
+            const match = list.find(
+              (r) => Number(r.id || r.rawMaterialId) === Number(rmId)
+            );
+            if (match) {
+              batchMap.set(Number(rmId), match.batches || []);
+            }
+          } catch (err) {
+            console.error("Failed to fetch raw material batches:", err);
+          }
+        })
+      );
+
+      if (cancelled || batchMap.size === 0) return;
+      setItems((prev) =>
+        prev.map((it) =>
+          batchMap.has(Number(it.rawMaterialId))
+            ? { ...it, batches: batchMap.get(Number(it.rawMaterialId)) }
+            : it
+        )
+      );
+    };
+
+    loadPoRawMaterialBatches();
+    return () => {
+      cancelled = true;
+    };
+  }, [poData, userId]);
 
   useEffect(() => {
     fetchSupplier();
