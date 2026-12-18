@@ -584,7 +584,7 @@ const AddStorePO = () => {
             rawMaterialId: d.rawMaterialId || 0,
             item_name: d.rawMaterialName || "",
             qty: sumRowsQty(rows, d.unitName || ""),
-            requestedQty: d.requestedQty ?? null,
+            requestedQty: d.requestedQty ?? d.chefRequestedQty ?? null,
             unit: d.unitName || "",
             unitId: d.unitId || 0,
             closingStock: d.closingStock ?? d.qty ?? null,   // ← changed
@@ -620,7 +620,7 @@ const AddStorePO = () => {
             rawMaterialId: d.rawMaterialId || 0,
             item_name: d.rawMaterialName || "",
             qty: sumRowsQty(rows, d.unitName || ""),
-            requestedQty: d.requestedQty ?? null,
+            requestedQty: d.requestedQty ?? d.chefRequestedQty ?? null,
             unit: d.unitName || "",
             unitId: d.unitId || 0,
             closingStock: d.closingStock ?? null,
@@ -774,7 +774,7 @@ const AddStorePO = () => {
             rawMaterialId: d.rawMaterialId || 0,
             item_name: d.rawMaterialName || "",
             qty: sumRowsQty(rows, d.unitName || ""),
-            requestedQty: d.requestedQty ?? null,
+            requestedQty: d.requestedQty ?? d.chefRequestedQty ?? null,
             unit: d.unitName || "",
             unitId: d.unitId ?? 0,
             closingStock: d.closingStock ?? null,
@@ -821,8 +821,19 @@ const AddStorePO = () => {
   };
 
   useEffect(() => {
-    if (isEdit || !selectedCrCode) return;
-    handleCrCodeSelect(selectedCrCode);
+    if (isEdit) return;
+    if (selectedCrCode) {
+      handleCrCodeSelect(selectedCrCode);
+    }
+    if (selectedPoCode) {
+      const selectedPo = poCodes.find((po) => po.pocode === selectedPoCode);
+      if (isBatchNoMode && selectedPo?.isBatchWise !== true) {
+        setSelectedPoCode(null);
+        setItems([]);
+      } else {
+        handlePoCodeSelect(selectedPoCode);
+      }
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isBatchNoMode]);
 
@@ -867,29 +878,85 @@ const AddStorePO = () => {
       let mapped = [];
 
       if (isBatchNoMode) {
-        // Batch ON → use batchWiseDetails (same shape the edit screen uses)
-        const batchDetails = Array.isArray(data?.batchWiseDetails) ? data.batchWiseDetails : [];
+        const batchDetails = Array.isArray(data?.batchWiseDetails)
+          ? data.batchWiseDetails
+          : [];
 
-        mapped = batchDetails.map((d) => {
-          const rows = (d.batchList || []).map((b) => ({
-            batchNo: b.batchNo || "",
-            date: b.expiryDate || "",
-            qty: b.qty ?? "",
-            availableQty: b.availableQty ?? "",
-            unit: b.unitName || d.unitName || "",
-            unitId: b.unitId ?? d.unitId ?? 0,
-          }));
+        if (batchDetails.length > 0) {
+          mapped = batchDetails.map((d) => {
+            const rawBatches =
+              Array.isArray(d.batchList) && d.batchList.length > 0
+                ? d.batchList
+                : Array.isArray(d.batches)
+                  ? d.batches
+                  : [];
+            const rows = rawBatches.map((b) => ({
+              batchNo: b.batchNo || "",
+              date: b.expiryDate || "",
+              qty: b.qty ?? "",
+              availableQty: b.availableQty ?? "",
+              unit: b.unitName || d.unitName || "",
+              unitId: b.unitId ?? d.unitId ?? 0,
+            }));
 
-          return {
-            rawMaterialId: d.rawMaterialId || 0,
-            item_name: d.rawMaterialName || "",
-            qty: sumRowsQty(rows, d.unitName || ""),
-            requestedQty: d.requestedQty ?? null,
-            unit: d.unitName || "",
-            unitId: d.unitId ?? 0,
-            closingStock: d.closingStock ?? null,
-            isAddInStock: d.isAddInStock ?? true,
-            batchOptions: rows.map((r) => ({
+            return {
+              rawMaterialId: d.rawMaterialId || 0,
+              item_name: d.rawMaterialName || "",
+              qty: sumRowsQty(rows, d.unitName || ""),
+              requestedQty: d.requestedQty ?? d.chefRequestedQty ?? null,
+              unit: d.unitName || "",
+              unitId: d.unitId ?? 0,
+              closingStock: d.closingStock ?? null,
+              isAddInStock: d.isAddInStock ?? true,
+              batchOptions: rows.map((r) => ({
+                batchNo: r.batchNo,
+                expiryDate: r.date,
+                qty: r.qty,
+                availableQty: r.availableQty,
+                unit: r.unit,
+                unitId: r.unitId,
+              })),
+              detailRows: rows,
+            };
+          });
+        } else {
+          const rawList = Array.isArray(data) ? data : data.details || [];
+          const grouped = new Map();
+
+          rawList.forEach((detail) => {
+            const rmId = detail.rawMaterialId || detail.materialId || 0;
+            const unitName = detail.unitName || detail.unit?.nameEnglish || "";
+            const unitId = detail.unitId ?? detail.unit?.id ?? 0;
+
+            if (!grouped.has(rmId)) {
+              grouped.set(rmId, {
+                rawMaterialId: rmId,
+                item_name: detail.rawMaterialName || detail.materialName || "",
+                requestedQty: detail.requestedQty ?? detail.chefRequestedQty ?? null,
+                unit: unitName,
+                unitId,
+                closingStock: detail.closingStock ?? detail.qty ?? null,
+                isAddInStock: detail.isAddInStock ?? true,
+                detailRows: [],
+              });
+            }
+
+            if (detail.batchNo) {
+              grouped.get(rmId).detailRows.push({
+                batchNo: detail.batchNo,
+                date: detail.expiryDate || "",
+                qty: detail.qty ?? "",
+                availableQty: detail.qty ?? "",
+                unit: unitName,
+                unitId,
+              });
+            }
+          });
+
+          mapped = Array.from(grouped.values()).map((entry) => ({
+            ...entry,
+            qty: sumRowsQty(entry.detailRows, entry.unit),
+            batchOptions: entry.detailRows.map((r) => ({
               batchNo: r.batchNo,
               expiryDate: r.date,
               qty: r.qty,
@@ -897,9 +964,8 @@ const AddStorePO = () => {
               unit: r.unit,
               unitId: r.unitId,
             })),
-            detailRows: rows,
-          };
-        });
+          }));
+        }
       } else {
         // Batch OFF → use details
         const rawList = Array.isArray(data) ? data : data.details || [];
@@ -1153,10 +1219,11 @@ const AddStorePO = () => {
         return {
           rawMaterialId: item.rawMaterialId || 0,
           isAddInStock: item.isAddInStock ?? true,
+          chefRequestedQty: Number(item.requestedQty ?? 0),
           batchList,
         };
       })
-      .filter((item) => item.batchList.length > 0);
+      .filter((item) => item.rawMaterialId > 0);
 
     const resolvedCrId =
       (isEdit ? editData?.crId : null) ||
@@ -1257,18 +1324,6 @@ const AddStorePO = () => {
     }
 
     if (isBatchNoMode) {
-      const empty = items.find(
-        (it) => !(it.detailRows || []).some((r) => r.batchNo && Number(r.qty) > 0),
-      );
-      if (empty) {
-        Swal.fire({
-          icon: "warning",
-          title: "Validation",
-          text: `Add at least one batch with qty for "${empty.item_name}".`,
-          confirmButtonColor: "#3085d6",
-        });
-        return;
-      }
       const batchPayload = buildBatchWisePayload();
 
       try {
@@ -1545,41 +1600,47 @@ const AddStorePO = () => {
                 </div>
               </div>
             )}
-            {!isBatchNoMode && (
-              <div className="col-span-1">
-                <label className={labelClass}>
-                  <Hash size={16} /> PO Code
-                </label>
-                <Select
-                  showSearch
-                  allowClear
-                  placeholder="Select PO code"
-                  style={{ width: "100%", height: "38px" }}
-                  value={selectedPoCode || undefined}
-                  onChange={handlePoCodeSelect}
-                  disabled={isEdit}
-                  loading={loadingPO}
-                  filterOption={(input, option) =>
-                    option?.label?.toLowerCase().includes(input.toLowerCase())
-                  }
-                  options={poCodes.map((po) => ({
-                    value: po.pocode,
-                    label: po.pocode,
-                  }))}
-                />
-                {loadingPOItems && (
-                  <p className="text-xs text-blue-500 mt-1 flex items-center gap-1">
-                    <span className="inline-block w-3 h-3 border-2 border-blue-400 border-t-transparent rounded-full animate-spin" />
-                    Loading details…
-                  </p>
-                )}
-                {!isEdit && poCodes.length === 0 && !loadingPO && (
+            <div className="col-span-1">
+              <label className={labelClass}>
+                <Hash size={16} /> PO Code
+              </label>
+              <Select
+                showSearch
+                allowClear
+                placeholder="Select PO code"
+                style={{ width: "100%", height: "38px" }}
+                value={selectedPoCode || undefined}
+                onChange={handlePoCodeSelect}
+                disabled={isEdit}
+                loading={loadingPO}
+                filterOption={(input, option) =>
+                  option?.label?.toLowerCase().includes(input.toLowerCase())
+                }
+                options={(isBatchNoMode
+                  ? poCodes.filter((po) => po.isBatchWise === true)
+                  : poCodes
+                ).map((po) => ({
+                  value: po.pocode,
+                  label: po.pocode,
+                }))}
+              />
+              {loadingPOItems && (
+                <p className="text-xs text-blue-500 mt-1 flex items-center gap-1">
+                  <span className="inline-block w-3 h-3 border-2 border-blue-400 border-t-transparent rounded-full animate-spin" />
+                  Loading details…
+                </p>
+              )}
+              {!isEdit &&
+                (isBatchNoMode
+                  ? poCodes.filter((po) => po.isBatchWise === true)
+                  : poCodes
+                ).length === 0 &&
+                !loadingPO && (
                   <p className="text-xs text-gray-400 mt-1">
                     No PO Codes available
                   </p>
                 )}
-              </div>
-            )}
+            </div>
 
             {/* ── NEW: CR Code ── */}
             <div className="col-span-1">
@@ -1985,7 +2046,7 @@ const AddStorePO = () => {
                       defaultMessage="Item Name"
                     />,
                     <FormattedMessage id="COMMON.QTY" defaultMessage="Qty *" />,
-                    ...(isBatchNoMode ? ["Requested Qty"] : []),
+                    ...(isBatchNoMode && selectedCrCode ? ["Requested Qty"] : []),
                     " Available Stock",
 
                     <FormattedMessage id="COMMON.UNIT" defaultMessage="Unit" />,
@@ -2110,7 +2171,7 @@ const AddStorePO = () => {
                               </p>
                             )}
                           </td>
-                          {isBatchNoMode && (
+                          {isBatchNoMode && selectedCrCode && (
                             <td className="px-4 py-2 w-28 text-center">
                               {item.requestedQty != null ? (
                                 <span className="text-xs font-semibold px-2.5 py-1 rounded-lg inline-block whitespace-nowrap bg-slate-100 text-slate-700">
