@@ -10,6 +10,190 @@
 
 ---
 
+## 2026-12-21 — Use d.qty directly without adding extraQty in Generate Purchase Invoice
+- **Date:** 2026-12-21
+- **Title:** Use d.qty directly without adding extraQty in Generate Purchase Invoice
+- **File:** `src/pages/stockmanagement/purchase/AddPurchase.jsx`
+- **What changed:** Removed the `poData.isStoreGenerated` `qty + extraQty` addition in the `[poData]` prefill effect and used `d.qty` directly for `qty`, `total_price`, and `originalQty`.
+- **Why:** `d.qty` from Auto Manual PO already includes `extraQty`, so adding `extraQty` again in Generate Purchase Invoice double-counted it.
+- **Status:** Applied
+
+## 2026-12-21 — Fix ReferenceError on resolvedCrCode in Store Issue PO Code selection
+- **Date:** 2026-12-21
+- **Title:** Fix ReferenceError on resolvedCrCode in Store Issue PO Code selection
+- **File:** `src/pages/stockmanagement/storepo/AddStorePO.jsx`
+- **What changed:** Hoisted `let resolvedCrCode = null` outside `if (po)` in `handlePoCodeSelect` and removed the unintended `resolvedCrCode` block from `handleCrCodeSelect`.
+- **Why:** `resolvedCrCode` was block-scoped inside `if (po)` and referenced outside it, causing a `ReferenceError` and showing `"Failed to load details for selected PO code."` even when `GetByPoCode` succeeded.
+- **Status:** Applied
+
+## 2026-12-21 — Auto-select and override Chef Requisition from po.crId when selecting PO Code in Store Issue
+- **Date:** 2026-12-21
+- **Title:** Auto-select and override Chef Requisition from po.crId when selecting PO Code in Store Issue
+- **File:** `src/pages/stockmanagement/storepo/AddStorePO.jsx`
+- **What changed:** In `handlePoCodeSelect`, when `po.crId` is returned, matched it against `crCodes` (with fallback to `GetAllChefReq(userId)`) and overrode `selectedCrCode` (or cleared it if `!po.crId`), and merged `requestedQty` from `GetMaterialByCrcode` when missing so Batchwise + PO Code + Chef Requisition all work together. Also prioritized `selectedPoCode` over `selectedCrCode` in the `isBatchNoMode` toggle effect.
+- **Why:** Display the PO's linked Chef Requisition in the CR dropdown when selecting a PO Code, override any previously selected CR Code, and keep `Requested Qty` populated when Batchwise, PO Code, and Chef Requisition are all selected.
+- **Status:** Applied
+
+## 2026-12-21 — Auto-calculate Qty as remainingChefRequestedQty + extraQty in Auto Manual PO
+- **Date:** 2026-12-21
+- **Title:** Auto-calculate Qty as remainingChefRequestedQty + extraQty in Auto Manual PO
+- **File:** `src/pages/stockmanagement/auto-manual-po/AddAutoManualPO.jsx`
+- **What changed:** Updated `updateItem` so editing `extraQty` when `isStoreGenerated` is true recalculates `qty = Number(item.remainingChefRequestedQty ?? item.originalQty ?? 0) + (parseFloat(value) || 0)` and updates `total_price`, which is sent in the `AddAutoManualPOApi` payload.
+- **Why:** Automatically reflect `extraQty` changes in `qty` and persist the updated `qty` on Auto Manual PO update.
+- **Status:** Applied
+
+## 2026-12-21 — Auto-calculate Qty as remainingChefReqQty + extraQty in Store Requisition
+- **Date:** 2026-12-21
+- **Title:** Auto-calculate Qty as remainingChefReqQty + extraQty in Store Requisition
+- **File:** `src/pages/stockmanagement/store-requisition/AddStoreRequisition.jsx`
+- **What changed:** Updated `updateExtraQty` so changing `extraQty` when `isContainChefRequisition` is true recalculates `qty = Number(item.remainingChefReqQty ?? item.originalQty ?? 0) + (parseFloat(extraQty) || 0)`, which is then sent in the `AddStoreReq` payload.
+- **Why:** Automatically add `extraQty` to `remainingChefReqQty` in `Qty` and persist the updated `qty` on save.
+- **Status:** Applied
+
+## 2026-12-21 — Make Qty non-editable in Store Requisition when isContainChefRequisition is true
+- **Date:** 2026-12-21
+- **Title:** Make Qty non-editable in Store Requisition when isContainChefRequisition is true
+- **File:** `src/pages/stockmanagement/store-requisition/AddStoreRequisition.jsx`
+- **What changed:** Added `readOnly={isContainChefRequisition}`, `disabled={isContainChefRequisition}`, and disabled styling to the `Qty` input in the selected items list.
+- **Why:** Prevent editing `Qty` when `isContainChefRequisition` is true so only `Extra Qty` can be modified.
+- **Status:** Applied
+
+## 2026-12-21 — Include crId from editData in Store Requisition add/update payload
+- **Date:** 2026-12-21
+- **Title:** Include crId from editData in Store Requisition add/update payload
+- **File:** `src/pages/stockmanagement/store-requisition/AddStoreRequisition.jsx`
+- **What changed:** Added `crId: isEdit ? (editData?.crId || null) : null` to the `AddStoreReq` payload in `save()`.
+- **Why:** Preserve `crId` from the Store Requisition GET response and pass `null` instead of `0` when no `crId` is present.
+- **Status:** Applied
+
+## 2026-12-21 — Make Qty non-editable in Auto Manual PO when isStoreGenerated is true
+- **Date:** 2026-12-21
+- **Title:** Make Qty non-editable in Auto Manual PO when isStoreGenerated is true
+- **File:** `src/pages/stockmanagement/auto-manual-po/AddAutoManualPO.jsx`
+- **What changed:** Added `readOnly={isStoreGenerated}`, `disabled={isStoreGenerated}`, and disabled styling to the `Qty` input in the `Auto Manual PO Details` table.
+- **Why:** Prevent editing `Qty` on Store Requisition-generated Auto Manual POs where only `Extra Qty` is editable.
+- **Status:** Applied
+
+## 2026-12-21 — Disable Purchase Approved toggle and style editable Extra Qty when isStoreGenerated is true
+- **Date:** 2026-12-21
+- **Title:** Disable Purchase Approved toggle and style editable Extra Qty when isStoreGenerated is true
+- **File:** `src/pages/stockmanagement/auto-manual-po/AddAutoManualPO.jsx`
+- **What changed:** Added `disabled={isStoreGenerated}` to the `Purchase Approved` `Switch` and gave the `Extra Qty` input a visible `border-slate-200 bg-white` style.
+- **Why:** Keep `Purchase Approved` non-editable and make `Extra Qty` clearly editable on Store Requisition-generated Auto Manual POs.
+- **Status:** Applied
+
+## 2026-12-21 — Sum qty and extraQty in Generate Purchase Invoice when poData.isStoreGenerated is true
+- **Date:** 2026-12-21
+- **Title:** Sum qty and extraQty in Generate Purchase Invoice when poData.isStoreGenerated is true
+- **File:** `src/pages/stockmanagement/purchase/AddPurchase.jsx`
+- **What changed:** In the `[poData]` prefill effect, computed `effectiveQty = Number(d.qty || 0) + Number(d.extraQty || 0)` when `poData.isStoreGenerated` is true, and used it for `qty`, `total_price`, and `originalQty`.
+- **Why:** Display and save the combined `qty + extraQty` when generating a Purchase Invoice from a Store Requisition-generated Auto Manual PO.
+- **Status:** Applied
+
+## 2026-12-21 — Send PENDING / existing status instead of empty string in Auto Manual PO save/update
+- **Date:** 2026-12-21
+- **Title:** Send PENDING / existing status instead of empty string in Auto Manual PO save/update
+- **File:** `src/pages/stockmanagement/auto-manual-po/AddAutoManualPO.jsx`
+- **What changed:** Changed `status: ""` in `handleSave` payload to `status: isEdit ? (editData?.status || "PENDING") : "PENDING"`.
+- **Why:** Preserve the PO status (`PENDING` or existing `editData.status`) on add/update instead of overwriting it with an empty string.
+- **Status:** Applied
+
+## 2026-12-21 — Support isStoreGenerated, extraQty, and remainingChefRequestedQty in Auto Manual PO
+- **Date:** 2026-12-21
+- **Title:** Support isStoreGenerated, extraQty, and remainingChefRequestedQty in Auto Manual PO
+- **File:** `src/pages/stockmanagement/auto-manual-po/AddAutoManualPO.jsx`
+- **What changed:** Derived `isStoreGenerated` from `editData`, prefilled `extraQty` and `remainingChefRequestedQty` from `editData.details`, rendered a non-editable `Chef Req. Qty` column and editable `Extra Qty` column in the details table when `isStoreGenerated` is true, and included `isStoreGenerated`, `extraQty`, and `remainingChefRequestedQty` in the `AddAutoManualPOApi` add/update payload.
+- **Why:** Support Store Requisition-generated Auto Manual POs by displaying and persisting `extraQty` and non-editable `remainingChefRequestedQty` when `isStoreGenerated` is true.
+- **Status:** Applied
+
+## 2026-12-21 — Show Chef Requested Qty and Extra Qty in Store Requisition Details modal when isContainChefRequisition is true
+- **Date:** 2026-12-21
+- **Title:** Show Chef Requested Qty and Extra Qty in Store Requisition Details modal when isContainChefRequisition is true
+- **File:** `src/pages/stockmanagement/store-requisition/constant.jsx`
+- **What changed:** Checked `isContainChefRequisition` on `record` (with fallback to `record.raw`) inside `ViewModal`, and conditionally rendered `Chef Req. Qty` (`remainingChefReqQty` / `remainingChefRequestedQty`) and `Extra Qty` (`extraQty`) columns in the items table (widening modal width to `740` when shown).
+- **Why:** Display Chef Requested Qty and Extra Qty in the Store Requisition Details view when `isContainChefRequisition` is true.
+- **Status:** Applied
+
+## 2026-12-19 — Generate Auto Manual PO when Store Requisition status is Completed
+- **Date:** 2026-12-19
+- **Title:** Generate Auto Manual PO when Store Requisition status is Completed
+- **File:** `src/services/apiServices.js`, `src/pages/stockmanagement/store-requisition/StoreRequisition.jsx`, `src/pages/stockmanagement/store-requisition/constant.jsx`
+- **What changed:** Added `GenerateAutoManualPoFromStoreReq(srId, userId)` calling `POST /storerequisition/generate-auto-manual-po?srId=${srId}&userId=${userId}`, called it inside `handleStatusChange` when `status` is changed to `COMPLETED`, and added a `Convert to Auto Manual PO` icon button (`ki-filled ki-arrows-loop`) in the Action column for completed Store Requisitions.
+- **Why:** Automatically generate a Manual PO when a Store Requisition is marked as Completed and provide a Convert action icon on completed rows.
+- **Status:** Applied
+
+## 2026-12-19 — Support isContainChefRequisition, remainingChefReqQty, and extraQty in Store Requisition
+- **Date:** 2026-12-19
+- **Title:** Support isContainChefRequisition, remainingChefReqQty, and extraQty in Store Requisition
+- **File:** `src/pages/stockmanagement/store-requisition/AddStoreRequisition.jsx`
+- **What changed:** Read `isContainChefRequisition` from `editData`, mapped `extraQty` and `remainingChefReqQty` from `editData.details`, conditionally rendered the `Rem. CR Qty` and editable `Extra Qty` columns only when `isContainChefRequisition` is true, and sent `isContainChefRequisition`, `extraQty`, and `remainingChefReqQty` in the `AddStoreReq` payload.
+- **Why:** Support Store Requisitions generated from Chef Requisitions by showing and persisting `remainingChefReqQty` and `extraQty` only when `isContainChefRequisition` is true.
+- **Status:** Applied
+
+## 2026-12-18 — Add multi-select Kitchen Type and Party/Event filter to Store Issue Report modal
+- **Date:** 2026-12-18
+- **Title:** Add multi-select Kitchen Type and Party/Event filter to Store Issue Report modal
+- **File:** `src/services/apiServices.js`, `src/pages/stockmanagement/storepo/StorePo.jsx`
+- **What changed:** Updated `generateDatewiseStoreIssueReport` to accept `kitchenTypeIds = []` and `eventId = null` and send them via `axios.post("storepo/datewiseStoreIssueReport", null, { params, paramsSerializer: { indexes: null } })`. In `StorePo.jsx`'s `DateRangeReportModal`, replaced the single Kitchen Type select with an Antd multi-select (`kitchenTypeIds`), fetched Party/Event options via `getpartywitheventforstock(userId)` (`/storepo/getallparties`), added a single-select searchable Party / Event dropdown (`eventId`), and passed both to `generateDatewiseStoreIssueReport`.
+- **Why:** Support filtering the Store Issue Report PDF by multiple kitchen types (`kitchenTypeIds`) and a single optional party/event (`eventId`).
+- **Status:** Applied
+
+## 2026-12-18 — Fix z-index layering between sticky toolbar and table header in Agency Distribution
+- **Date:** 2026-12-18
+- **Title:** Fix z-index layering between sticky toolbar and table header in Agency Distribution
+- **File:** `src/pages/Event/EventMenuAllocationPage/index.jsx`
+- **What changed:** Set the sticky toolbar to `z-[15]` and `TableHeader` to `z-[5]`.
+- **Why:** Both were at `z-10`, causing the table to overlap the sticky toolbar (`Search item` and action buttons) when scrolling while still keeping the toolbar below the `z-20` sidebar.
+- **Status:** Applied
+
+## 2026-12-18 — Map priceLabel, helperLabel, and labourLabel in Vendor Master for Edit modal
+- **Date:** 2026-12-18
+- **Title:** Map priceLabel, helperLabel, and labourLabel in Vendor Master for Edit modal
+- **File:** `src/pages/master/vendor-master/index.jsx`
+- **What changed:** Added `priceLabel: cust.priceLabel || ""`, `helperLabel: cust.helperLabel || ""`, and `labourLabel: cust.labourLabel || ""` to `formatCustomerData`.
+- **Why:** Ensure `priceLabel`, `helperLabel`, and `labourLabel` returned by the Party Master GET API are passed into `AddVendor` (`selectedCustomer`) when editing a vendor.
+- **Status:** Applied
+
+## 2026-12-18 — Add optional priceLabel, helperLabel, and labourLabel fields to Add/Edit Vendor modal
+- **Date:** 2026-12-18
+- **Title:** Add optional priceLabel, helperLabel, and labourLabel fields to Add/Edit Vendor modal
+- **File:** `src/partials/modals/add-vendor/AddVendor.jsx`
+- **What changed:** Added `priceLabel`, `helperLabel`, and `labourLabel` to `initialFormState`, prefilled them from `selectedCustomer` on edit, added optional text inputs for Price Label, Helper Label, and Labour Label (automatically appended to `FormData`), and placed all 6 price & label fields in a single 6-column row (`col-span-full grid grid-cols-2 md:grid-cols-6 gap-3`).
+- **Why:** Allow users to enter optional label/remark text for price, helper price, and labour price and display all 6 fields together in one row.
+- **Status:** Applied
+
+## 2026-12-18 — Show Event Name (with date) column in Receipts and Payments tables
+- **Date:** 2026-12-18
+- **Title:** Show Event Name (with date) column in Receipts and Payments tables
+- **File:** `src/pages/payments/CashRecipet.jsx`, `src/pages/payments/cashrecipetconstant.jsx`, `src/pages/payments/BankPayment.jsx`, `src/pages/payments/constant.jsx`
+- **What changed:** Mapped `eventName: item.eventName || "-"` in `fetchPayment` for both Receipts and Payments and added an `Event Name` column (`accessorKey: "eventName"`) to both column definitions.
+- **Why:** Display the combined event name and event date (`eventName`, e.g., `"ASHTAMI 04/09/2026"`) returned by `Getpaymentvendordata` directly in the Receipts and Payments tables.
+- **Status:** Applied
+
+## 2026-12-18 — Show only Godown stock types in Batch Wise Stock Report dropdown
+- **Date:** 2026-12-18
+- **Title:** Show only Godown stock types in Batch Wise Stock Report dropdown
+- **File:** `src/pages/stockmanagement/stockreport/StockReport.jsx`
+- **What changed:** Added `dwsBGodownTypes` filtered to `(t.mainType ?? t.maintype) === 0` (Godown) with `filterStockTypes`, and used it for the multi-select `Stock Type` dropdown in `Stock Report (Batch Wise)`.
+- **Why:** Restrict the Batch Wise Stock Report's Stock Type filter to Godown options only.
+- **Status:** Applied
+
+## 2026-12-18 — Fix sticky header overlapping sidebar and overflowing in Agency Distribution
+- **Date:** 2026-12-18
+- **Title:** Fix sticky header overlapping sidebar and overflowing in Agency Distribution
+- **File:** `src/pages/Event/EventMenuAllocationPage/index.jsx`
+- **What changed:** Added `min-w-0` to the `col-span-7` container, lowered the sticky toolbar `z-20` to `z-10` so it does not paint over the fixed left sidebar, and added `flex-wrap` (with `flex-1` on the action button group) to the toolbar rows.
+- **Why:** On smaller or horizontally scrolled viewports, the non-wrapping toolbar expanded past `col-span-7` and its `z-20` sticky container overlapped the left navigation sidebar.
+- **Status:** Applied
+
+## 2026-12-18 — Add multi-select Stock Type filter to Batch Wise Stock Report
+- **Date:** 2026-12-18
+- **Title:** Add multi-select Stock Type filter to Batch Wise Stock Report
+- **File:** `src/services/apiServices.js`, `src/pages/stockmanagement/stockreport/StockReport.jsx`
+- **What changed:** Updated `GetBatchWiseStockPdfReport` to accept `stockTypeIds = []` and send it via `axios.get("datewisestockreport/generate-batch-wise-report", { params, paramsSerializer: { indexes: null } })`. Added `dwsBStockTypeIds` state and a multi-select `Stock Type` dropdown in the `Stock Report (Batch Wise)` card in `StockReport.jsx`, passing `dwsBStockTypeIds` to `GetBatchWiseStockPdfReport`.
+- **Why:** Allow filtering the Batch Wise Stock Report PDF by multiple stock types.
+- **Status:** Applied
+
 ## 2026-12-18 — Allow saving Store Issue in batch mode when items have no batch
 - **Date:** 2026-12-18
 - **Title:** Allow saving Store Issue in batch mode when items have no batch

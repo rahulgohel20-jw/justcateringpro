@@ -5,7 +5,7 @@ import { useNavigate } from "react-router";
 import { FormattedMessage, useIntl } from "react-intl";
 import Swal from "sweetalert2";
 import { usePermission } from "@/hooks/usePermission";
-import { DeleteStoreReq, GetAllStoreReq, GetStoreRequisitionPdf, UpdateStoreReqStatus, WhatsAppPdf } from "@/services/apiServices";
+import { DeleteStoreReq, GenerateAutoManualPoFromStoreReq, GetAllStoreReq, GetStoreRequisitionPdf, UpdateStoreReqStatus, WhatsAppPdf } from "@/services/apiServices";
 import { shareViaWhatsApp } from "@/hooks/useWhatsAppShare";
 import { storeRequisitionColumns } from "./constant";
 import useStyle from "./style";
@@ -70,15 +70,73 @@ const [showCompanyDetails, setShowCompanyDetails] = useState(false); // default 
     const result = await Swal.fire({ title: "Change Status?", text: `Are you sure you want to change status to "${status}"?`, icon: "question", showCancelButton: true, confirmButtonText: "Yes, update it!" });
     if (!result.isConfirmed) return;
     try {
-      const response = await UpdateStoreReqStatus(id, status.toUpperCase());
+      const nextStatus = status.toUpperCase();
+      const response = await UpdateStoreReqStatus(id, nextStatus);
       if (!response?.data?.success) throw new Error(response?.data?.msg || "Status update failed");
-      const update = (items) => items.map((item) => item.id === id ? { ...item, status: status.toUpperCase() } : item);
+      const update = (items) => items.map((item) => item.id === id ? { ...item, status: nextStatus } : item);
       setRows(update);
       setOriginalRows(update);
+
+      if (nextStatus === "COMPLETED") {
+        const poRes = await GenerateAutoManualPoFromStoreReq(id, userId);
+        if (poRes?.data?.success) {
+          Swal.fire({
+            icon: "success",
+            title: "Updated!",
+            text: poRes?.data?.msg || "Manual PO generated successfully.",
+            timer: 1800,
+            showConfirmButton: false,
+          });
+          return;
+        }
+        Swal.fire({
+          icon: "warning",
+          title: "Status Updated",
+          text: poRes?.data?.msg || "Status updated, but failed to generate Manual PO.",
+        });
+        return;
+      }
+
       Swal.fire({ icon: "success", title: "Updated!", timer: 1200, showConfirmButton: false });
     } catch (error) {
       console.error(error);
       Swal.fire({ icon: "error", title: "Error", text: "Something went wrong while updating status." });
+    }
+  };
+
+  const handleConvertPo = async (item) => {
+    const result = await Swal.fire({
+      title: "Convert to Auto Manual PO?",
+      text: `Generate Auto Manual PO for ${item.crcode}?`,
+      icon: "question",
+      showCancelButton: true,
+      confirmButtonText: "Yes, convert!",
+    });
+    if (!result.isConfirmed) return;
+    try {
+      const poRes = await GenerateAutoManualPoFromStoreReq(item.id, userId);
+      if (poRes?.data?.success) {
+        Swal.fire({
+          icon: "success",
+          title: "Success!",
+          text: poRes?.data?.msg || "Manual PO generated successfully.",
+          timer: 1800,
+          showConfirmButton: false,
+        });
+      } else {
+        Swal.fire({
+          icon: "error",
+          title: "Error",
+          text: poRes?.data?.msg || "Failed to generate Manual PO.",
+        });
+      }
+    } catch (error) {
+      console.error(error);
+      Swal.fire({
+        icon: "error",
+        title: "Error",
+        text: error?.response?.data?.msg || "Failed to generate Manual PO.",
+      });
     }
   };
 
@@ -158,7 +216,7 @@ const handleWhatsApp = (item) => {
           {permission.add && <button className="btn btn-primary" onClick={() => navigate("/stock-management/add-store-requisition")}><i className="ki-filled ki-plus"></i>{" "}<FormattedMessage id="USER.STORE_REQUISITION.ADD" defaultMessage="Add Store Requisition" /></button>}
       </div>
       </div>
-      <TableComponent columns={storeRequisitionColumns((item) => navigate("/stock-management/add-store-requisition", { state: { editData: item.raw } }), handleDelete, handlePrint, handleStatusChange, permission, handleWhatsApp)} data={rows} paginationSize={100} loading={loading} />
+      <TableComponent columns={storeRequisitionColumns((item) => navigate("/stock-management/add-store-requisition", { state: { editData: item.raw } }), handleDelete, handlePrint, handleStatusChange, permission, handleWhatsApp, handleConvertPo)} data={rows} paginationSize={100} loading={loading} />
     </Container>
    {showLangSelect && <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/40">
   <div className="bg-white rounded-xl shadow-xl p-6 w-[300px]">

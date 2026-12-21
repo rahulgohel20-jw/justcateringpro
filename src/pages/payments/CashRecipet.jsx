@@ -252,6 +252,7 @@ const CashRecipet = () => {
           accountname: item.vendorName,
           vendorId: item.vendorId,
           eventId: item.eventId,
+          eventName: item.eventName || "-",
           referenceId: item.referenceId,
           remarks: item.remarks,
           vendorCat: item.vendorCat ?? item.vendorCategory ?? item.type ?? "",

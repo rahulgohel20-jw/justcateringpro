@@ -338,6 +338,8 @@ export default function StockReport() {
   const [dwsBRawMaterials, setDwsBRawMaterials] = useState([]);
   const [dwsBRawMaterialLoading, setDwsBRawMaterialLoading] = useState(false);
   const [dwsBBatchOptions, setDwsBBatchOptions] = useState([]);
+  const [dwsBStockTypeIds, setDwsBStockTypeIds] = useState([]);
+  const [dwsBGodownTypes, setDwsBGodownTypes] = useState([]);
   const [dwsBPrintLoading, setDwsBPrintLoading] = useState(false);
 
   // Preview modal state
@@ -505,6 +507,14 @@ export default function StockReport() {
         setDwsAllTypes(all);
         setDwsGodownTypes(godown);
         setDwsKitchenTypes(kitchen);
+        setDwsBGodownTypes(
+          filterStockTypes(
+            parse(allRes).filter((t) => (t.mainType ?? t.maintype) === 0),
+          ).map((t) => ({
+            value: t.stocktypeid ?? t.stockTypeId ?? t.id,
+            label: t.nameEnglish,
+          })),
+        );
       } catch (err) {
         console.error("Stock type load error:", err);
       }
@@ -811,7 +821,7 @@ export default function StockReport() {
         {canAccessBatchWise && (
           <SectionCard icon={ClipboardList} title="Stock Report (Batch Wise)">
             <div className="flex flex-col gap-4">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <SelectField
                   label="Item Category"
                   value={dwsBCategory}
@@ -842,6 +852,22 @@ export default function StockReport() {
                     options={dwsBRawMaterials}
                   />
                 </div>
+
+                <div className="flex flex-col">
+                  <FieldLabel>Stock Type</FieldLabel>
+                  <Select
+                    mode="multiple"
+                    allowClear
+                    showSearch
+                    optionFilterProp="label"
+                    maxTagCount="responsive"
+                    placeholder="All Godowns"
+                    value={dwsBStockTypeIds}
+                    onChange={setDwsBStockTypeIds}
+                    options={dwsBGodownTypes}
+                    className="w-full [&_.ant-select-selector]:!min-h-[38px] [&_.ant-select-selector]:!rounded-lg [&_.ant-select-selector]:!border-gray-200"
+                  />
+                </div>
               </div>
 
               <div className="flex justify-end gap-2">
@@ -857,6 +883,7 @@ export default function StockReport() {
                               dwsBCategory || -1,
                               dwsBRawMaterialId || -1,
                               isCompanyDetails,
+                              dwsBStockTypeIds,
                             ),
                           setDwsBPrintLoading,
                         ),

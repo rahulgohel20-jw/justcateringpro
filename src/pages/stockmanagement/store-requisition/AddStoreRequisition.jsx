@@ -53,6 +53,7 @@ const AddStoreRequisition = () => {
   const location = useLocation();
   const editData = location.state?.editData;
   const isEdit = Boolean(editData);
+  const isContainChefRequisition = Boolean(editData?.isContainChefRequisition);
   const userId = localStorage.getItem("userId");
  
   const { filterStockTypes } = useStockTypePermission();
@@ -145,7 +146,9 @@ const fetchSupplier = async () => {
         nameEnglish: item.rawMaterialNameEng || item.rawMaterialName || "",
         nameGujarati: item.rawMaterialNameGuj || "",
         nameHindi: item.rawMaterialNameHin || "",
-        qty: item.qty || "",
+        qty: item.qty ?? "",
+        extraQty: item.extraQty ?? 0,
+        remainingChefReqQty: item.remainingChefReqQty ?? 0,
         unit: item.unitName || "",
         originalQty: item.qty || 0,
       })),
@@ -224,6 +227,19 @@ const fetchSupplier = async () => {
         item.rawMaterialId === id ? { ...item, qty } : item,
       ),
     );
+  const updateExtraQty = (id, extraQty) =>
+    setItems((current) =>
+      current.map((item) => {
+        if (item.rawMaterialId !== id) return item;
+        const baseQty = Number(item.remainingChefReqQty ?? item.originalQty ?? 0);
+        const nextQty = baseQty + (parseFloat(extraQty) || 0);
+        return {
+          ...item,
+          extraQty,
+          qty: isContainChefRequisition ? nextQty : item.qty,
+        };
+      }),
+    );
   const addOrUpdateQty = (raw, qty) =>
     setItems((current) => {
       const id = raw.id || raw.rawMaterialId;
@@ -241,6 +257,8 @@ const fetchSupplier = async () => {
           nameGujarati: raw.nameGujarati || "",
           nameHindi: raw.nameHindi || "",
           qty,
+          extraQty: 0,
+          remainingChefReqQty: 0,
           unit: raw.unit?.nameEnglish || raw.unit || "",
         },
       ];
@@ -255,7 +273,11 @@ const fetchSupplier = async () => {
         title: "Validation",
         text: "Please select a stock type.",
       });
-    const selected = items.filter((item) => Number(item.qty) > 0);
+    const selected = items.filter(
+      (item) =>
+        Number(item.qty) > 0 ||
+        (isContainChefRequisition && Number(item.extraQty) > 0),
+    );
     if (!selected.length)
       return Swal.fire({
         icon: "warning",
@@ -275,16 +297,22 @@ const fetchSupplier = async () => {
       setSaving(true);
       await AddStoreReq({
         id: isEdit ? editData.id : 0,
+        crId: isEdit ? (editData?.crId || null) : null,
         userId: Number(userId),
         voucher: form.voucher,
         crdate: formatDate(form.date),
         partyId: form.party_id,
         stockTypeId: form.stock_type_id,
         invoicetype: form.invoice_type,
+        isContainChefRequisition,
         remarks: form.remark,
         details: selected.map((item) => ({
           rawMaterialId: item.rawMaterialId,
-          qty: Number(item.qty),
+          qty: Number(item.qty) || 0,
+          extraQty: isContainChefRequisition ? Number(item.extraQty) || 0 : 0,
+          remainingChefReqQty: isContainChefRequisition
+            ? Number(item.remainingChefReqQty) || 0
+            : 0,
         })),
       });
       await Swal.fire({
@@ -631,13 +659,21 @@ const fetchSupplier = async () => {
               <p className="mt-2">No items added yet</p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-3">
+            <div
+              className={`grid grid-cols-1 ${
+                isContainChefRequisition ? "md:grid-cols-2" : "md:grid-cols-3"
+              }`}
+            >
               {items.map((item, index) => {
                 const filled = item.qty !== "" && Number(item.qty) > 0;
                 return (
                   <div
                     key={item.rawMaterialId}
-                    className={`grid grid-cols-[2.5rem_1fr_6rem_4rem_2rem] items-center gap-2 px-4 py-3 border-b border-slate-100 ${filled ? "bg-emerald-50/40" : ""}`}
+                    className={`grid ${
+                      isContainChefRequisition
+                        ? "grid-cols-[2.2rem_1fr_5.5rem_5.5rem_5.5rem_4rem_2rem]"
+                        : "grid-cols-[2.5rem_1fr_6rem_4rem_2rem]"
+                    } items-center gap-2 px-4 py-3 border-b border-slate-100 ${filled ? "bg-emerald-50/40" : ""}`}
                   >
                     <span className="text-xs text-slate-400">{index + 1}</span>
                     <span
@@ -646,15 +682,56 @@ const fetchSupplier = async () => {
                     >
                       {nameFor(item, language)}
                     </span>
-                    <input
-                      type="tel"
-                      value={item.qty}
-                      onChange={(event) =>
-                        updateQty(item.rawMaterialId, event.target.value)
-                      }
-                      className={`px-2 py-1 text-sm border rounded-lg text-center transition-all focus:outline-none focus:ring-1 ${filled ? "border-emerald-300 bg-white text-emerald-700 focus:border-emerald-400 focus:ring-emerald-200" : "border-blue-300 bg-blue-50 text-blue-700 placeholder-blue-400 focus:border-blue-400 focus:ring-blue-200"}`}
-                      placeholder="0"
-                    />
+                    <div className="flex flex-col">
+                      {isContainChefRequisition && (
+                        <span className="text-[10px] text-slate-400 text-center mb-0.5">
+                          Qty
+                        </span>
+                      )}
+                      <input
+                        type="tel"
+                        value={item.qty}
+                        readOnly={isContainChefRequisition}
+                        disabled={isContainChefRequisition}
+                        onChange={(event) =>
+                          updateQty(item.rawMaterialId, event.target.value)
+                        }
+                        className={`px-2 py-1 text-sm border rounded-lg text-center transition-all focus:outline-none focus:ring-1 ${
+                          isContainChefRequisition
+                            ? "border-slate-200 bg-slate-100 text-slate-500 cursor-not-allowed"
+                            : filled
+                              ? "border-emerald-300 bg-white text-emerald-700 focus:border-emerald-400 focus:ring-emerald-200"
+                              : "border-blue-300 bg-blue-50 text-blue-700 placeholder-blue-400 focus:border-blue-400 focus:ring-blue-200"
+                        }`}
+                        placeholder="0"
+                      />
+                    </div>
+                    {isContainChefRequisition && (
+                      <>
+                        <div className="flex flex-col items-center">
+                          <span className="text-[10px] text-slate-400 text-center mb-0.5">
+                            Rem. CR Qty
+                          </span>
+                          <span className="w-full px-2 py-1 text-xs font-semibold rounded-lg text-center bg-slate-100 text-slate-700">
+                            {item.remainingChefReqQty ?? 0}
+                          </span>
+                        </div>
+                        <div className="flex flex-col">
+                          <span className="text-[10px] text-slate-400 text-center mb-0.5">
+                            Extra Qty
+                          </span>
+                          <input
+                            type="tel"
+                            value={item.extraQty ?? ""}
+                            onChange={(event) =>
+                              updateExtraQty(item.rawMaterialId, event.target.value)
+                            }
+                            className="px-2 py-1 text-sm border border-blue-300 bg-blue-50 text-blue-700 placeholder-blue-400 rounded-lg text-center transition-all focus:outline-none focus:ring-1 focus:border-blue-400 focus:ring-blue-200"
+                            placeholder="0"
+                          />
+                        </div>
+                      </>
+                    )}
                     <span className="text-xs text-slate-500 truncate">
                       {item.unit || "-"}
                     </span>

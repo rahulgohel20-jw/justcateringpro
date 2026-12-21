@@ -19,11 +19,11 @@ const AddVendor = ({
   setIsModalOpen,
   selectedCustomer,
   filterType = "all",
-  refreshData = () => {},
+  refreshData = () => { },
 }) => {
   if (!isModalOpen) return null;
   const intl = useIntl();
-const langConfig = getLangConfig();
+  const langConfig = getLangConfig();
   const [imagePreview, setImagePreview] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
   const [categories, setCategories] = useState([]);
@@ -53,28 +53,31 @@ const langConfig = getLangConfig();
 
   const today = new Date().toISOString().split("T")[0];
   // Initial form state
- const initialFormState = {
-  id: "",
-  nameEnglish: "",
-  nameGujarati: "",
-  nameHindi: "",
-  addressEnglish: "",
-  addressGujarati: "",
-  addressHindi: "",
-  email: "",
-  mobileno: "",
-  altMobileno: "",
-  gst: "",
-  bdate: "",
-  contactCategoryId: "",
-  document: "",
-  price: "",
-  helperPrice: "",
-  counterPrice: "",
-  opb: "",
-  opbDate: today,
-  type: "",
-};
+  const initialFormState = {
+    id: "",
+    nameEnglish: "",
+    nameGujarati: "",
+    nameHindi: "",
+    addressEnglish: "",
+    addressGujarati: "",
+    addressHindi: "",
+    email: "",
+    mobileno: "",
+    altMobileno: "",
+    gst: "",
+    bdate: "",
+    contactCategoryId: "",
+    document: "",
+    price: "",
+    priceLabel: "",
+    helperPrice: "",
+    helperLabel: "",
+    counterPrice: "",
+    labourLabel: "",
+    opb: "",
+    opbDate: today,
+    type: "",
+  };
 
   const [formData, setFormData] = useState(initialFormState);
 
@@ -112,43 +115,43 @@ const langConfig = getLangConfig();
 
   const userData = localStorage.getItem("userId");
 
- const debounceRef = useRef(null);
+  const debounceRef = useRef(null);
 
-// Name translation
-useEffect(() => {
-  if (debounceRef.current) clearTimeout(debounceRef.current);
-  if (!formData.nameEnglish?.trim()) {
-    setFormData((prev) => ({ ...prev, nameGujarati: "", nameHindi: "" }));
-    return;
-  }
-  debounceRef.current = setTimeout(async () => {
-    try {
-      const res = await Translateapi(formData.nameEnglish);
-      const { regional, hindi } = extractTranslations(res?.data?.data || res?.data || {});
-      setFormData((prev) => ({ ...prev, nameGujarati: regional, nameHindi: hindi }));
-    } catch (err) { console.error(err); }
-  }, 500);
-  return () => clearTimeout(debounceRef.current);
-}, [formData.nameEnglish]);
+  // Name translation
+  useEffect(() => {
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+    if (!formData.nameEnglish?.trim()) {
+      setFormData((prev) => ({ ...prev, nameGujarati: "", nameHindi: "" }));
+      return;
+    }
+    debounceRef.current = setTimeout(async () => {
+      try {
+        const res = await Translateapi(formData.nameEnglish);
+        const { regional, hindi } = extractTranslations(res?.data?.data || res?.data || {});
+        setFormData((prev) => ({ ...prev, nameGujarati: regional, nameHindi: hindi }));
+      } catch (err) { console.error(err); }
+    }, 500);
+    return () => clearTimeout(debounceRef.current);
+  }, [formData.nameEnglish]);
 
-const debounceAddressRef = useRef(null);
+  const debounceAddressRef = useRef(null);
 
 
-useEffect(() => {
-  if (debounceAddressRef.current) clearTimeout(debounceAddressRef.current);
-  if (!formData.addressEnglish?.trim()) {
-    setFormData((prev) => ({ ...prev, addressGujarati: "", addressHindi: "" }));
-    return;
-  }
-  debounceAddressRef.current = setTimeout(async () => {
-    try {
-      const res = await Translateapi(formData.addressEnglish);
-      const { regional, hindi } = extractTranslations(res?.data?.data || res?.data || {});
-      setFormData((prev) => ({ ...prev, addressGujarati: regional, addressHindi: hindi }));
-    } catch (err) { console.error(err); }
-  }, 500);
-  return () => clearTimeout(debounceAddressRef.current);
-}, [formData.addressEnglish]);
+  useEffect(() => {
+    if (debounceAddressRef.current) clearTimeout(debounceAddressRef.current);
+    if (!formData.addressEnglish?.trim()) {
+      setFormData((prev) => ({ ...prev, addressGujarati: "", addressHindi: "" }));
+      return;
+    }
+    debounceAddressRef.current = setTimeout(async () => {
+      try {
+        const res = await Translateapi(formData.addressEnglish);
+        const { regional, hindi } = extractTranslations(res?.data?.data || res?.data || {});
+        setFormData((prev) => ({ ...prev, addressGujarati: regional, addressHindi: hindi }));
+      } catch (err) { console.error(err); }
+    }, 500);
+    return () => clearTimeout(debounceAddressRef.current);
+  }, [formData.addressEnglish]);
 
   useEffect(() => {
     if (isModalOpen && categories.length === 0) {
@@ -161,31 +164,34 @@ useEffect(() => {
       if (selectedCustomer) {
         const parsedDate = parseBirthdate(selectedCustomer.birthdate);
         const opbDate = parseBirthdate(selectedCustomer.opbDate);
-       setFormData({
-  id: selectedCustomer.customerid || "",
-  nameEnglish: selectedCustomer.customer || "",
-  nameGujarati: selectedCustomer.nameGujarati || "",
-  nameHindi: selectedCustomer.nameHindi || "",
-  addressEnglish: selectedCustomer.address || "",
-  addressGujarati: selectedCustomer.addressGujarati || "",
-  addressHindi: selectedCustomer.addressHindi || "",
-  email: selectedCustomer.email || "",
-  mobileno: selectedCustomer.mobile || "",
-  altMobileno: selectedCustomer.altMobileno || "",
-  gst: selectedCustomer.gst || "",
-  bdate: parsedDate,
-  document: selectedCustomer.document || "",
-  price: selectedCustomer.price || "",
-  helperPrice: selectedCustomer.helperPrice || "",
-  counterPrice: selectedCustomer.counterPrice || "",
-  contactCategoryId:
-    selectedCustomer.contactCategoryId ||
-    selectedCustomer.contact_type ||
-    "",
-  opb: selectedCustomer.opb || "",
-  opbDate: opbDate || today,
-  type: selectedCustomer.type || "",
-});
+        setFormData({
+          id: selectedCustomer.customerid || "",
+          nameEnglish: selectedCustomer.customer || "",
+          nameGujarati: selectedCustomer.nameGujarati || "",
+          nameHindi: selectedCustomer.nameHindi || "",
+          addressEnglish: selectedCustomer.address || "",
+          addressGujarati: selectedCustomer.addressGujarati || "",
+          addressHindi: selectedCustomer.addressHindi || "",
+          email: selectedCustomer.email || "",
+          mobileno: selectedCustomer.mobile || "",
+          altMobileno: selectedCustomer.altMobileno || "",
+          gst: selectedCustomer.gst || "",
+          bdate: parsedDate,
+          document: selectedCustomer.document || "",
+          price: selectedCustomer.price || "",
+          priceLabel: selectedCustomer.priceLabel || "",
+          helperPrice: selectedCustomer.helperPrice || "",
+          helperLabel: selectedCustomer.helperLabel || "",
+          counterPrice: selectedCustomer.counterPrice || "",
+          labourLabel: selectedCustomer.labourLabel || "",
+          contactCategoryId:
+            selectedCustomer.contactCategoryId ||
+            selectedCustomer.contact_type ||
+            "",
+          opb: selectedCustomer.opb || "",
+          opbDate: opbDate || today,
+          type: selectedCustomer.type || "",
+        });
 
         if (selectedCustomer.image) {
           setImagePreview(`/uploads/${selectedCustomer.image}`);
@@ -211,7 +217,7 @@ useEffect(() => {
       let filteredCategories = allCategories;
 
       if (filterType === "labour") {
-       
+
         filteredCategories = allCategories.filter(
           (cat) => cat.contactType?.id === 2,
         );
@@ -371,19 +377,19 @@ useEffect(() => {
           setIsModalOpen(true);
         }
       }
-   } catch (error) {
-  console.error("Error saving vendor:", error);
+    } catch (error) {
+      console.error("Error saving vendor:", error);
 
-  Swal.fire({
-    icon: "error",
-    title: "Error!",
-    text: error?.response?.data?.msg || error.message || "Failed to save vendor. Please try again.",
-    timer: 3000,
-    showConfirmButton: false,
-  });
-} finally {
-  setIsLoading(false);
-}
+      Swal.fire({
+        icon: "error",
+        title: "Error!",
+        text: error?.response?.data?.msg || error.message || "Failed to save vendor. Please try again.",
+        timer: 3000,
+        showConfirmButton: false,
+      });
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const handleModalClose = () => {
@@ -393,9 +399,9 @@ useEffect(() => {
         value &&
         value !== "" &&
         value !==
-          initialFormState[
-            Object.keys(formData).find((key) => formData[key] === value)
-          ],
+        initialFormState[
+        Object.keys(formData).find((key) => formData[key] === value)
+        ],
     );
 
     if (hasFormData && !formData.id) {
@@ -427,11 +433,11 @@ useEffect(() => {
   };
 
   return (
-   <div className="fixed inset-0 flex items-center justify-center bg-black/50 z-[110] p-4">
+    <div className="fixed inset-0 flex items-center justify-center bg-black/50 z-[110] p-4">
       <div
-      className="bg-[#F2F7FB] rounded-xl w-full max-w-5xl p-6 relative"
-      onClick={(e) => e.stopPropagation()}   
-    >
+        className="bg-[#F2F7FB] rounded-xl w-full max-w-5xl p-6 relative"
+        onClick={(e) => e.stopPropagation()}
+      >
         {/* Header */}
         <div className="flex justify-between items-center mb-6">
           <h2 className="text-xl font-semibold">
@@ -460,27 +466,27 @@ useEffect(() => {
         <div className="overflow-y-auto max-h-[90vh]">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {/* Name fields */}
-           <div className="md:col-span-3">
-  <MultiLangInputBox
-    formData={formData}
-    setFormData={setFormData}
-    label="Name"
-    cols={3}
-    keys={{ english: "nameEnglish", regional: "nameGujarati", hindi: "nameHindi" }}
-    error={errors.nameEnglish}
-  />
-</div>
+            <div className="md:col-span-3">
+              <MultiLangInputBox
+                formData={formData}
+                setFormData={setFormData}
+                label="Name"
+                cols={3}
+                keys={{ english: "nameEnglish", regional: "nameGujarati", hindi: "nameHindi" }}
+                error={errors.nameEnglish}
+              />
+            </div>
 
-{/* Address fields */}
-<div className="md:col-span-3">
-  <MultiLangInputBox
-    formData={formData}
-    setFormData={setFormData}
-    label="Address"
-    cols={3}
-    keys={{ english: "addressEnglish", regional: "addressGujarati", hindi: "addressHindi" }}
-  />
-</div>
+            {/* Address fields */}
+            <div className="md:col-span-3">
+              <MultiLangInputBox
+                formData={formData}
+                setFormData={setFormData}
+                label="Address"
+                cols={3}
+                keys={{ english: "addressEnglish", regional: "addressGujarati", hindi: "addressHindi" }}
+              />
+            </div>
             {/* Contact Category */}
             <div className="flex flex-col gap-1">
               <label className="text-gray-600">
@@ -494,11 +500,10 @@ useEffect(() => {
               </label>
               <div className="flex items-center gap-2">
                 <select
-                  className={`border rounded-lg p-2 w-full ${
-                    errors.contactCategoryId
-                      ? "border-red-500"
-                      : "border-gray-300"
-                  }`}
+                  className={`border rounded-lg p-2 w-full ${errors.contactCategoryId
+                    ? "border-red-500"
+                    : "border-gray-300"
+                    }`}
                   name="contactCategoryId"
                   value={formData.contactCategoryId}
                   onChange={handleChange}
@@ -649,62 +654,122 @@ useEffect(() => {
                 onChange={handleChange}
               />
             </div>
-<div>
-  <InputSimple
-    label={
-      <FormattedMessage
-        id="USER.MASTER.PRICE"
-        defaultMessage="Price"
-      />
-    }
-    name="price"
-    placeholder={intl.formatMessage({
-      id: "USER.MASTER.PRICE",
-      defaultMessage: "Price",
-    })}
-    type="tel"
-    value={formData.price}
-    onChange={handleChange}
-  />
-</div>
+            <div className="col-span-full grid grid-cols-2 md:grid-cols-6 gap-3">
+              <div>
+                <InputSimple
+                  label={
+                    <FormattedMessage
+                      id="USER.MASTER.PRICE"
+                      defaultMessage="Price"
+                    />
+                  }
+                  name="price"
+                  placeholder={intl.formatMessage({
+                    id: "USER.MASTER.PRICE",
+                    defaultMessage: "Price",
+                  })}
+                  type="tel"
+                  value={formData.price}
+                  onChange={handleChange}
+                />
+              </div>
+              <div>
+                <InputSimple
+                  label={
+                    <FormattedMessage
+                      id="USER.MASTER.PRICE_LABEL"
+                      defaultMessage="Price Label"
+                    />
+                  }
+                  name="priceLabel"
+                  placeholder={intl.formatMessage({
+                    id: "USER.MASTER.PRICE_LABEL",
+                    defaultMessage: "Price Label",
+                  })}
+                  type="text"
+                  value={formData.priceLabel}
+                  onChange={handleChange}
+                />
+              </div>
+              <div>
+                <InputSimple
+                  label={
+                    <FormattedMessage
+                      id="USER.MASTER.HELPER_PRICE"
+                      defaultMessage="Helper Price"
+                    />
+                  }
+                  name="helperPrice"
+                  placeholder={intl.formatMessage({
+                    id: "USER.MASTER.HELPER_PRICE",
+                    defaultMessage: "Helper Price",
+                  })}
+                  type="tel"
+                  value={formData.helperPrice}
+                  onChange={handleChange}
+                />
+              </div>
+              <div>
+                <InputSimple
+                  label={
+                    <FormattedMessage
+                      id="USER.MASTER.HELPER_LABEL"
+                      defaultMessage="Helper Label"
+                    />
+                  }
+                  name="helperLabel"
+                  placeholder={intl.formatMessage({
+                    id: "USER.MASTER.HELPER_LABEL",
+                    defaultMessage: "Helper Label",
+                  })}
+                  type="text"
+                  value={formData.helperLabel}
+                  onChange={handleChange}
+                />
+              </div>
 
-<div>
-  <InputSimple
-    label={
-      <FormattedMessage
-        id="USER.MASTER.HELPER_PRICE"
-        defaultMessage="Helper Price"
-      />
-    }
-    name="helperPrice"
-    placeholder={intl.formatMessage({
-      id: "USER.MASTER.HELPER_PRICE",
-      defaultMessage: "Helper Price",
-    })}
-    type="tel"
-    value={formData.helperPrice}
-    onChange={handleChange}
-  />
-</div>
+              <div>
+                <InputSimple
+                  label={
+                    <FormattedMessage
+                      id="USER.MASTER.COUNTER_PRICE"
+                      defaultMessage="Labour Price"
+                    />
+                  }
+                  name="counterPrice"
+                  placeholder={intl.formatMessage({
+                    id: "USER.MASTER.COUNTER_PRICE",
+                    defaultMessage: "Labour Price",
+                  })}
+                  type="tel"
+                  value={formData.counterPrice}
+                  onChange={handleChange}
+                />
+              </div>
 
-<div>
-  <InputSimple
-    label={
-      <FormattedMessage
-        id="USER.MASTER.COUNTER_PRICE"
-        defaultMessage="Labour Price"
-      />
-    }
-    name="counterPrice"
-    placeholder={intl.formatMessage({
-      id: "USER.MASTER.COUNTER_PRICE",
-      defaultMessage: "Labour Price",
-    })}
-    type="tel"
-    value={formData.counterPrice}
-    onChange={handleChange}
-  />
-</div>
+
+
+
+
+              <div>
+                <InputSimple
+                  label={
+                    <FormattedMessage
+                      id="USER.MASTER.LABOUR_LABEL"
+                      defaultMessage="Labour Label"
+                    />
+                  }
+                  name="labourLabel"
+                  placeholder={intl.formatMessage({
+                    id: "USER.MASTER.LABOUR_LABEL",
+                    defaultMessage: "Labour Label",
+                  })}
+                  type="text"
+                  value={formData.labourLabel}
+                  onChange={handleChange}
+                />
+              </div>
+            </div>
 
             {/* Document Type */}
             <div className="flex flex-col w-full">
@@ -935,9 +1000,8 @@ const InputSimple = ({
       name={name}
       value={value}
       onChange={onChange}
-      className={`border rounded-lg p-2 w-full ${
-        error ? "border-red-500" : "border-gray-300"
-      }`}
+      className={`border rounded-lg p-2 w-full ${error ? "border-red-500" : "border-gray-300"
+        }`}
       placeholder={placeholder}
       required={required}
     />

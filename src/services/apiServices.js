@@ -2548,15 +2548,24 @@ export const GetBatchWiseStockPdfReport = (
   catId = -1,
   rawMaterialId = -1,
   isCompanyDetails = 0,
+  stockTypeIds = [],
 ) => {
-  const params = new URLSearchParams({
+  const params = {
     batchNo: batchNo || "",
-    categoryId: String(catId ?? -1),
-    isCompanyDetails: String(isCompanyDetails ?? 0),
-    rawMaterialId: String(rawMaterialId ?? -1),
-    userId: String(userId),
+    categoryId: catId ?? -1,
+    isCompanyDetails: isCompanyDetails ?? 0,
+    rawMaterialId: rawMaterialId ?? -1,
+    userId,
+  };
+
+  if (Array.isArray(stockTypeIds) && stockTypeIds.length > 0) {
+    params.stockTypeIds = stockTypeIds;
+  }
+
+  return axios.get("datewisestockreport/generate-batch-wise-report", {
+    params,
+    paramsSerializer: { indexes: null },
   });
-  return GET(`datewisestockreport/generate-batch-wise-report?${params.toString()}`);
 };
 
 export const GetAllBatchNo = (userId) => {
@@ -2625,6 +2634,9 @@ export const AddStoreReq = (data) => {
 };
 export const DeleteStoreReq = (crId) => {
   return DELETE(`/storerequisition/delete/${crId}`);
+};
+export const GenerateAutoManualPoFromStoreReq = (srId, userId) => {
+  return POST(`/storerequisition/generate-auto-manual-po?srId=${srId}&userId=${userId}`);
 };
 
 export const GenerateSOT = (data) => {
@@ -3916,9 +3928,37 @@ export const getAllInquiryfortapregister = () => {
   return GET(`/tap-inquiry/getall`,);
 };
 
-export const generateDatewiseStoreIssueReport = (startDate, endDate, userId, isCompanyDetails, isWithPrice, priceType, kitchenTypeId) => {
-  return POST(`storepo/datewiseStoreIssueReport?startDate=${startDate}&endDate=${endDate}&userId=${userId}&isCompanyDetails=${isCompanyDetails}&isWithPrice=${isWithPrice}&priceType=${priceType}&kitchenTypeId=${kitchenTypeId}`);
-}
+export const generateDatewiseStoreIssueReport = (
+  startDate,
+  endDate,
+  userId,
+  isCompanyDetails,
+  isWithPrice,
+  priceType,
+  kitchenTypeIds = [],
+  eventId = null,
+) => {
+  const params = {
+    startDate,
+    endDate,
+    userId,
+    isCompanyDetails,
+    isWithPrice,
+    priceType,
+  };
+
+  if (Array.isArray(kitchenTypeIds) && kitchenTypeIds.length > 0) {
+    params.kitchenTypeIds = kitchenTypeIds;
+  }
+  if (eventId != null && eventId !== "" && Number(eventId) !== -1) {
+    params.eventId = eventId;
+  }
+
+  return axios.post("storepo/datewiseStoreIssueReport", null, {
+    params,
+    paramsSerializer: { indexes: null },
+  });
+};
 
 
 export const isActiveUserNotification = (data) => {
