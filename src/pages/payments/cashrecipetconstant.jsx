@@ -45,6 +45,20 @@ export const columns = [
     ),
   },
   {
+    accessorKey: "eventName",
+    header: ({ column }) => (
+      <DataGridColumnHeader
+        column={column}
+        title={
+          <FormattedMessage
+            id="COMMON.EVENTNAME"
+            defaultMessage="Event Name"
+          />
+        }
+      />
+    ),
+  },
+  {
     accessorKey: "modeofpayment",
     header: ({ column }) => (
       <DataGridColumnHeader

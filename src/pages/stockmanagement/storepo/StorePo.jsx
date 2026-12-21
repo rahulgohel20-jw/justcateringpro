@@ -1,4 +1,5 @@
 import { Fragment, useState, useEffect, useCallback, useRef } from "react";
+import { Select } from "antd";
 import { Container } from "@/components/container";
 import { TableComponent } from "@/components/table/TableComponent";
 import { columns, getRowClassName } from "./constant";
@@ -17,6 +18,7 @@ import {
   WhatsAppPdf,
   GetStockTypeByUserId,
   StatusStorePO,
+  getpartywitheventforstock,
 } from "../../../services/apiServices";
 import { usePermission } from "../../../hooks/usePermission";
 import Swal from "sweetalert2";
@@ -229,9 +231,12 @@ const DateRangeReportModal = ({ onClose, onConfirm, loading }) => {
   const [isCompanyDetails, setIsCompanyDetails] = useState(false);
   const [isRate, setIsRate] = useState(false);
   const [priceType, setPriceType] = useState("");
-  const [kitchenTypeId, setKitchenTypeId] = useState("");
+  const [kitchenTypeIds, setKitchenTypeIds] = useState([]);
   const [kitchenTypes, setKitchenTypes] = useState([]);
   const [kitchenLoading, setKitchenLoading] = useState(false);
+  const [eventId, setEventId] = useState(undefined);
+  const [partyEvents, setPartyEvents] = useState([]);
+  const [partyLoading, setPartyLoading] = useState(false);
 
   const userId = localStorage.getItem("userId");
 
@@ -252,7 +257,21 @@ const DateRangeReportModal = ({ onClose, onConfirm, loading }) => {
         setKitchenLoading(false);
       }
     };
+    const fetchPartyEvents = async () => {
+      try {
+        setPartyLoading(true);
+        const res = await getpartywitheventforstock(userId);
+        const list = Array.isArray(res?.data?.data) ? res.data.data : [];
+        setPartyEvents(list);
+      } catch (error) {
+        console.error("Failed to fetch party events:", error);
+        setPartyEvents([]);
+      } finally {
+        setPartyLoading(false);
+      }
+    };
     fetchKitchenTypes();
+    fetchPartyEvents();
   }, [userId]);
 
   const handleConfirm = () => {
@@ -274,7 +293,8 @@ const DateRangeReportModal = ({ onClose, onConfirm, loading }) => {
       isCompanyDetails: isCompanyDetails ? 1 : 0,
       isRate: isRate ? 1 : 0,
       priceType: isRate ? priceType : "",
-      kitchenTypeId: kitchenTypeId || -1,
+      kitchenTypeIds,
+      eventId: eventId ?? null,
     });
   };
 
@@ -328,21 +348,40 @@ const DateRangeReportModal = ({ onClose, onConfirm, loading }) => {
 
           <div className="flex flex-col gap-1.5">
             <label className="text-sm font-semibold text-gray-700">Kitchen Type</label>
-            <select
-              className="input"
-              value={kitchenTypeId}
-              onChange={(e) => setKitchenTypeId(e.target.value)}
-              disabled={kitchenLoading}
-            >
-              <option value="">
-                {kitchenLoading ? "Loading..." : "All Kitchens"}
-              </option>
-              {kitchenTypes.map((kt) => (
-                <option key={kt.id} value={kt.id}>
-                  {kt.nameEnglish}
-                </option>
-              ))}
-            </select>
+            <Select
+              mode="multiple"
+              allowClear
+              showSearch
+              optionFilterProp="label"
+              maxTagCount="responsive"
+              placeholder="All Kitchens"
+              loading={kitchenLoading}
+              value={kitchenTypeIds}
+              onChange={(vals) => setKitchenTypeIds(vals || [])}
+              options={kitchenTypes.map((kt) => ({
+                value: Number(kt.id),
+                label: kt.nameEnglish,
+              }))}
+              style={{ width: "100%" }}
+            />
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <label className="text-sm font-semibold text-gray-700">Party / Event</label>
+            <Select
+              allowClear
+              showSearch
+              optionFilterProp="label"
+              placeholder="All Parties / Events"
+              loading={partyLoading}
+              value={eventId}
+              onChange={(val) => setEventId(val)}
+              options={partyEvents.map((p) => ({
+                value: Number(p.eventId),
+                label: `${p.partyName || ""} (${p.eventName || ""})${p.eventDate ? ` - ${p.eventDate}` : ""}`,
+              }))}
+              style={{ width: "100%" }}
+            />
           </div>
 
           {/* Company Details toggle */}
@@ -809,7 +848,8 @@ const StorePo = () => {
         payload.isCompanyDetails,
         payload.isRate,
         payload.priceType,
-        payload.kitchenTypeId,
+        payload.kitchenTypeIds,
+        payload.eventId,
       );
       const fileUrl = res?.data?.report_path;
 

@@ -286,8 +286,11 @@ const formatCustomerData = (partyDetails) =>
       pan: cust.pan,
       // ── restored (were removed by the roll-back) ──
       price: cust.price,
+      priceLabel: cust.priceLabel || "",
       helperPrice: cust.helperPrice,
+      helperLabel: cust.helperLabel || "",
       counterPrice: cust.counterPrice,
+      labourLabel: cust.labourLabel || "",
       // ──────────────────────────────────────────────
       opb: cust.opb || "",
       opbDate: cust.opbDate || "",

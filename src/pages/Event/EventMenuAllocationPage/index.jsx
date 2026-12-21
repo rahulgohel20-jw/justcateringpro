@@ -845,7 +845,7 @@ const TableHeader = ({
   return (
 
     <div
-      className="grid items-center gap-2 border-b border-gray-200 px-3 py-2 text-xs font-semibold uppercase tracking-wider text-gray-500 bg-gray-50 sticky z-10 rounded-t-xl"
+      className="grid items-center gap-2 border-b border-gray-200 px-3 py-2 text-xs font-semibold uppercase tracking-wider text-gray-500 bg-gray-50 sticky z-[5] rounded-t-xl"
       style={{ top: 0, gridTemplateColumns: getGridTemplate(showRateColumns) }}
     >
       <div className="text-left">
@@ -4176,7 +4176,7 @@ const EventMenuAllocationPage = ({ mode }) => {
         </div>
 
         <div className="grid grid-cols-10 gap-4">
-          <div className="col-span-7 flex flex-col">
+          <div className="col-span-7 flex flex-col min-w-0">
             <div className="bg-[#FAFAFA] p-3 rounded-lg mb-3">
               <TopTabs
                 value={activeFunction}
@@ -4186,10 +4186,10 @@ const EventMenuAllocationPage = ({ mode }) => {
               />
             </div>
             <div
-              className="sticky z-20 bg-white pb-2 rounded-lg shadow-sm mb-3"
+              className="sticky z-[15] bg-white pb-2 rounded-lg shadow-sm mb-3"
               style={{ top: "70px" }}
             >
-              <div className="flex flex-row gap-4 p-4 border-b border-gray-200">
+              <div className="flex flex-wrap flex-row gap-4 p-4 border-b border-gray-200">
                 <div className="flex flex-row gap-4 items-end">
                   <div className="flex flex-col">
                     <span className="text-sm text-gray-600">
@@ -4313,7 +4313,7 @@ const EventMenuAllocationPage = ({ mode }) => {
                 </div>
               </div>
 
-              <div className="flex gap-2 p-4">
+              <div className="flex flex-wrap gap-2 p-4">
                 <div className="flex w-fit items-center gap-3">
                   <div className="filItems relative">
                     <i className="ki-filled ki-magnifier leading-none text-md text-primary absolute top-1/2 start-0 -translate-y-1/2 ms-3"></i>
@@ -4329,7 +4329,7 @@ const EventMenuAllocationPage = ({ mode }) => {
                     />
                   </div>
                 </div>
-                <div className="flex w-full items-center justify-start gap-2 md:justify-end">
+                <div className="flex flex-wrap flex-1 items-center justify-start gap-2 md:justify-end">
                   <button
                     onClick={() => setIsAgencyAllocationModal(true)}
                     className="btn btn-primary text-white text-sm px-3 py-2 rounded-md transition"

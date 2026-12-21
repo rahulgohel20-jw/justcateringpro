@@ -35,6 +35,7 @@ import {
   getAllRawMaterialByUserId,
   addOrUpdateBatchWisestore,
   addOrUpdateKitchenWisestore,
+  GetAllChefReq,
 } from "@/services/apiServices";
 import { useLocation, useNavigate } from "react-router";
 import Swal from "sweetalert2";
@@ -822,9 +823,6 @@ const AddStorePO = () => {
 
   useEffect(() => {
     if (isEdit) return;
-    if (selectedCrCode) {
-      handleCrCodeSelect(selectedCrCode);
-    }
     if (selectedPoCode) {
       const selectedPo = poCodes.find((po) => po.pocode === selectedPoCode);
       if (isBatchNoMode && selectedPo?.isBatchWise !== true) {
@@ -833,6 +831,8 @@ const AddStorePO = () => {
       } else {
         handlePoCodeSelect(selectedPoCode);
       }
+    } else if (selectedCrCode) {
+      handleCrCodeSelect(selectedCrCode);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isBatchNoMode]);
@@ -854,6 +854,7 @@ const AddStorePO = () => {
 
       // ── Populate form from PO data ──
       const po = Array.isArray(data) ? null : data;
+      let resolvedCrCode = null;
       if (po) {
         setForm((prev) => ({
           ...prev,
@@ -872,6 +873,42 @@ const AddStorePO = () => {
 
         setSelectedGodownType(po.stockTypeId || undefined);
         setSelectedKitchenType(po.kitchenTypeId || undefined);
+
+        if (po.crId) {
+          const matchedCr = crCodes.find(
+            (cr) => Number(cr.id) === Number(po.crId),
+          );
+          if (matchedCr?.crcode) {
+            resolvedCrCode = matchedCr.crcode;
+            setSelectedCrCode(matchedCr.crcode);
+          } else {
+            try {
+              const crRes = await GetAllChefReq(userId);
+              const crList = Array.isArray(crRes?.data?.data)
+                ? crRes.data.data
+                : [];
+              const foundCr = crList.find(
+                (cr) => Number(cr.id) === Number(po.crId),
+              );
+              if (foundCr?.crcode) {
+                resolvedCrCode = foundCr.crcode;
+                setCrCodes((prev) =>
+                  prev.some((p) => Number(p.id) === Number(foundCr.id))
+                    ? prev
+                    : [...prev, { id: foundCr.id, crcode: foundCr.crcode }],
+                );
+                setSelectedCrCode(foundCr.crcode);
+              } else {
+                setSelectedCrCode(null);
+              }
+            } catch (err) {
+              console.error("Failed to resolve CR code for PO:", err);
+              setSelectedCrCode(null);
+            }
+          }
+        } else {
+          setSelectedCrCode(null);
+        }
       }
 
       // ── Populate items ──
@@ -982,6 +1019,31 @@ const AddStorePO = () => {
             detail.closingStockUnitName || detail.unitName || detail.unit?.nameEnglish || "",
           isAddInStock: detail.isAddInStock ?? true,
         }));
+      }
+
+      if (resolvedCrCode && mapped.some((m) => m.requestedQty == null)) {
+        try {
+          const crDetailRes = await GetMaterialByCrcode(resolvedCrCode, userId);
+          const crDetailData = crDetailRes?.data?.data;
+          const crDetailList = isBatchNoMode
+            ? crDetailData?.batchWiseDetails || crDetailData?.details || []
+            : Array.isArray(crDetailData)
+              ? crDetailData
+              : crDetailData?.details || [];
+          const reqMap = new Map(
+            crDetailList.map((d) => [
+              Number(d.rawMaterialId || d.materialId || 0),
+              d.requestedQty ?? d.chefRequestedQty ?? null,
+            ]),
+          );
+          mapped = mapped.map((m) =>
+            m.requestedQty == null && reqMap.has(Number(m.rawMaterialId))
+              ? { ...m, requestedQty: reqMap.get(Number(m.rawMaterialId)) }
+              : m,
+          );
+        } catch (err) {
+          console.error("Failed to merge CR requestedQty for PO:", err);
+        }
       }
 
       setItems(mapped);
