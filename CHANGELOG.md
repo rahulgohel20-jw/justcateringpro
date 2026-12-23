@@ -10,6 +10,78 @@
 
 ---
 
+## 2026-12-22 — Show Batch Wise and Kitchen Wise tags in Purchase table
+- **Date:** 2026-12-22
+- **Title:** Show Batch Wise and Kitchen Wise tags in Purchase table
+- **File:** `src/pages/stockmanagement/purchase/constant.jsx`
+- **What changed:** Added a custom cell renderer on the `voucher` (`Voucher No.`) column to display `Kitchen Wise` when `isKitchenWise` is true and `Batch Wise` when `isBatchWise` is true.
+- **Why:** Visually indicate batch-wise and kitchen-wise entries in the Purchase listing table.
+- **Status:** Applied
+
+## 2026-12-22 — Include batch rows with qty 0 in batch-wise Store Issue payload
+- **Date:** 2026-12-22
+- **Title:** Include batch rows with qty 0 in batch-wise Store Issue payload
+- **File:** `src/pages/stockmanagement/storepo/AddStorePO.jsx`
+- **What changed:** Changed `batchList` filter in `buildBatchWisePayload` from `.filter((row) => row.batchNo && row.qty > 0)` to `.filter((row) => row.batchNo)`.
+- **Why:** Batch rows added in the UI with empty/0 Qty were being stripped out of `batchList`, sending `batchList: []`.
+- **Status:** Applied
+
+## 2026-12-22 — Show avgRate on Store Issue main row and per-batch Rate in Batch Details
+- **Date:** 2026-12-22
+- **Title:** Show avgRate on Store Issue main row and per-batch Rate in Batch Details
+- **File:** `src/pages/stockmanagement/storepo/AddStorePO.jsx`
+- **What changed:** Prioritized `avgRate` for `item.rate` in `handleSelectItem` and `editData`, mapped `batch.rate` into `batchOptions` / `detailRows` / `addBatchRows`, and added a `Rate` column (`₹{batchRate}`) in the expanded `Batch Details` sub-table.
+- **Why:** Display `avgRate` in the main Store Issue Rate column and each batch's `rate` inside the batch-wise details rows.
+- **Status:** Applied
+
+## 2026-12-22 — Show GRN No. column in Auto Manual PO table
+- **Date:** 2026-12-22
+- **Title:** Show GRN No. column in Auto Manual PO table
+- **File:** `src/pages/stockmanagement/auto-manual-po/constant.jsx`
+- **What changed:** Added a `GRN No.` column (`accessorKey: "grnNumber"`) after `Voucher No.` in `columns` for the Purchase Orders (Auto/Manual PO) table.
+- **Why:** Display `grnNumber` returned by `GetAllAutoManualPO` in the Purchase Orders listing.
+- **Status:** Applied
+
+## 2026-12-22 — Send rate in batch-wise and kitchen-wise Store Issue save/update payloads
+- **Date:** 2026-12-22
+- **Title:** Send rate in batch-wise and kitchen-wise Store Issue save/update payloads
+- **File:** `src/pages/stockmanagement/storepo/AddStorePO.jsx`
+- **What changed:** Added `rate` inside `details[]` and `batchList[]` in `buildBatchWisePayload`, and inside `details[]` in `buildKitchenWisePayload`.
+- **Why:** Persist item/batch `rate` in batch-wise and kitchen-wise Store Issue add/update API requests.
+- **Status:** Applied
+
+## 2026-12-22 — Map PO price to rate and send rate in Store Issue save/update payload
+- **Date:** 2026-12-22
+- **Title:** Map PO price to rate and send rate in Store Issue save/update payload
+- **File:** `src/pages/stockmanagement/storepo/AddStorePO.jsx`
+- **What changed:** Mapped `rate` from `detail.rate ?? detail.price ?? detail.supplierRate ?? null` in `handlePoCodeSelect` (both batch-wise and normal modes) and included `rate: Number(item.rate ?? 0)` in each `details[]` item of the `AddStorePOApi` payload.
+- **Why:** Display the PO item's `price` as `rate` in Store Issue and persist `rate` in the Store Issue save/update API.
+- **Status:** Applied
+
+## 2026-12-22 — Add isShowRemainingAmount to GetQuotationReport and InvoiceTheme
+- **Date:** 2026-12-22
+- **Title:** Add isShowRemainingAmount to GetQuotationReport and InvoiceTheme
+- **File:** `src/services/apiServices.js`, `src/pages/Event/AddInvoicePage/InvoiceTheme.jsx`
+- **What changed:** Added `isShowRemainingAmount = 0` parameter and query param to `GetQuotationReport`, and wired `isShowRemainingAmount` through `fetchAllModuleConfigs`, `generateQuotationPdfs`, and `handleConfigGenerate` in `InvoiceTheme.jsx`.
+- **Why:** Support toggling and sending `isShowRemainingAmount` in the quotation/invoice report API.
+- **Status:** Applied
+
+## 2026-12-22 — Set qty from closingStock in Auto Manual PO when Purchase Approved is enabled
+- **Date:** 2026-12-22
+- **Title:** Set qty from closingStock in Auto Manual PO when Purchase Approved is enabled
+- **File:** `src/pages/stockmanagement/auto-manual-po/AddAutoManualPO.jsx`
+- **What changed:** Updated `handleSelectItem` so when `isPurchaseApproved` is true, `qty` is initialized from `rawItem.closingStock ?? ""` and `total_price` is calculated with `calcTotal`.
+- **Why:** Populate `Total Qty` from `closingStock` returned by `SearchRawMaterial` when an Approved Purchase Request is selected.
+- **Status:** Applied
+
+## 2026-12-21 — Show raw material Rate column in Store Issue Details table
+- **Date:** 2026-12-21
+- **Title:** Show raw material Rate column in Store Issue Details table
+- **File:** `src/pages/stockmanagement/storepo/AddStorePO.jsx`
+- **What changed:** Added `rate` mapping from raw material / detail items (`supplierRate` / `price` / `rate`), added a deduplicated `SearchRawMaterial` fallback effect for items missing `rate`, and rendered a `Rate` column (`₹{item.rate}`) in the `Store Issue Details` table.
+- **Why:** Display each raw material's rate from Raw Material Master in the Store Issue Details table.
+- **Status:** Applied
+
 ## 2026-12-21 — Use d.qty directly without adding extraQty in Generate Purchase Invoice
 - **Date:** 2026-12-21
 - **Title:** Use d.qty directly without adding extraQty in Generate Purchase Invoice

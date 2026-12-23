@@ -29,6 +29,7 @@ const SuperReportConfig = () => {
         mappingName: item.mappingNameEnglish,
         moduleName: item.moduleNameEnglish,
         isCategorySlogan: item.isCategorySlogan,
+        isShowRemainingAmount: item.isShowRemainingAmount,
         isCategoryInstruction: item.isCategoryInstruction,
         isCategoryImage: item.isCategoryImage,
         isItemSlogan: item.isItemSlogan,

@@ -343,6 +343,7 @@ const ConfigModal = ({ open, onClose, onGenerate, selectedModules, loading, isEx
             showAddOnLabel: config.showAddOnLabel,
             isSignature: config.isSignature,
             isShowBankDetails: config.isShowBankDetails,
+            isShowRemainingAmount: config.isShowRemainingAmount,
 
           })
             .filter(([, v]) => v)
@@ -409,6 +410,7 @@ const ConfigModal = ({ open, onClose, onGenerate, selectedModules, loading, isEx
               isNotes: config.isNotes === 0,
               showAddOnLabel: config.showAddOnLabel === 0,
               isShowBankDetails: config.isShowBankDetails === 1,
+              isShowRemainingAmount: config.isShowRemainingAmount === 1,
               isSignature: false,
             },
           };
@@ -1085,6 +1087,7 @@ const InvoiceTheme = ({ open, onClose, eventId, isinvoice, isDecor = false, mobi
     eventFunctionIds = [],
     isShowExtraCharges = 1,
     isShowFunctionNotes = 0,
+    isShowRemainingAmount = 0,
   } = {}) => {
     setLoadingPdf(true);
     try {
@@ -1130,6 +1133,7 @@ const InvoiceTheme = ({ open, onClose, eventId, isinvoice, isDecor = false, mobi
             eventFunctionIds,
             isShowExtraCharges,
             isShowFunctionNotes,
+            isShowRemainingAmount,
           ),
         ),
       );
@@ -1397,6 +1401,7 @@ const InvoiceTheme = ({ open, onClose, eventId, isinvoice, isDecor = false, mobi
             : 0
           : 1;
       const isShowFunctionNotes = nonExclusiveConfig?.isShowFunctionNotes ? 1 : 0;
+      const isShowRemainingAmount = nonExclusiveConfig?.isShowRemainingAmount ? 1 : 0;
 
 
       // ⬅ Exclusive Theme module — pass the theme record's OWN id (e.g. 18402),
@@ -1455,6 +1460,7 @@ const InvoiceTheme = ({ open, onClose, eventId, isinvoice, isDecor = false, mobi
           eventFunctionIds: configData.eventFunctionIds,
           isShowExtraCharges,
           isShowFunctionNotes,
+          isShowRemainingAmount,
         }),
       ]);
 

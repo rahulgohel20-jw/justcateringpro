@@ -412,20 +412,25 @@ const AddAutoManualPO = () => {
   };
 
   const handleSelectItem = (rawItem) => {
+    const qty = isPurchaseApproved ? (rawItem.closingStock ?? "") : "";
+    const price = rawItem.supplierRate || rawItem.price || "";
+    const cgst = rawItem.cgst || 0;
+    const sgst = rawItem.sgst || 0;
+    const igst = rawItem.igst || 0;
     const newRow = {
       rawMaterialId: rawItem.id || rawItem.rawMaterialId || 0,
       rawMaterialCatId: rawItem.rawMaterialCatId || rawItem.categoryId || 0, // ← add this
       item_name: rawItem.nameEnglish || "",
       hsc_sac: rawItem.hsc_sac || rawItem.hsn_sac || "",
-      cgst: rawItem.cgst || 0,
-      sgst: rawItem.sgst || 0,
-      igst: rawItem.igst || 0,
-      qty: "",
+      cgst,
+      sgst,
+      igst,
+      qty,
       unit: rawItem.unit?.nameEnglish || rawItem.unit || "",
       unitId: rawItem.unitId || rawItem.unit?.id || 0,  // ← already there, confirm key name
-      price_per_unit: rawItem.supplierRate || rawItem.price || "",
+      price_per_unit: price,
       other_charges: 0,
-      total_price: "0",
+      total_price: calcTotal(qty, price, 0, cgst, sgst, igst),
     };
     setItems((prev) => [...prev, newRow]);
   };

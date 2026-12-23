@@ -577,6 +577,7 @@ const AddStorePO = () => {
             date: b.expiryDate || "",
             qty: b.qty ?? "",
             availableQty: b.availableQty ?? "",
+            rate: b.rate ?? b.price ?? null,
             unit: b.unitName || d.unitName || "",
             unitId: b.unitId ?? d.unitId ?? 0,
           }));
@@ -589,12 +590,14 @@ const AddStorePO = () => {
             unit: d.unitName || "",
             unitId: d.unitId || 0,
             closingStock: d.closingStock ?? d.qty ?? null,   // ← changed
+            rate: d.avgRate ?? d.rate ?? d.price ?? d.supplierRate ?? null,
             isAddInStock: d.isAddInStock ?? true,
             batchOptions: rows.map((r) => ({
               batchNo: r.batchNo,
               expiryDate: r.date,
               qty: r.qty,
               availableQty: r.availableQty,
+              rate: r.rate,
               unit: r.unit,
               unitId: r.unitId,
             })),
@@ -626,6 +629,7 @@ const AddStorePO = () => {
             unitId: d.unitId || 0,
             closingStock: d.closingStock ?? null,
             closingStockUnit: d.closingStockUnitName || d.unitName || "",
+            rate: d.rate ?? d.price ?? d.supplierRate ?? null,
             isAddInStock: d.isAddInStock ?? true,
             kitchenRows: rows,
           };
@@ -642,6 +646,7 @@ const AddStorePO = () => {
           originalQty: d.qty || 0,
           closingStock: d.closingStock ?? null,
           closingStockUnit: d.closingStockUnitName || d.unitName || "",
+          rate: d.rate ?? d.price ?? d.supplierRate ?? null,
           isAddInStock: d.isAddInStock ?? true,
         })),
       );
@@ -781,6 +786,7 @@ const AddStorePO = () => {
             closingStock: d.closingStock ?? null,
 
             closingStockUnit: d.closingStockUnitName || d.unitName || "",
+            rate: d.rate ?? d.price ?? d.supplierRate ?? null,
             isAddInStock: d.isAddInStock ?? true,
             batchOptions,
             detailRows: rows,
@@ -944,6 +950,7 @@ const AddStorePO = () => {
               unit: d.unitName || "",
               unitId: d.unitId ?? 0,
               closingStock: d.closingStock ?? null,
+              rate: d.rate ?? d.price ?? d.supplierRate ?? null,
               isAddInStock: d.isAddInStock ?? true,
               batchOptions: rows.map((r) => ({
                 batchNo: r.batchNo,
@@ -973,6 +980,7 @@ const AddStorePO = () => {
                 unit: unitName,
                 unitId,
                 closingStock: detail.closingStock ?? detail.qty ?? null,
+                rate: detail.rate ?? detail.price ?? detail.supplierRate ?? null,
                 isAddInStock: detail.isAddInStock ?? true,
                 detailRows: [],
               });
@@ -1017,6 +1025,7 @@ const AddStorePO = () => {
           closingStock: detail.closingStock ?? detail.qty ?? null,
           closingStockUnit:
             detail.closingStockUnitName || detail.unitName || detail.unit?.nameEnglish || "",
+          rate: detail.rate ?? detail.price ?? detail.supplierRate ?? null,
           isAddInStock: detail.isAddInStock ?? true,
         }));
       }
@@ -1082,6 +1091,7 @@ const AddStorePO = () => {
           expiryDate: batch.expiryDate || "",
           qty: batch.qty ?? batch.availableQty ?? "",
           availableQty: batch.availableQty ?? batch.qty ?? "",
+          rate: batch.rate ?? batch.price ?? null,
           unit: batch.unitName || batch.unit || "",
           unitId: batch.unitId || 0,
         }))
@@ -1111,6 +1121,7 @@ const AddStorePO = () => {
             rawItem.closingStockUnit?.nameEnglish ||
             rawItem.closingStockUnit?.symbolEnglish ||
             fallbackUnit,
+          rate: rawItem.avgRate ?? rawItem.supplierRate ?? rawItem.price ?? rawItem.rate ?? null,
           isAddInStock: true,
           batchOptions,
           detailRows: initialRows,
@@ -1125,14 +1136,72 @@ const AddStorePO = () => {
   );
   // Auto-select first kitchen for specific users (new entries only)
   useEffect(() => {
+    if (!kitchenTypes.length) return;
     if (isEdit) return;
     if (!KITCHEN_DEFAULT_USER_IDS.includes(Number(userId))) return;
-    if (kitchenTypes.length === 0) return;
 
     setSelectedKitchenType((prev) =>
       prev !== undefined ? prev : getTypeValue(kitchenTypes[0]),
     );
   }, [kitchenTypes, isEdit, userId]);
+
+  const fetchedRateIdsRef = useRef(new Set());
+  useEffect(() => {
+    if (!userId || items.length === 0) return;
+    const missing = items.filter(
+      (it) =>
+        it.rawMaterialId &&
+        it.rate == null &&
+        !fetchedRateIdsRef.current.has(Number(it.rawMaterialId)),
+    );
+    if (missing.length === 0) return;
+
+    missing.forEach((it) =>
+      fetchedRateIdsRef.current.add(Number(it.rawMaterialId)),
+    );
+
+    let cancelled = false;
+    Promise.all(
+      missing.map(async (it) => {
+        try {
+          const res = await SearchRawMaterial(
+            true,
+            userId,
+            1,
+            20,
+            it.item_name || "",
+          );
+          const list = res?.data?.data?.["Raw Material Details"] || [];
+          const match = list.find(
+            (r) => Number(r.id || r.rawMaterialId) === Number(it.rawMaterialId),
+          );
+          return match
+            ? [
+              Number(it.rawMaterialId),
+              match.supplierRate ?? match.price ?? match.rate ?? 0,
+            ]
+            : null;
+        } catch {
+          return null;
+        }
+      }),
+    ).then((entries) => {
+      if (cancelled) return;
+      const rateMap = new Map(entries.filter(Boolean));
+      if (rateMap.size === 0) return;
+      setItems((prev) =>
+        prev.map((it) =>
+          it.rate == null && rateMap.has(Number(it.rawMaterialId))
+            ? { ...it, rate: rateMap.get(Number(it.rawMaterialId)) }
+            : it,
+        ),
+      );
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [items, userId]);
   const updateQty = useCallback((index, value) => {
     if (!/^\d*\.?\d*$/.test(value)) return;
     setItems((prev) =>
@@ -1196,6 +1265,7 @@ const AddStorePO = () => {
               batchNo: no,
               date: src.expiryDate || "",
               qty: "",
+              rate: src.rate ?? null,
               unit: src.unit || it.unit || "",
               unitId: src.unitId || it.unitId || 0,
             };
@@ -1273,15 +1343,17 @@ const AddStorePO = () => {
             return {
               batchNo: row.batchNo || "",
               qty: Number(row.qty || 0),
+              rate: Number(row.rate ?? src?.rate ?? src?.price ?? item.rate ?? 0),
               unitId: Number(row.unitId || src?.unitId || item.unitId || 0),
             };
           })
-          .filter((row) => row.batchNo && row.qty > 0);
+          .filter((row) => row.batchNo);
 
         return {
           rawMaterialId: item.rawMaterialId || 0,
           isAddInStock: item.isAddInStock ?? true,
           chefRequestedQty: Number(item.requestedQty ?? 0),
+          rate: Number(item.rate ?? 0),
           batchList,
         };
       })
@@ -1325,6 +1397,7 @@ const AddStorePO = () => {
         return {
           rawMaterialId: item.rawMaterialId || 0,
           isAddInStock: item.isAddInStock ?? true,
+          rate: Number(item.rate ?? 0),
           kitchenList,
         };
       })
@@ -1510,6 +1583,7 @@ const AddStorePO = () => {
         details: items.map((item) => ({
           rawMaterialId: item.rawMaterialId || 0,
           qty: Number(item.qty),
+          rate: Number(item.rate ?? 0),
           isAddInStock: item.isAddInStock ?? true,
           unitId: Number(item.unitId || 0),
         })),
@@ -2110,7 +2184,7 @@ const AddStorePO = () => {
                     <FormattedMessage id="COMMON.QTY" defaultMessage="Qty *" />,
                     ...(isBatchNoMode && selectedCrCode ? ["Requested Qty"] : []),
                     " Available Stock",
-
+                    "Rate",
                     <FormattedMessage id="COMMON.UNIT" defaultMessage="Unit" />,
                     "",
                   ].map((h, idx) => (
@@ -2258,6 +2332,16 @@ const AddStorePO = () => {
                           </td>
 
                           <td className="px-4 py-2 w-24 text-center">
+                            {item.rate != null ? (
+                              <span className="text-xs font-semibold px-2 py-1 rounded-lg inline-block whitespace-nowrap bg-slate-50 text-slate-700">
+                                ₹{item.rate}
+                              </span>
+                            ) : (
+                              <span className="text-slate-300 text-xs">—</span>
+                            )}
+                          </td>
+
+                          <td className="px-4 py-2 w-24 text-center">
                             <span className="text-xs text-slate-500 font-medium">
                               {item.unit || "—"}
                             </span>
@@ -2353,12 +2437,11 @@ const AddStorePO = () => {
                                 </div>
 
                                 <div className="space-y-2">
-                                  <div className="grid grid-cols-[minmax(0,1fr)_100px_120px_120px_36px] gap-2 text-[10px] font-bold uppercase tracking-[0.12em] text-blue-700">
+                                  <div className="grid grid-cols-[minmax(0,1fr)_100px_100px_100px_120px_36px] gap-2 text-[10px] font-bold uppercase tracking-[0.12em] text-blue-700">
                                     <div className="px-2">Batch Number</div>
                                     <div className="px-2">Unit</div>
                                     <div className="px-2">Available</div>
-                                    <div className="px-2"> Qty</div>
-
+                                    <div className="px-2">Rate</div>
                                     <div className="px-2">Qty</div>
                                     <div />
                                   </div>
@@ -2374,11 +2457,12 @@ const AddStorePO = () => {
                                     const src = (item.batchOptions || []).find((b) => b.batchNo === row.batchNo);
                                     const unit = src?.unit || row.unit || item.unit || "—";
                                     const available = src?.availableQty ?? null;
+                                    const batchRate = row.rate ?? src?.rate ?? null;
 
                                     return (
                                       <div
                                         key={`${i}-${row.batchNo}-${rowIdx}`}
-                                        className="grid grid-cols-[minmax(0,1fr)_100px_120px_120px_36px] gap-2 items-center"
+                                        className="grid grid-cols-[minmax(0,1fr)_100px_100px_100px_120px_36px] gap-2 items-center"
                                       >
                                         <div className="rounded-xl border border-blue-200 bg-slate-50 px-3 py-2 shadow-sm">
                                           <span className="text-xs font-medium text-slate-700">
@@ -2393,6 +2477,12 @@ const AddStorePO = () => {
                                         <div className="rounded-xl border border-slate-200 bg-slate-100 px-3 py-2 cursor-not-allowed">
                                           <span className="text-xs font-semibold text-slate-600">
                                             {available ?? "—"}
+                                          </span>
+                                        </div>
+
+                                        <div className="rounded-xl border border-slate-200 bg-slate-100 px-3 py-2 cursor-not-allowed">
+                                          <span className="text-xs font-semibold text-slate-600">
+                                            {batchRate != null ? `₹${batchRate}` : "—"}
                                           </span>
                                         </div>
 

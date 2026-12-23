@@ -179,6 +179,14 @@ export const columns = (onInfo, onPrint, onDelete, onGenerateInvoice, onWhatsApp
     meta: { headerClassName: "w-[10%]", cellClassName: "w-[10%]" },
   },
   {
+    accessorKey: "grnNumber",
+    header: <FormattedMessage id="PURCHASE.GRN_NO" defaultMessage="GRN No." />,
+    cell: ({ row }) => (
+      <span className="font-mono text-sm text-gray-700">{row.original.grnNumber || "—"}</span>
+    ),
+    meta: { headerClassName: "w-[12%]", cellClassName: "w-[12%]" },
+  },
+  {
     accessorKey: "voucherDate",
     header: <FormattedMessage id="PURCHASE.VOUCHER_DATE" defaultMessage="PO Generated Date" />,
     cell: ({ row }) => (
