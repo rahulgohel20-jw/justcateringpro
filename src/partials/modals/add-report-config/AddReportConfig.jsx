@@ -14,6 +14,7 @@ const defaultOptions = {
   CompanyDetails: false,
   categoryInstruction: false,
   categorySlogan: false,
+  isShowRemainingAmount: false,
   CompanyLogo: false,
   ItemImage: false,
   itemInstruction: false,
@@ -151,7 +152,8 @@ const optionLabels = {
   isSignature: "Is signature",
   isEndDate: "Is End Date",
   isStartDate: "Is start Date",
-  isAddShortMenu: "Is Add Short Menu Report"
+  isAddShortMenu: "Is Add Short Menu Report",
+  isShowRemainingAmount: "show remining amount",
 };
 
 const AddReportConfig = ({
@@ -253,6 +255,7 @@ const AddReportConfig = ({
             categoryImage: !!data.isCategoryImage,
             CompanyDetails: !!data.isCompanyDetails,
             categorySlogan: !!data.isCategorySlogan,
+            isShowRemainingAmount: !!data.isShowRemainingAmount,
             CompanyLogo: !!data.isCompanyLogo,
             categoryInstruction: !!data.isCategoryInstruction,
             ItemImage: !!data.isItemImage,

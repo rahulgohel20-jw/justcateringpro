@@ -10,6 +10,26 @@ export const columns = (onEdit, onDelete, onPrint, onExcel) => [
   {
     accessorKey: "voucher",
     header: <FormattedMessage id="PURCHASE.VOUCHER_NO" defaultMessage="Voucher No." />,
+    cell: ({ row }) => {
+      const isBatch = !!row?.original?.isBatchWise;
+      const isKitchen = !!row?.original?.isKitchenWise;
+
+      return (
+        <div className="flex flex-col items-start gap-1">
+          <span>{row.original.voucher}</span>
+          {isKitchen && (
+            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-purple-100 text-purple-700 whitespace-nowrap">
+              Kitchen Wise
+            </span>
+          )}
+          {isBatch && (
+            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-blue-100 text-blue-700 whitespace-nowrap">
+              Batch Wise
+            </span>
+          )}
+        </div>
+      );
+    },
     meta: { headerClassName: "w-[12%]", cellClassName: "w-[12%]" },
   },
   {

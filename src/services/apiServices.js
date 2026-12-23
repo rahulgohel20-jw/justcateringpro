@@ -299,6 +299,7 @@ export const GetQuotationReport = (
   eventFunctionIds = [],
   isShowExtraCharges = 1,
   isShowFunctionNotes = 0,
+  isShowRemainingAmount = 0,
 ) => {
   const params = {
     adminTemplateModuleId,
@@ -326,6 +327,7 @@ export const GetQuotationReport = (
     isShowInsturction: isShowInstruction,
     isShowExtraCharges,
     isShowFunctionNotes,
+    isShowRemainingAmount,
   };
 
   // Only send the date range and party when they are provided
