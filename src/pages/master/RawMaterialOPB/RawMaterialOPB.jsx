@@ -1,18 +1,31 @@
-import { Fragment, useEffect, useState, useMemo, useCallback, useRef } from "react";
+import {
+  Fragment,
+  useEffect,
+  useState,
+  useMemo,
+  useCallback,
+  useRef,
+} from "react";
 import { Container } from "@/components/container";
-import { Select } from "antd";
+import { Select, Switch, DatePicker } from "antd";
+import dayjs from "dayjs";
+import customParseFormat from "dayjs/plugin/customParseFormat";
 import { FormattedMessage, useIntl } from "react-intl";
+
+dayjs.extend(customParseFormat);
 
 import {
   GetRawMaterialcategory,
   AddOPB,
   GetOPBItems,
+  DeleteOPBBatch,
   AddLogs,
   GetAllRawMaterial,
 } from "@/services/apiServices";
 import Swal from "sweetalert2";
-import { Save } from "lucide-react";
+import { Save, ChevronDown, ChevronUp, Trash2, Plus } from "lucide-react";
 import { usePermission } from "../../../hooks/usePermission";
+import { useModuleAccess } from "../../../hooks/useModuleAccess";
 import { buildSpellSuggestions, extractDictWords } from "@/utils";
 
 // ✅ Mirror exact pattern from CreateEventPage
@@ -38,10 +51,200 @@ const getEventType = (status) => {
   }
 };
 
+// Change the field names here if your API uses different ones
+const getBatches = (raw) =>
+  (raw?.batches || []).map((b) => ({
+    id: b.id ?? 0,
+    batchNo: b.batchNo,
+    expiryDate: b.expiryDate, // dd/mm/yyyy
+    opbStock: b.opbStock,
+    price: b.supplierRate,
+    unitId: b.unitId ?? raw?.unitId ?? 0,
+  }));
+
+const formatDateToDMY = (dateStr) => {
+  if (!dateStr) return "";
+  const [year, month, day] = dateStr.split("-");
+  if (day && month && year) {
+    return `${day}/${month}/${year}`;
+  }
+  return dateStr;
+};
+
+const parseDateValue = (val) => {
+  if (!val) return null;
+  const parsed = dayjs(val, ["YYYY-MM-DD", "DD/MM/YYYY"], true);
+  return parsed.isValid() ? parsed : null;
+};
+
+const getBatchSummary = (batches = [], newRows = []) => {
+  const validNewRows = newRows.filter(
+    (r) => r.batchNo || r.expiryDate || r.opbStock !== "" || r.price !== "",
+  );
+  const allRows = [
+    ...batches.map((b) => ({
+      opbStock: parseFloat(b.opbStock) || 0,
+      price: parseFloat(b.price) || 0,
+    })),
+    ...validNewRows.map((r) => ({
+      opbStock: parseFloat(r.opbStock) || 0,
+      price: parseFloat(r.price) || 0,
+    })),
+  ];
+
+  const totalOpb = allRows.reduce((sum, r) => sum + r.opbStock, 0);
+  const avgPrice =
+    allRows.length > 0
+      ? Number(
+        (
+          allRows.reduce((sum, r) => sum + r.price, 0) / allRows.length
+        ).toFixed(2),
+      )
+      : 0;
+
+  return { totalOpb, avgPrice };
+};
+
+const BatchList = ({
+  batches,
+  newRows,
+  unit,
+  canAdd,
+  canDelete,
+  deletingId,
+  onDelete,
+  onAddRow,
+  onChangeRow,
+  onRemoveRow,
+}) => {
+  const showAction = canDelete || newRows.length > 0;
+  const inputClass =
+    "w-full rounded-lg border border-slate-200 px-2 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-300";
+
+  return (
+    <div className="m-2 overflow-hidden rounded-lg border border-slate-200 bg-white">
+      <table className="w-full text-sm">
+        <thead className="bg-slate-100 text-slate-600">
+          <tr>
+            <th className="px-3 py-2 text-left">Batch No.</th>
+            <th className="px-3 py-2 text-left">Expiry Date</th>
+            <th className="px-3 py-2 text-right">OPB</th>
+            <th className="px-3 py-2 text-right">Price</th>
+            {showAction && <th className="px-3 py-2 text-center">Delete</th>}
+          </tr>
+        </thead>
+        <tbody>
+          {batches.map((batch, index) => (
+            <tr key={batch.id ?? index} className="border-t border-slate-100">
+              <td className="px-3 py-2 font-medium">{batch.batchNo || "-"}</td>
+              <td className="px-3 py-2">{batch.expiryDate || "-"}</td>
+              <td className="px-3 py-2 text-right">
+                {batch.opbStock ?? "-"} {unit !== "-" ? unit : ""}
+              </td>
+              <td className="px-3 py-2 text-right">{batch.price ?? "-"}</td>
+              {showAction && (
+                <td className="px-3 py-2 text-center">
+                  {canDelete && (
+                    <button
+                      type="button"
+                      aria-label="Delete batch"
+                      disabled={deletingId !== null}
+                      onClick={() => onDelete(batch)}
+                      className="rounded-md p-1.5 text-red-600 hover:bg-red-50 disabled:opacity-40"
+                    >
+                      <Trash2 size={16} />
+                    </button>
+                  )}
+                </td>
+              )}
+            </tr>
+          ))}
+          {newRows.map((item) => (
+            <tr key={item.key} className="border-t border-slate-100">
+              {[
+                ["batchNo", "text", "Batch No."],
+                ["expiryDate", "date", "Expiry Date"],
+                ["opbStock", "number", "OPB"],
+                ["price", "number", "Price"],
+              ].map(([name, type, label]) => (
+                <td key={name} className="px-3 py-2">
+                  {name === "expiryDate" ? (
+                    <DatePicker
+                      format="DD/MM/YYYY"
+                      placeholder="DD/MM/YYYY"
+                      value={parseDateValue(item.expiryDate)}
+                      onChange={(date) =>
+                        onChangeRow(
+                          item.key,
+                          "expiryDate",
+                          date ? date.format("YYYY-MM-DD") : "",
+                        )
+                      }
+                      className="w-full rounded-lg border border-slate-200 text-sm"
+                    />
+                  ) : (
+                    <input
+                      type={type}
+                      min={type === "number" ? 0 : undefined}
+                      aria-label={label}
+                      placeholder={label}
+                      value={item[name]}
+                      onChange={(e) =>
+                        onChangeRow(item.key, name, e.target.value)
+                      }
+                      className={inputClass}
+                    />
+                  )}
+                </td>
+              ))}
+              <td className="px-3 py-2 text-center">
+                <button
+                  type="button"
+                  aria-label="Remove row"
+                  onClick={() => onRemoveRow(item.key)}
+                  className="rounded-md p-1.5 text-red-600 hover:bg-red-50"
+                >
+                  <Trash2 size={16} />
+                </button>
+              </td>
+            </tr>
+          ))}
+
+          {batches.length === 0 && newRows.length === 0 && (
+            <tr>
+              <td
+                colSpan={showAction ? 5 : 4}
+                className="py-4 text-center text-gray-500"
+              >
+                No batches found
+              </td>
+            </tr>
+          )}
+        </tbody>
+      </table>
+
+      {canAdd && (
+        <div className="border-t border-slate-100 p-2">
+          <button
+            type="button"
+            onClick={onAddRow}
+            className="flex items-center gap-1 rounded-lg bg-[#005BA8] px-3 py-1.5 text-sm text-white"
+          >
+            <Plus size={16} />
+            Add Row
+          </button>
+        </div>
+      )}
+    </div>
+  );
+};
+
 const RawMaterialOPB = () => {
   const intl = useIntl();
   const Id = localStorage.getItem("userId");
   const permissions = usePermission("Raw Material OPB");
+  const { hasModuleAccess } = useModuleAccess();
+  const canAccessBatchWise = hasModuleAccess("BatchWise Purchase");
 
   const field = useMemo(() => {
     const lang = localStorage.getItem("lang");
@@ -67,6 +270,15 @@ const RawMaterialOPB = () => {
   const dirtyIdsRef = useRef(new Set());
   const rawMaterialsCacheRef = useRef({});
 
+  // Batch wise view
+  const [batchWise, setBatchWise] = useState(false);
+  const [expandedId, setExpandedId] = useState(null);
+  const [deletingBatchId, setDeletingBatchId] = useState(null);
+
+  // New batch rows, grouped by raw material id
+  const [newBatchRows, setNewBatchRows] = useState({});
+  const rowKeyRef = useRef(0);
+
   // Suggestions state
   const [dictWords, setDictWords] = useState([]);
   const [spellSuggestions, setSpellSuggestions] = useState([]);
@@ -75,43 +287,47 @@ const RawMaterialOPB = () => {
   const skipSuggestRef = useRef(false);
   const searchBoxRef = useRef(null);
 
-  const sendLog = useCallback(
-    async (status, payloadItems = []) => {
-      try {
-        const totalItems = payloadItems.length;
-        const itemNames = payloadItems
-          .map((item) => rawMaterialsCacheRef.current[item.rawMaterialId]?.raw_material_name)
-          .filter(Boolean);
+  const sendLog = useCallback(async (status, payloadItems = []) => {
+    try {
+      const totalItems = payloadItems.length;
+      const itemNames = payloadItems
+        .map(
+          (item) =>
+            rawMaterialsCacheRef.current[item.rawMaterialId]?.raw_material_name,
+        )
+        .filter(Boolean);
 
-        const namesPreview =
-          itemNames.length > 0
-            ? itemNames.slice(0, 5).join(", ") +
-            (itemNames.length > 5 ? ` +${itemNames.length - 5} more` : "")
-            : "N/A";
+      const namesPreview =
+        itemNames.length > 0
+          ? itemNames.slice(0, 5).join(", ") +
+          (itemNames.length > 5 ? ` +${itemNames.length - 5} more` : "")
+          : "N/A";
 
-        const description =
-          status === "SAVE_OPB_SUCCESS"
-            ? `Raw Material Opening Balance saved — Items: ${totalItems} | Names: ${namesPreview} | Updated By: ${getUserEmail() || "Unknown User"}`
-            : status === "SAVE_OPB_ERROR"
-              ? `Raw Material Opening Balance save FAILED | Attempted By: ${getUserEmail() || "Unknown User"}`
-              : "Raw Material OPB action performed";
+      const description =
+        status === "SAVE_OPB_SUCCESS"
+          ? `Raw Material Opening Balance saved — Items: ${totalItems} | Names: ${namesPreview} | Updated By: ${getUserEmail() || "Unknown User"}`
+          : status === "SAVE_OPB_ERROR"
+            ? `Raw Material Opening Balance save FAILED | Attempted By: ${getUserEmail() || "Unknown User"}`
+            : "Raw Material OPB action performed";
 
-        const logPayload = {
-          description,
-          eventType: getEventType(status),
-          id: 0,
-          user: getUserEmail(),
-          eventId: 0,
-        };
-        await AddLogs(logPayload);
-      } catch (logErr) {
-        console.error("Failed to save log:", logErr);
-      }
-    },
-    [],
-  );
+      const logPayload = {
+        description,
+        eventType: getEventType(status),
+        id: 0,
+        user: getUserEmail(),
+        eventId: 0,
+      };
+      await AddLogs(logPayload);
+    } catch (logErr) {
+      console.error("Failed to save log:", logErr);
+    }
+  }, []);
 
-  const FetchRawMaterial = async (page = currentPage, search = searchQuery) => {
+  const FetchRawMaterial = async (
+    page = currentPage,
+    search = searchQuery,
+    isBatch = batchWise,
+  ) => {
     try {
       setLoading(true);
       const res = await GetOPBItems(
@@ -120,6 +336,7 @@ const RawMaterialOPB = () => {
         ITEMS_PER_PAGE,
         userId,
         search.trim(),
+        isBatch,
       );
       const resData = res?.data || {};
       setRawOriginalData(resData.data || []);
@@ -188,10 +405,10 @@ const RawMaterialOPB = () => {
   // Debounce search + category changes
   useEffect(() => {
     const timer = setTimeout(() => {
-      FetchRawMaterial(currentPage, searchQuery);
+      FetchRawMaterial(currentPage, searchQuery, batchWise);
     }, 400);
     return () => clearTimeout(timer);
-  }, [currentPage, categoryFilter, searchQuery]);
+  }, [currentPage, categoryFilter, searchQuery, batchWise]);
 
   // Suggestions generation
   useEffect(() => {
@@ -236,12 +453,12 @@ const RawMaterialOPB = () => {
     if (e.key === "ArrowDown") {
       e.preventDefault();
       setSpellIndex((prev) =>
-        prev < spellSuggestions.length - 1 ? prev + 1 : 0
+        prev < spellSuggestions.length - 1 ? prev + 1 : 0,
       );
     } else if (e.key === "ArrowUp") {
       e.preventDefault();
       setSpellIndex((prev) =>
-        prev > 0 ? prev - 1 : spellSuggestions.length - 1
+        prev > 0 ? prev - 1 : spellSuggestions.length - 1,
       );
     } else if (e.key === "Enter" || e.key === "Tab") {
       if (spellIndex >= 0 && spellIndex < spellSuggestions.length) {
@@ -311,6 +528,7 @@ const RawMaterialOPB = () => {
       expiryDate: raw.expiryDate,
       createdAt: raw.createdAt,
       supplierRate: raw.supplierRate,
+      batches: getBatches(raw),
     }));
 
     setDisplayData(mapped);
@@ -326,24 +544,142 @@ const RawMaterialOPB = () => {
     }));
   };
 
-  const handleSave = async () => {
-    const payload = Array.from(dirtyIdsRef.current).map((rawMaterialId) => {
-      const vals = opbValues[rawMaterialId] || {};
+  const handleBatchToggle = (checked) => {
+    setBatchWise(checked);
+    setExpandedId(null);
+  };
 
-      let expiryDate = "";
-      if (vals.expiry_date) {
-        const [year, month, day] = vals.expiry_date.split("-");
-        if (day && month && year) {
-          expiryDate = `${day}/${month}/${year}`;
+  const handleDeleteBatch = async (batch) => {
+    const { isConfirmed } = await Swal.fire({
+      icon: "warning",
+      title: "Delete batch?",
+      text: `Batch ${batch.batchNo || "-"} will be deleted.`,
+      showCancelButton: true,
+      confirmButtonText: "Delete",
+      confirmButtonColor: "#d33",
+    });
+    if (!isConfirmed) return;
+
+    try {
+      setDeletingBatchId(batch.id);
+
+      const response = await DeleteOPBBatch(batch.id);
+      if (response?.data?.success !== true && response?.success !== true) {
+        throw new Error(response?.data?.msg || "Failed to delete batch.");
+      }
+
+      await FetchRawMaterial(currentPage, searchQuery, batchWise);
+    } catch (error) {
+      Swal.fire({
+        icon: "error",
+        title: "Error",
+        text: error.message || "Failed to delete batch.",
+        confirmButtonColor: "#d33",
+      });
+    } finally {
+      setDeletingBatchId(null);
+    }
+  };
+
+  const updateRows = (id, update) => {
+    setNewBatchRows((prev) => ({ ...prev, [id]: update(prev[id] || []) }));
+  };
+
+  const handleAddRow = (id) => {
+    rowKeyRef.current += 1;
+    const blank = {
+      key: rowKeyRef.current,
+      batchNo: "",
+      expiryDate: "",
+      opbStock: "",
+      price: "",
+    };
+    updateRows(id, (rows) => [...rows, blank]);
+  };
+
+  const handleChangeRow = (id, key, name, value) => {
+    updateRows(id, (rows) =>
+      rows.map((r) => (r.key === key ? { ...r, [name]: value } : r)),
+    );
+  };
+
+  const handleRemoveRow = (id, key) => {
+    updateRows(id, (rows) => rows.filter((r) => r.key !== key));
+  };
+
+  const columnCount = 8;
+
+  const handleSave = async () => {
+    const idsToSave = new Set(dirtyIdsRef.current);
+
+    if (batchWise) {
+      Object.entries(newBatchRows).forEach(([rawMaterialId, rows]) => {
+        const hasValidRow = (rows || []).some(
+          (r) =>
+            r.batchNo ||
+            r.expiryDate ||
+            r.opbStock !== "" ||
+            r.price !== "",
+        );
+        if (hasValidRow) {
+          idsToSave.add(Number(rawMaterialId));
         }
+      });
+    }
+
+    const payload = Array.from(idsToSave).map((rawMaterialId) => {
+      const vals = opbValues[rawMaterialId] || {};
+      const expiryDate = batchWise ? "" : formatDateToDMY(vals.expiry_date);
+
+      let batches = [];
+      let opbStock = parseFloat(vals.opening_bal) || 0;
+      let supplierRate = parseFloat(vals.supplier_rate) || 0;
+
+      if (batchWise) {
+        const rawItem = rawOriginalData.find(
+          (r) => Number(r.rawMaterialId) === Number(rawMaterialId),
+        );
+        const existingBatches = (rawItem?.batches || []).map((b) => ({
+          batchNo: b.batchNo || "",
+          expiryDate: b.expiryDate || "",
+          id: b.id || 0,
+          opbStock: parseFloat(b.opbStock) || 0,
+          supplierRate: parseFloat(b.supplierRate) || 0,
+          unitId: b.unitId || rawItem?.unitId || 0,
+        }));
+        const addedBatches = (newBatchRows[rawMaterialId] || [])
+          .filter(
+            (r) =>
+              r.batchNo ||
+              r.expiryDate ||
+              r.opbStock !== "" ||
+              r.price !== "",
+          )
+          .map((r) => ({
+            batchNo: r.batchNo || "",
+            expiryDate: formatDateToDMY(r.expiryDate),
+            id: 0,
+            opbStock: parseFloat(r.opbStock) || 0,
+            supplierRate: parseFloat(r.price) || 0,
+            unitId: rawItem?.unitId || 0,
+          }));
+        batches = [...existingBatches, ...addedBatches];
+
+        const { totalOpb, avgPrice } = getBatchSummary(
+          getBatches(rawItem),
+          newBatchRows[rawMaterialId] || [],
+        );
+        opbStock = totalOpb;
+        supplierRate = avgPrice;
       }
 
       return {
-        rawMaterialId: Number(rawMaterialId),
-        opbStock: parseFloat(vals.opening_bal) || 0,
-        minStock: parseFloat(vals.min_qty) || 0,
+        batches,
         expiryDate,
-        supplierRate: parseFloat(vals.supplier_rate) || 0,
+        minStock: parseFloat(vals.min_qty) || 0,
+        opbStock,
+        rawMaterialId: Number(rawMaterialId),
+        supplierRate,
       };
     });
 
@@ -359,7 +695,11 @@ const RawMaterialOPB = () => {
 
     try {
       setSaving(true);
-      const response = await AddOPB({ items: payload });
+      const response = await AddOPB({
+        isBatchwise: batchWise,
+        items: payload,
+        userId: Number(userId) || 0,
+      });
 
       if (response?.data?.success === true || response?.success === true) {
         await sendLog("SAVE_OPB_SUCCESS", payload);
@@ -373,7 +713,8 @@ const RawMaterialOPB = () => {
         });
 
         dirtyIdsRef.current.clear();
-        FetchRawMaterial(currentPage);
+        setNewBatchRows({});
+        FetchRawMaterial(currentPage, searchQuery, batchWise);
       } else {
         throw new Error(response?.data?.msg || "Save failed");
       }
@@ -417,7 +758,9 @@ const RawMaterialOPB = () => {
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                onFocus={() => spellSuggestions.length > 0 && setShowSpell(true)}
+                onFocus={() =>
+                  spellSuggestions.length > 0 && setShowSpell(true)
+                }
                 onKeyDown={handleSearchKeyDown}
                 autoComplete="off"
                 spellCheck={false}
@@ -481,7 +824,17 @@ const RawMaterialOPB = () => {
           </div>
 
           {/* RIGHT SIDE */}
-          <div className="flex items-end me-3">
+
+          <div className="flex items-end gap-4 me-3">
+            {canAccessBatchWise && (
+              <label className="flex h-[40px] items-center gap-2 text-sm font-medium text-gray-700 cursor-pointer">
+                <Switch checked={batchWise} onChange={handleBatchToggle} />
+                <FormattedMessage
+                  id="RAW_MATERIAL.BATCH_WISE"
+                  defaultMessage="Batch Wise"
+                />
+              </label>
+            )}
             {permissions.add && (
               <button
                 className="btn btn-success h-[40px] px-4 flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
@@ -553,25 +906,23 @@ const RawMaterialOPB = () => {
                         defaultMessage="Price"
                       />
                     </th>
-                    <th>
-                      <FormattedMessage
-                        id="TABLE.CREATED_DATE"
-                        defaultMessage="Created Date"
-                      />
-                    </th>
-                    <th>
-                      <FormattedMessage
-                        id="TABLE.EXPIRY_DATE"
-                        defaultMessage="Expiry Date"
-                      />
-                    </th>
+
+                    {!batchWise && (
+                      <th>
+                        <FormattedMessage
+                          id="TABLE.EXPIRY_DATE"
+                          defaultMessage="Expiry Date"
+                        />
+                      </th>
+                    )}
+                    {batchWise && <th className="text-center">Batch</th>}
                   </tr>
                 </thead>
                 <tbody>
                   {displayData.length === 0 && !loading ? (
                     <tr>
                       <td
-                        colSpan={7}
+                        colSpan={columnCount}
                         className="text-center py-10 text-gray-500"
                       >
                         No data available
@@ -580,84 +931,167 @@ const RawMaterialOPB = () => {
                   ) : (
                     displayData.map((row) => {
                       const vals = opbValues[row.raw_material_id] || {};
+                      const isOpen =
+                        batchWise && expandedId === row.raw_material_id;
+                      const { totalOpb, avgPrice } = batchWise
+                        ? getBatchSummary(
+                          row.batches,
+                          newBatchRows[row.raw_material_id] || [],
+                        )
+                        : { totalOpb: 0, avgPrice: 0 };
                       return (
-                        <tr key={row.raw_material_id}>
-                          <td>{row.sr_no}</td>
-                          <td>{row.raw_material_category}</td>
-                          <td className="font-semibold">
-                            {row.raw_material_name}
-                          </td>
-                          <td>{row.unit}</td>
+                        <Fragment key={row.raw_material_id}>
+                          <tr>
+                            <td>{row.sr_no}</td>
+                            <td>{row.raw_material_category}</td>
+                            <td className="font-semibold">
+                              {row.raw_material_name}
+                            </td>
+                            <td>{row.unit}</td>
 
-                          {/* Opening Balance */}
-                          <td>
-                            <input
-                              type="tel"
-                              min={0}
-                              placeholder="0"
-                              value={vals.opening_bal ?? ""}
-                              onChange={(e) =>
-                                handleOPBChange(
-                                  row.raw_material_id,
-                                  "opening_bal",
-                                  e.target.value,
-                                )
-                              }
-                              className="w-24 text-center px-2 py-1.5 rounded-lg border border-slate-200 text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-300 focus:border-transparent transition-all"
-                            />
-                          </td>
+                            {/* Opening Balance */}
+                            <td>
+                              <input
+                                type="tel"
+                                min={0}
+                                placeholder="0"
+                                disabled={batchWise}
+                                value={
+                                  batchWise ? totalOpb : (vals.opening_bal ?? "")
+                                }
+                                onChange={(e) =>
+                                  handleOPBChange(
+                                    row.raw_material_id,
+                                    "opening_bal",
+                                    e.target.value,
+                                  )
+                                }
+                                className={`w-24 text-center px-2 py-1.5 rounded-lg border border-slate-200 text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-300 focus:border-transparent transition-all ${batchWise
+                                    ? "bg-slate-100 cursor-not-allowed"
+                                    : ""
+                                  }`}
+                              />
+                            </td>
 
-                          {/* Min Qty */}
-                          <td>
-                            <input
-                              type="tel"
-                              min={0}
-                              placeholder="0"
-                              value={vals.min_qty ?? ""}
-                              onChange={(e) =>
-                                handleOPBChange(
-                                  row.raw_material_id,
-                                  "min_qty",
-                                  e.target.value,
-                                )
-                              }
-                              className="w-28 text-center px-2 py-1.5 rounded-lg border border-slate-200 text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-300 focus:border-transparent transition-all"
-                            />
-                          </td>
-                          <td>
-                            <input
-                              type="tel"
-                              min={0}
-                              placeholder="0"
-                              value={vals.supplier_rate ?? ""}
-                              onChange={(e) =>
-                                handleOPBChange(
-                                  row.raw_material_id,
-                                  "supplier_rate",
-                                  e.target.value,
-                                )
-                              }
-                              className="w-28 text-center px-2 py-1.5 rounded-lg border border-slate-200 text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-green-300 focus:border-transparent transition-all"
-                            />
-                          </td>
-                          <td>{row.createdAt || "-"}</td>
+                            {/* Min Qty */}
+                            <td>
+                              <input
+                                type="tel"
+                                min={0}
+                                placeholder="0"
+                                value={vals.min_qty ?? ""}
+                                onChange={(e) =>
+                                  handleOPBChange(
+                                    row.raw_material_id,
+                                    "min_qty",
+                                    e.target.value,
+                                  )
+                                }
+                                className="w-28 text-center px-2 py-1.5 rounded-lg border border-slate-200 text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-300 focus:border-transparent transition-all"
+                              />
+                            </td>
 
-                          {/* Expiry Date */}
-                          <td>
-                            <input
-                              type="date"
-                              value={vals.expiry_date ?? ""}
-                              onChange={(e) =>
-                                handleOPBChange(
-                                  row.raw_material_id,
-                                  "expiry_date",
-                                  e.target.value,
-                                )
-                              }
-                              className="px-2 py-1.5 rounded-lg border border-slate-200 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-300 focus:border-transparent transition-all"
-                            />
-                          </td>
-                        </tr>
+                            {/* Price */}
+                            <td>
+                              <input
+                                type="tel"
+                                min={0}
+                                placeholder="0"
+                                disabled={batchWise}
+                                value={
+                                  batchWise
+                                    ? avgPrice
+                                    : (vals.supplier_rate ?? "")
+                                }
+                                onChange={(e) =>
+                                  handleOPBChange(
+                                    row.raw_material_id,
+                                    "supplier_rate",
+                                    e.target.value,
+                                  )
+                                }
+                                className={`w-28 text-center px-2 py-1.5 rounded-lg border border-slate-200 text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-green-300 focus:border-transparent transition-all ${batchWise
+                                    ? "bg-slate-100 cursor-not-allowed"
+                                    : ""
+                                  }`}
+                              />
+                            </td>
+
+                            {/* Expiry Date */}
+                            {!batchWise && (
+                              <td>
+                                <DatePicker
+                                  format="DD/MM/YYYY"
+                                  placeholder="DD/MM/YYYY"
+                                  value={parseDateValue(vals.expiry_date)}
+                                  onChange={(date) =>
+                                    handleOPBChange(
+                                      row.raw_material_id,
+                                      "expiry_date",
+                                      date ? date.format("YYYY-MM-DD") : "",
+                                    )
+                                  }
+                                  className="w-36 rounded-lg border border-slate-200 text-sm text-slate-700"
+                                />
+                              </td>
+                            )}
+
+                            {/* Batch dropdown */}
+                            {batchWise && (
+                              <td className="text-center">
+                                <button
+                                  type="button"
+                                  aria-label="Show batches"
+                                  aria-expanded={isOpen}
+                                  onClick={() =>
+                                    setExpandedId(
+                                      isOpen ? null : row.raw_material_id,
+                                    )
+                                  }
+                                  className="rounded-md border border-slate-200 p-1.5 text-[#005BA8] hover:bg-blue-50"
+                                >
+                                  {isOpen ? (
+                                    <ChevronUp size={16} />
+                                  ) : (
+                                    <ChevronDown size={16} />
+                                  )}
+                                </button>
+                              </td>
+                            )}
+                          </tr>
+
+                          {isOpen && (
+                            <tr>
+                              <td colSpan={columnCount} className="bg-slate-50">
+                                <BatchList
+                                  batches={row.batches}
+                                  unit={row.unit}
+                                  canDelete={permissions.delete}
+                                  canAdd={permissions.add}
+                                  newRows={
+                                    newBatchRows[row.raw_material_id] || []
+                                  }
+                                  onAddRow={() =>
+                                    handleAddRow(row.raw_material_id)
+                                  }
+                                  onChangeRow={(key, name, value) =>
+                                    handleChangeRow(
+                                      row.raw_material_id,
+                                      key,
+                                      name,
+                                      value,
+                                    )
+                                  }
+                                  onRemoveRow={(key) =>
+                                    handleRemoveRow(row.raw_material_id, key)
+                                  }
+                                  deletingId={deletingBatchId}
+                                  onDelete={handleDeleteBatch}
+                                />
+                              </td>
+                            </tr>
+                          )}
+                        </Fragment>
                       );
                     })
                   )}

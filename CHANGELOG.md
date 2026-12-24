@@ -10,6 +10,54 @@
 
 ---
 
+## 2026-12-23 — Display Expiry Date in DD/MM/YYYY format in RawMaterialOPB
+- **Date:** 2026-12-23
+- **Title:** Display Expiry Date in DD/MM/YYYY format in RawMaterialOPB
+- **File:** `src/pages/master/RawMaterialOPB/RawMaterialOPB.jsx`
+- **What changed:** Replaced native `<input type="date">` (which rendered `MM/DD/YYYY` in the browser) with `antd` `DatePicker` formatted as `DD/MM/YYYY` using `dayjs` (`customParseFormat`) for both the main-row and batch-row Expiry Date fields.
+- **Why:** Display the exact `dd/MM/yyyy` date provided by the backend (e.g. `15/06/2026` instead of `06/15/2026`).
+- **Status:** Applied
+
+## 2026-12-23 — Add Start Date & End Date filters to Stock Report (Batch Wise)
+- **Date:** 2026-12-23
+- **Title:** Add Start Date & End Date filters to Stock Report (Batch Wise)
+- **File:** `src/services/apiServices.js`, `src/pages/stockmanagement/stockreport/StockReport.jsx`
+- **What changed:** Added `startDate` and `endDate` query params to `GetBatchWiseStockPdfReport` (`/datewisestockreport/generate-batch-wise-report`), and added **From Date** (`dwsBFrom`) and **To Date** (`dwsBTo`) date inputs to the **Stock Report (Batch Wise)** section in `StockReport.jsx`.
+- **Why:** Allow filtering the batch-wise stock PDF report by start date and end date.
+- **Status:** Applied
+
+## 2026-12-23 — Compute Opening Balance sum & Price average from batches in RawMaterialOPB
+- **Date:** 2026-12-23
+- **Title:** Compute Opening Balance sum & Price average from batches in RawMaterialOPB
+- **File:** `src/pages/master/RawMaterialOPB/RawMaterialOPB.jsx`
+- **What changed:** Added `getBatchSummary` to compute total `opbStock` and average `price` across existing and new batch rows; when `batchWise` is enabled, made main-row **Opening Balance** and **Price** non-editable and driven by the batch summary (instead of normal OPB values), hid the main-row **Expiry Date** column, restored the **Price** table cell, and synced `opbStock` / `supplierRate` in `handleSave`.
+- **Why:** Normal OPB values and Expiry Date should not appear or be editable on the main row when Batch Wise is enabled; main-row Opening Balance and Price should reflect the batch total and average price.
+- **Status:** Applied
+
+## 2026-12-23 — Wire Batch Wise toggle, GET/save payload, and delete batch API in RawMaterialOPB
+- **Date:** 2026-12-23
+- **Title:** Wire Batch Wise toggle, GET/save payload, and delete batch API in RawMaterialOPB
+- **File:** `src/services/apiServices.js`, `src/pages/master/RawMaterialOPB/RawMaterialOPB.jsx`
+- **What changed:** Added `isBatchwise` query parameter to `GetOPBItems`, added `DeleteOPBBatch` (`DELETE /rawmaterialopb/delete-batch`), gated the Batch Wise toggle behind `hasModuleAccess("BatchWise Purchase")`, connected `handleDeleteBatch` to `DeleteOPBBatch`, and updated `handleSave` to send `{ isBatchwise, items, userId }` with `batches` populated when `batchWise` is enabled and `[]` when disabled.
+- **Why:** Support batch-wise Raw Material Opening Balance viewing, saving, and deleting when the BatchWise Purchase module is enabled.
+- **Status:** Applied
+
+## 2026-12-23 — Use logo_big_ribbon.svg as temporary sidebar logo for JCx/JCxPro
+- **Date:** 2026-12-23
+- **Title:** Use logo_big_ribbon.svg as temporary sidebar logo for JCx/JCxPro
+- **File:** `src/layouts/demo1/sidebar/SidebarHeader.jsx`
+- **What changed:** Updated `LOGO_MAP.jcx.default` and `LOGO_MAP.jcxpro.default` to `/images/logo_big_ribbon.svg` with `.default-logo` height `h-[80px]`, and restored `monogram` / `monogramWhite` to `/images/monogram.svg` / `/images/monogram_white.svg` with `.small-logo` sized to `h-[42px] w-[42px] object-contain` for the collapsed sidebar.
+- **Why:** Display `logo_big_ribbon.svg` larger in the expanded sidebar header and fit `monogram.svg` cleanly in the collapsed sidebar without overlapping the toggle button.
+- **Status:** Applied
+
+## 2026-12-23 — Default Approved Qty to Req Qty to Store in Approve mode and send 0 otherwise
+- **Date:** 2026-12-23
+- **Title:** Default Approved Qty to Req Qty to Store in Approve mode and send 0 otherwise
+- **File:** `src/pages/stockmanagement/PurchaseApproveRequest/AddPurchaseApproveReq.jsx`
+- **What changed:** In `mapRawMaterialRow`, when `isApproveMode` is true and `r.approvedQty` is `0` or empty, initialized `approvedQty` to `r.requestQty` (Req Qty to Store); in `buildRequestPayload`, sent `0` for `approvedQty` when not in `isApproveMode` (and `Number(item.approvedQty) || 0` in `isApproveMode`).
+- **Why:** Pre-fill `Approved Qty` from `Req Qty to Store` when approving a request if `approvedQty` is 0, while still sending `0` when not in approve mode or when explicitly set to `0`.
+- **Status:** Applied
+
 ## 2026-12-22 — Show Batch Wise and Kitchen Wise tags in Purchase table
 - **Date:** 2026-12-22
 - **Title:** Show Batch Wise and Kitchen Wise tags in Purchase table

@@ -332,6 +332,8 @@ export default function StockReport() {
   const [dwsKPartyEvents, setDwsKPartyEvents] = useState([]);
 
   // Date Wise Batch Stock filters
+  const [dwsBFrom, setDwsBFrom] = useState("");
+  const [dwsBTo, setDwsBTo] = useState("");
   const [dwsBBatchNo, setDwsBBatchNo] = useState("");
   const [dwsBCategory, setDwsBCategory] = useState("");
   const [dwsBRawMaterialId, setDwsBRawMaterialId] = useState(undefined);
@@ -821,7 +823,9 @@ export default function StockReport() {
         {canAccessBatchWise && (
           <SectionCard icon={ClipboardList} title="Stock Report (Batch Wise)">
             <div className="flex flex-col gap-4">
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+                <DateField label="From Date" value={dwsBFrom} onChange={setDwsBFrom} />
+                <DateField label="To Date" value={dwsBTo} onChange={setDwsBTo} />
                 <SelectField
                   label="Item Category"
                   value={dwsBCategory}
@@ -884,6 +888,8 @@ export default function StockReport() {
                               dwsBRawMaterialId || -1,
                               isCompanyDetails,
                               dwsBStockTypeIds,
+                              formatDate(dwsBFrom),
+                              formatDate(dwsBTo),
                             ),
                           setDwsBPrintLoading,
                         ),
