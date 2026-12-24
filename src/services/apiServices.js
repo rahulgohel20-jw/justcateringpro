@@ -2467,9 +2467,9 @@ export const GetIssueDetailbyPOCode = (pocode, id) => {
   );
 };
 
-export const GetOPBItems = (id, pageNo, size, userid, itemName) => {
+export const GetOPBItems = (id, pageNo, size, userid, itemName, isBatchwise = false) => {
   return GET(
-    `/rawmaterialopb/getbycategory?categoryId=${id}&pageNo=${pageNo}&pageSize=${size}&userId=${userid}&itemName=${itemName}`,
+    `/rawmaterialopb/getbycategory?categoryId=${id}&isBatchwise=${isBatchwise}&pageNo=${pageNo}&pageSize=${size}&userId=${userid}&itemName=${itemName}`,
   );
 };
 
@@ -2479,6 +2479,10 @@ export const AddOPB = (data) => {
 `,
     data,
   );
+};
+
+export const DeleteOPBBatch = (id) => {
+  return DELETE(`/rawmaterialopb/delete-batch?id=${id}`);
 };
 
 export const GetStockLedger = (fromDate, id, toDate, userId, unitId) => {
@@ -2551,12 +2555,16 @@ export const GetBatchWiseStockPdfReport = (
   rawMaterialId = -1,
   isCompanyDetails = 0,
   stockTypeIds = [],
+  startDate = "",
+  endDate = "",
 ) => {
   const params = {
     batchNo: batchNo || "",
     categoryId: catId ?? -1,
+    endDate: endDate || "",
     isCompanyDetails: isCompanyDetails ?? 0,
     rawMaterialId: rawMaterialId ?? -1,
+    startDate: startDate || "",
     userId,
   };
 

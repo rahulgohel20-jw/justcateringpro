@@ -214,7 +214,10 @@ const redirectPath = isApproveMode ? APPROVE_REDIRECT_PATH : ADD_EDIT_REDIRECT_P
       storeUnit,
       storeUnitId,
       storeUnitOptions, // null → no hierarchy, plain label; array → dropdown
-      approvedQty: r.approvedQty ?? "",
+      approvedQty:
+        isApproveMode && !(Number(r.approvedQty) > 0)
+          ? (r.requestQty != null ? String(r.requestQty) : (r.approvedQty ?? ""))
+          : (r.approvedQty ?? ""),
       approvedUnit,
       approvedUnitId,
       approvedUnitOptions,
@@ -426,7 +429,7 @@ const handleRowChange = (id, field, value) => {
     rawMaterialId: item.id,
     requestQty: Number(item.reqQtyToStore) || 0,
     requestQtyUnitId: item.storeUnitId ?? 0,
-    approvedQty: Number(item.approvedQty) || 0,
+    approvedQty: isApproveMode ? (Number(item.approvedQty) || 0) : 0,
     approvedQtyUnitId: item.approvedUnitId ?? 0,
   })),
   });

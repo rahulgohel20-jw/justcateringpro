@@ -15,20 +15,20 @@ const getSoftType = () => {
 
 const LOGO_MAP = {
   jcx: {
-    default: "/images/logo.svg",
-    monogram: "/images/monogram.svg",
+    default: "/images/Just_Catering_Christmas_Snowflakes.svg",
+    monogram: "/images/Analysis output 1.png",
     defaultWhite: "/images/logo_white.svg",
     monogramWhite: "/images/monogram_white.svg",
   },
   justbanq: {
     default: "/images/just_banq_logo.png",
-    monogram: "/images/monogram_banq.png",
-    defaultWhite: "/images/just_banq_logo_white.svg",
-    monogramWhite: "/images/just_banq_monogram_white.svg",
+    monogram: "/images/monogram_christmas_new.png",
+    defaultWhite: "/images/logo_white.svg",
+    monogramWhite: "/images/logo_big_ribbon.svg",
   },
   jcxpro: {
-    default: "/images/logo.svg",
-    monogram: "/images/monogram.svg",
+    default: "/images/Just_Catering_Christmas_Snowflakes.svg",
+    monogram: "/images/Analysis output 1.png",
     defaultWhite: "/images/logo_white.svg",
     monogramWhite: "/images/monogram_white.svg",
   },
@@ -50,22 +50,22 @@ const SidebarHeader = forwardRef((props, ref) => {
       <Link to="/" className="dark:hidden">
         <img
           src={toAbsoluteUrl(logos.default)}
-          className="default-logo h-[40px] max-w-none transition-all"
+          className="default-logo h-[60px] max-w-none transition-all"
         />
         <img
           src={toAbsoluteUrl(logos.monogram)}
-          className="small-logo h-[36px] max-w-none transition-all"
+          className="small-logo h-[45px] max-w-none transition-all"
         />
       </Link>
       <Link to="/" className="hidden dark:block">
         <img
           src={toAbsoluteUrl(logos.defaultWhite)}
 
-          className="default-logo h-[40px] max-w-none transition-all"
+          className="default-logo h-[80px] max-w-none transition-all"
         />
         <img
           src={toAbsoluteUrl(logos.monogramWhite)}
-          className="small-logo h-[36px] max-w-none transition-all"
+          className="small-logo h-[52px] max-w-none transition-all"
         />
       </Link>
     </Fragment>
@@ -76,7 +76,7 @@ const SidebarHeader = forwardRef((props, ref) => {
       <img
         src={toAbsoluteUrl(logos.defaultWhite)}
         alt="Logo"
-        className="default-logo h-[40px] max-w-none transition-all"
+        className="default-logo h-[80px] max-w-none transition-all"
       />
       <img
         src={toAbsoluteUrl(logos.monogramWhite)}
