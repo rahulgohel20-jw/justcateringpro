@@ -1,6 +1,12 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { Modal, Select } from "antd";
-import { SearchRawMaterial } from "@/services/apiServices";
+import { Plus } from "lucide-react";
+import {
+  SearchRawMaterial,
+  GetRawMaterialcategory,
+} from "@/services/apiServices";
+import AddRawMaterialModal from "@/partials/modals/add-raw-material/AddRawMaterial";
+import AddRawMaterialCategory from "@/partials/modals/raw-material-category/AddRawMaterial";
 
 const AddRawMaterial = ({
   isOpen,
@@ -26,30 +32,99 @@ const AddRawMaterial = ({
   };
   const userId = localStorage.getItem("userId");
 
-  // ── Search state ──
+  // ── Category & Search state ──
+  const [categories, setCategories] = useState([]);
+  const [categoryId, setCategoryId] = useState(0);
   const [searchTerm, setSearchTerm] = useState("");
   const [searchResults, setSearchResults] = useState([]);
   const [isSearching, setIsSearching] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [page, setPage] = useState(1);
+  const [hasMore, setHasMore] = useState(false);
   const [selectedMaterial, setSelectedMaterial] = useState(null); // { id, name }
   const debounceRef = useRef(null);
   const [showDropdown, setShowDropdown] = useState(false);
+  const [isAddCatModalOpen, setIsAddCatModalOpen] = useState(false);
+  const [isAddRawModalOpen, setIsAddRawModalOpen] = useState(false);
   // ── Form fields ──
   const [eventFunctionId, setEventFunctionId] = useState(0);
   const [qty, setQty] = useState("");
   const [unitId, setUnitId] = useState(unit[0]?.id || 1);
   const [errors, setErrors] = useState({});
 
+  const fetchCategories = useCallback(async () => {
+    try {
+      const res = await GetRawMaterialcategory(userId);
+      const list = res?.data?.data?.["Raw Material Category Details"] || [];
+      setCategories(list);
+    } catch (err) {
+      console.error("Failed to fetch categories:", err);
+    }
+  }, [userId]);
+
+  const fetchItems = useCallback(
+    async (
+      term = "",
+      targetPage = 1,
+      append = false,
+      catId = categoryId,
+    ) => {
+      targetPage === 1 ? setIsSearching(true) : setLoadingMore(true);
+      try {
+        const res = await SearchRawMaterial(
+          true,
+          userId,
+          targetPage,
+          20,
+          term.trim(),
+          undefined,
+          false,
+          "",
+          catId || 0,
+        );
+        const data = res?.data?.data || {};
+        const items = data["Raw Material Details"] || [];
+        const total = data.totalItems ?? items.length;
+        setSearchResults((prev) => {
+          if (!append) return items;
+          const seen = new Set(prev.map((i) => i.id));
+          return [...prev, ...items.filter((i) => !seen.has(i.id))];
+        });
+        setPage(targetPage);
+        setHasMore(targetPage * 20 < total);
+      } catch (err) {
+        console.error("Search error:", err);
+        if (!append) setSearchResults([]);
+        setHasMore(false);
+      } finally {
+        setIsSearching(false);
+        setLoadingMore(false);
+      }
+    },
+    [userId, categoryId],
+  );
 
   useEffect(() => {
     if (!isOpen) {
+      setCategoryId(0);
       setSearchTerm("");
       setSearchResults([]);
+      setPage(1);
+      setHasMore(false);
       setShowDropdown(false);
       setSelectedMaterial(null);
       setEventFunctionId(0);
       setQty("");
       setUnitId(unit[0]?.id || 1);
       setErrors({});
+    } else {
+      fetchCategories();
+      fetchItems("", 1, false, 0);
+      if (eventFunctions.length === 1) {
+        setEventFunctionId(eventFunctions[0].eventFunctionId);
+      } else {
+        setEventFunctionId(0);
+      }
     }
   }, [isOpen]);
 
@@ -68,26 +143,17 @@ const AddRawMaterial = ({
 
     if (debounceRef.current) clearTimeout(debounceRef.current);
 
-    if (!value.trim()) {
-      setSearchResults([]);
-      setShowDropdown(false);
-      return;
-    }
-
-    debounceRef.current = setTimeout(async () => {
-      setIsSearching(true);
-      try {
-        const res = await SearchRawMaterial(true, userId, 1, 20, value.trim());
-        const items = res?.data?.data?.["Raw Material Details"] || [];
-        setSearchResults(items);
-        setShowDropdown(true);
-      } catch (err) {
-        console.error("Search error:", err);
-        setSearchResults([]);
-      } finally {
-        setIsSearching(false);
-      }
+    debounceRef.current = setTimeout(() => {
+      fetchItems(value, 1, false, categoryId);
     }, 350);
+  };
+
+  const handleCategoryChange = (val) => {
+    const nextCatId = val ?? 0;
+    setCategoryId(nextCatId);
+    setSelectedMaterial(null);
+    setSearchTerm("");
+    fetchItems("", 1, false, nextCatId);
   };
 
   const handleSelectMaterial = (item) => {
@@ -255,29 +321,99 @@ const AddRawMaterial = ({
       centered
     >
       <div className="space-y-5 mt-6">
+        {/* ── Category Filter ── */}
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">
+            Category
+          </label>
+          <div className="flex items-center gap-2">
+            <Select
+              showSearch
+              allowClear
+              className="flex-1"
+              placeholder="All Categories"
+              optionFilterProp="label"
+              value={categoryId}
+              onChange={handleCategoryChange}
+              options={[
+                { value: 0, label: "All Categories" },
+                ...categories.map((cat) => ({
+                  value: cat.id,
+                  label: cat.nameEnglish || cat.name || "",
+                })),
+              ]}
+            />
+            <button
+              type="button"
+              onClick={() => setIsAddCatModalOpen(true)}
+              title="Add Category"
+              className="h-8 w-8 flex-shrink-0 rounded-md bg-blue-600 text-white flex items-center justify-center hover:bg-blue-700"
+            >
+              <Plus size={16} />
+            </button>
+          </div>
+        </div>
+
         <div>
           <label className="block text-sm font-medium text-gray-700 mb-1">
             Item Name <span className="text-red-500">*</span>
           </label>
-          <Select
-            showSearch
-            className="w-full"
-            placeholder="Search item..."
-            value={selectedMaterial?.id || undefined}
-            filterOption={false}
-            onSearch={handleSearchInput}
-            onChange={(value) => {
-              const item = searchResults.find((r) => r.id === value);
-              if (item) handleSelectMaterial(item);
-            }}
-            notFoundContent={isSearching ? "Searching..." : "No items found"}
-            status={errors.material ? "error" : ""}
-            options={searchResults.map((item) => ({
-              label: `${item.nameEnglish || item.name}${item.units?.nameEnglish ? ` (${item.units.nameEnglish})` : ""}${isAlreadyAdded(item) ? " - Already added" : ""}`,
-              value: item.id,
-              disabled: isAlreadyAdded(item),
-            }))}
-          />
+          <div className="flex items-center gap-2">
+            <Select
+              showSearch
+              className="flex-1"
+              placeholder="Search item..."
+              value={selectedMaterial?.id || undefined}
+              filterOption={false}
+              onSearch={handleSearchInput}
+              onDropdownVisibleChange={(open) => {
+                if (open && searchResults.length === 0) {
+                  fetchItems(searchTerm, 1, false, categoryId);
+                }
+              }}
+              onPopupScroll={(e) => {
+                const target = e.target;
+                if (
+                  target.scrollTop + target.offsetHeight >=
+                    target.scrollHeight - 10 &&
+                  hasMore &&
+                  !isSearching &&
+                  !loadingMore
+                ) {
+                  fetchItems(searchTerm, page + 1, true, categoryId);
+                }
+              }}
+              onChange={(value) => {
+                const item = searchResults.find((r) => r.id === value);
+                if (item) handleSelectMaterial(item);
+              }}
+              notFoundContent={isSearching ? "Searching..." : "No items found"}
+              status={errors.material ? "error" : ""}
+              options={searchResults.map((item) => ({
+                label: `${item.nameEnglish || item.name}${item.units?.nameEnglish ? ` (${item.units.nameEnglish})` : ""}${isAlreadyAdded(item) ? " - Already added" : ""}`,
+                value: item.id,
+                disabled: isAlreadyAdded(item),
+              }))}
+              dropdownRender={(menu) => (
+                <>
+                  {menu}
+                  {loadingMore && (
+                    <div className="text-center text-xs text-gray-400 py-2">
+                      Loading more…
+                    </div>
+                  )}
+                </>
+              )}
+            />
+            <button
+              type="button"
+              onClick={() => setIsAddRawModalOpen(true)}
+              title="Add Raw Material"
+              className="h-8 w-8 flex-shrink-0 rounded-md bg-blue-600 text-white flex items-center justify-center hover:bg-blue-700"
+            >
+              <Plus size={16} />
+            </button>
+          </div>
           {errors.material && (
             <p className="text-red-500 text-xs mt-1">{errors.material}</p>
           )}
@@ -413,6 +549,23 @@ const AddRawMaterial = ({
           </button>
         </div>
       </div>
+
+      <AddRawMaterialCategory
+        isOpen={isAddCatModalOpen}
+        onClose={() => setIsAddCatModalOpen(false)}
+        refreshData={fetchCategories}
+      />
+      <AddRawMaterialModal
+        isOpen={isAddRawModalOpen}
+        onClose={() => setIsAddRawModalOpen(false)}
+        setIsModalOpen={setIsAddRawModalOpen}
+        refreshData={(newItem) => {
+          fetchItems(searchTerm, 1, false, categoryId);
+          if (newItem?.id) {
+            handleSelectMaterial(newItem);
+          }
+        }}
+      />
     </Modal>
   );
 };

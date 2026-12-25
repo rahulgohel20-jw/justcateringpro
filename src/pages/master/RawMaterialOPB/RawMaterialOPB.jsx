@@ -478,6 +478,8 @@ const RawMaterialOPB = () => {
         raw_material_name: raw.rawMaterialName || "-",
         raw_material_category: raw.categoryName || "-",
         unit: raw.unitName || "-",
+        unitId: raw.unitId || raw.unit?.id || 0,
+        batches: raw.batches || [],
       };
     });
 
@@ -636,16 +638,18 @@ const RawMaterialOPB = () => {
       let supplierRate = parseFloat(vals.supplier_rate) || 0;
 
       if (batchWise) {
-        const rawItem = rawOriginalData.find(
-          (r) => Number(r.rawMaterialId) === Number(rawMaterialId),
-        );
+        const rawItem =
+          rawOriginalData.find(
+            (r) => Number(r.rawMaterialId) === Number(rawMaterialId),
+          ) || rawMaterialsCacheRef.current[rawMaterialId];
+        const fallbackUnitId = rawItem?.unitId || rawItem?.unit?.id || 0;
         const existingBatches = (rawItem?.batches || []).map((b) => ({
           batchNo: b.batchNo || "",
           expiryDate: b.expiryDate || "",
           id: b.id || 0,
           opbStock: parseFloat(b.opbStock) || 0,
           supplierRate: parseFloat(b.supplierRate) || 0,
-          unitId: b.unitId || rawItem?.unitId || 0,
+          unitId: b.unitId || fallbackUnitId,
         }));
         const addedBatches = (newBatchRows[rawMaterialId] || [])
           .filter(
@@ -661,7 +665,7 @@ const RawMaterialOPB = () => {
             id: 0,
             opbStock: parseFloat(r.opbStock) || 0,
             supplierRate: parseFloat(r.price) || 0,
-            unitId: rawItem?.unitId || 0,
+            unitId: fallbackUnitId,
           }));
         batches = [...existingBatches, ...addedBatches];
 

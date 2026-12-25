@@ -35,6 +35,10 @@ const CreateCashRecipet = ({ isOpen, onClose, onSaveSuccess, editData }) => {
   const [errors, setErrors] = useState({});
   const [eventRows, setEventRows] = useState([emptyEventRow()]);
   const [totalPayAmount, setTotalPayAmount] = useState("");
+  const [includeGST, setIncludeGST] = useState(false);
+  const [cgst, setCgst] = useState("");
+  const [sgst, setSgst] = useState("");
+  const [igst, setIgst] = useState("");
   const [isOpb, setIsOpb] = useState(false);
   const [opbAmnt, setOpbAmnt] = useState("");
   const [isPurchase, setIsPurchase] = useState(false);
@@ -305,12 +309,26 @@ const CreateCashRecipet = ({ isOpen, onClose, onSaveSuccess, editData }) => {
         });
         // Auto-detect isPurchase from editData vendorCat
         setIsPurchase(editData.vendorCat === "Purchase");
+        setIsOpb(Boolean(editData.isOpb));
+        setIncludeGST(Boolean(editData.includeGST));
+        setCgst(editData.cgst != null ? String(editData.cgst) : "");
+        setSgst(editData.sgst != null ? String(editData.sgst) : "");
+        setIgst(editData.igst != null ? String(editData.igst) : "");
+
+        const baseEditAmount =
+          editData.includeGST && editData.actualAmount != null
+            ? editData.actualAmount
+            : (editData.total ?? "");
+
+        if (editData.isOpb) {
+          setOpbAmnt(baseEditAmount);
+        }
 
         setEventRows([
           {
             id: Date.now(),
             eventname: editData.eventId ?? "",
-            payAmount: editData.total ?? "",
+            payAmount: baseEditAmount,
             settlementAmount: editData.settlementAmount ?? "",
           },
         ]);
@@ -332,6 +350,10 @@ const CreateCashRecipet = ({ isOpen, onClose, onSaveSuccess, editData }) => {
         setEventRows([emptyEventRow()]);
         setIsPurchase(false);
         setIsOpb(false);
+        setIncludeGST(false);
+        setCgst("");
+        setSgst("");
+        setIgst("");
       }
       setErrors({});
     }
@@ -374,10 +396,19 @@ const CreateCashRecipet = ({ isOpen, onClose, onSaveSuccess, editData }) => {
           ).padStart(2, "0")}/${date.getFullYear()}`
           : "";
 
+      const actualAmount = Number(totalPayAmount) || 0;
+      const cgstAmt = includeGST ? Number(cgst) || 0 : 0;
+      const sgstAmt = includeGST ? Number(sgst) || 0 : 0;
+      const igstAmt = includeGST ? Number(igst) || 0 : 0;
+      const totalWithGst = Number(
+        (actualAmount + cgstAmt + sgstAmt + igstAmt).toFixed(2),
+      );
+
       if (editData) {
         const firstRow = eventRows[0];
 
         const editPayload = {
+          actualAmount,
           bankId:
             formData.paymentMode !== "Cash" && formData.depositTo
               ? Number(formData.depositTo)
@@ -386,20 +417,24 @@ const CreateCashRecipet = ({ isOpen, onClose, onSaveSuccess, editData }) => {
             formData.paymentMode === "Cash" && formData.cashId
               ? Number(formData.cashId)
               : null,
+          cgst: cgstAmt,
           eventId: isPurchase ? null : Number(firstRow?.eventname) || null,
           id: editData.paymentId,
+          igst: igstAmt,
+          includeGST,
           isPurchase: isPurchase,
           isOpb: isPurchase ? false : isOpb,
           isPayable: false,
           payAmount: 0,
           paymentDate: formatDate(formData.paymentDate),
           paymentMode: formData.paymentMode,
-          receivedAmount: isPurchase ? 0 : Number(firstRow?.payAmount) || 0,
+          receivedAmount: isPurchase ? 0 : totalWithGst,
           referenceId: formData.referenceId,
           remarks: formData.remarks,
           settlementAmount: isPurchase
             ? 0
             : Number(formData.settlementAmount) || 0,
+          sgst: sgstAmt,
           userId: Number(userId),
           vendorCat:
             formData.vendorCat ||
@@ -442,6 +477,7 @@ const CreateCashRecipet = ({ isOpen, onClose, onSaveSuccess, editData }) => {
         }
       } else {
         const payload = {
+          actualAmount,
           bankId:
             formData.paymentMode !== "Cash" && formData.depositTo
               ? Number(formData.depositTo)
@@ -450,6 +486,9 @@ const CreateCashRecipet = ({ isOpen, onClose, onSaveSuccess, editData }) => {
             formData.paymentMode === "Cash" && formData.cashId
               ? Number(formData.cashId)
               : null,
+          cgst: cgstAmt,
+          igst: igstAmt,
+          includeGST,
           isPurchase: isPurchase,
           isOpb: isPurchase ? false : isOpb,
           isPayable: false,
@@ -457,8 +496,9 @@ const CreateCashRecipet = ({ isOpen, onClose, onSaveSuccess, editData }) => {
           paymentMode: formData.paymentMode,
           referenceId: formData.referenceId,
           remarks: formData.remarks,
+          sgst: sgstAmt,
           totalPayAmount: 0,
-          totalReceivedAmount: Number(totalPayAmount) || 0,
+          totalReceivedAmount: totalWithGst,
           totalSettlementAmount:
             Number(formData.settlementAmount) ||
             (isPurchase
@@ -853,6 +893,8 @@ const CreateCashRecipet = ({ isOpen, onClose, onSaveSuccess, editData }) => {
                     </div>
                   </div>
 
+
+
                   {/* Is OPB — hidden when account type is Purchase */}
                   {!isPurchase && (
                     <div className="flex items-center gap-3 mb-4 justify-between">
@@ -990,7 +1032,95 @@ const CreateCashRecipet = ({ isOpen, onClose, onSaveSuccess, editData }) => {
                       </button>
                     </div>
                   )}
+                  {/* Include GST Toggle */}
+                  <div className="flex items-center gap-3 mb-4 justify-between">
+                    <span className="text-sm font-medium text-gray-700">
+                      Include GST
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIncludeGST((prev) => {
+                          if (prev) {
+                            setCgst("");
+                            setSgst("");
+                            setIgst("");
+                          }
+                          return !prev;
+                        });
+                      }}
+                      className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors duration-200 focus:outline-none ${includeGST ? "bg-blue-600" : "bg-gray-300"
+                        }`}
+                    >
+                      <span
+                        className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform duration-200 ${includeGST ? "translate-x-6" : "translate-x-1"
+                          }`}
+                      />
+                    </button>
+                  </div>
 
+                  {includeGST && (
+                    <div className="grid grid-cols-1 sm:grid-cols-4 gap-4 mb-6 p-4 bg-blue-50/50 border border-blue-100 rounded-xl">
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-1.5">
+                          CGST (Amount)
+                        </label>
+                        <input
+                          type="number"
+                          min="0"
+                          step="0.01"
+                          placeholder="0"
+                          value={cgst}
+                          onChange={(e) => setCgst(e.target.value)}
+                          className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-1.5">
+                          SGST (Amount)
+                        </label>
+                        <input
+                          type="number"
+                          min="0"
+                          step="0.01"
+                          placeholder="0"
+                          value={sgst}
+                          onChange={(e) => setSgst(e.target.value)}
+                          className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-1.5">
+                          IGST (Amount)
+                        </label>
+                        <input
+                          type="number"
+                          min="0"
+                          step="0.01"
+                          placeholder="0"
+                          value={igst}
+                          onChange={(e) => setIgst(e.target.value)}
+                          className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-1.5">
+                          Total Amount (With GST)
+                        </label>
+                        <input
+                          type="text"
+                          readOnly
+                          value={(
+                            (Number(totalPayAmount) || 0) +
+                            (Number(cgst) || 0) +
+                            (Number(sgst) || 0) +
+                            (Number(igst) || 0)
+                          ).toFixed(2)}
+                          className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm font-semibold text-gray-900 bg-gray-100"
+                        />
+                      </div>
+                    </div>
+                  )}
                   {/* Save Button */}
                   <div className="flex justify-end mt-4">
                     <button
@@ -1049,7 +1179,7 @@ const CreateCashRecipet = ({ isOpen, onClose, onSaveSuccess, editData }) => {
                                 {item.date}
                               </td>
                               <td className="px-4 py-3.5 text-sm text-gray-900 text-center">
-                                {item.payAmount}
+                                {item.receivedAmount || item.payAmount}
                               </td>
                               <td className="px-4 py-3.5 text-sm text-red-600 text-center font-medium">
                                 {item.settlementAmount}

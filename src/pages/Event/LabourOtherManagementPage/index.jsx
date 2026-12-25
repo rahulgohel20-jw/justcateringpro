@@ -53,7 +53,7 @@ import {
 } from "@/services/apiServices";
 import AllCustomerToogle from "@/components/modal/AllCustomerToggle";
 import Checklist from "./Checklist";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, GripVertical } from "lucide-react";
 
 import { createPortal } from "react-dom";
 import { AddExclusiveReport } from "@/services/apiServices";
@@ -478,6 +478,32 @@ const LabourOtherManagementPage = ({ mode }) => {
       [parentRowId]: (prev[parentRowId] || []).filter((s) => s.id !== shiftId),
     }));
   };
+
+  const reorderShiftRows = useCallback((parentRowId, fromIndex, toIndex) => {
+    if (fromIndex === toIndex || fromIndex == null || toIndex == null) return;
+    setHasUnsavedChanges(true);
+    setShiftRows((prev) => {
+      const list = [...(prev[parentRowId] || [])];
+      if (
+        fromIndex < 0 ||
+        toIndex < 0 ||
+        fromIndex >= list.length ||
+        toIndex >= list.length
+      ) {
+        return prev;
+      }
+      const [moved] = list.splice(fromIndex, 1);
+      list.splice(toIndex, 0, moved);
+      return { ...prev, [parentRowId]: list };
+    });
+  }, []);
+
+  const handleTdsChange = useCallback((rowId, value) => {
+    setHasUnsavedChanges(true);
+    setLabourData((prev) =>
+      prev.map((r) => (r.id === rowId ? { ...r, tdsPercent: value } : r)),
+    );
+  }, []);
 
   const handleShiftRowChange = (parentRowId, shiftId, field, value) => {
     setHasUnsavedChanges(true);
@@ -968,25 +994,28 @@ const LabourOtherManagementPage = ({ mode }) => {
                   .find((c) => c.id === item.contactid)?.nameEnglish ||
                 "",
               contactId: item.contactid,
+              tdsPercent: item.tdsPercent ?? "",
               notesEnglish: item.labourShift?.[0]?.notesEnglish || "",
               notesGujarati: item.labourShift?.[0]?.notesGujarati || "",
               notesHindi: item.labourShift?.[0]?.notesHindi || "",
             });
 
             if (item.labourShift && Array.isArray(item.labourShift)) {
-              newShiftRows[rowId] = item.labourShift.map((shift, index) => ({
-                id: `shift-${item.id}-${index}`,
-                shift: shift.laborshift || "",
-                dateTime: parseDate(
-                  shift.labordatetime,
-                  eventData?.eventStartDateTime,
-                ),
-                price: shift.price || "",
-                quantity: shift.qty || "",
-                total: shift.totalprice || "",
-                place: shift.place || "At Venue",
-                transportPrice: shift.shiftTranPrice ?? "",
-              }));
+              newShiftRows[rowId] = [...item.labourShift]
+                .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0))
+                .map((shift, index) => ({
+                  id: `shift-${item.id}-${index}`,
+                  shift: shift.laborshift || "",
+                  dateTime: parseDate(
+                    shift.labordatetime,
+                    eventData?.eventStartDateTime,
+                  ),
+                  price: shift.price || "",
+                  quantity: shift.qty || "",
+                  total: shift.totalprice || "",
+                  place: shift.place || "At Venue",
+                  transportPrice: shift.shiftTranPrice ?? "",
+                }));
             }
           });
 
@@ -1131,6 +1160,11 @@ const LabourOtherManagementPage = ({ mode }) => {
               ...r,
               contact: contactName,
               contactId: selectedContact?.id || null,
+              tdsPercent:
+                selectedContact?.tdsPercent !== undefined &&
+                selectedContact?.tdsPercent !== null
+                  ? selectedContact.tdsPercent
+                  : r.tdsPercent ?? "",
             }
             : r,
         ),
@@ -1296,11 +1330,22 @@ const LabourOtherManagementPage = ({ mode }) => {
       const shifts = shiftRows[row.id] || [];
       const key = `${row.contactId}-${selectedCategory.id}`;
 
+      const estimatedCost = shifts.reduce(
+        (sum, s) => sum + (parseFloat(s.total) || 0),
+        0,
+      );
+      const rowTdsPercent = parseFloat(row.tdsPercent || 0);
+      const netActualPrice = Number(
+        (estimatedCost - (estimatedCost * rowTdsPercent) / 100).toFixed(2),
+      );
+
       if (!groupedLabor[key]) {
         groupedLabor[key] = {
+          actualPrice: netActualPrice,
           contactid: row.contactId ?? null,
           labortypeid: selectedCategory.id,
-          sortOrder: rowIndex,
+          sortOrder: rowIndex + 1,
+          tdsPercent: rowTdsPercent,
           labourShift: [],
         };
       }
@@ -1317,7 +1362,7 @@ const LabourOtherManagementPage = ({ mode }) => {
           notesGujarati: "",
           notesHindi: "",
           shiftTranPrice: 0,
-          sortOrder: 0,
+          sortOrder: 1,
         });
         return;
       }
@@ -1348,7 +1393,7 @@ const LabourOtherManagementPage = ({ mode }) => {
           notesGujarati: shift.notesGujarati || "",
           notesHindi: shift.notesHindi || "",
           shiftTranPrice: parseFloat(shift.transportPrice || 0),
-          sortOrder: shiftIndex,
+          sortOrder: shiftIndex + 1,
         });
       });
     });
@@ -1451,28 +1496,31 @@ const LabourOtherManagementPage = ({ mode }) => {
                   .find((c) => c.id === item.contactid)?.nameEnglish ||
                 "",
               contactId: item.contactid,
+              tdsPercent: item.tdsPercent ?? "",
               notesEnglish: item.labourShift?.[0]?.notesEnglish || "",
               notesGujarati: item.labourShift?.[0]?.notesGujarati || "",
               notesHindi: item.labourShift?.[0]?.notesHindi || "",
             });
 
             if (item.labourShift && Array.isArray(item.labourShift)) {
-              newShiftRows[rowId] = item.labourShift.map((shift, index) => ({
-                id: `shift-${item.id}-${index}`,
-                shift: shift.laborshift || "",
-                dateTime: parseDate(
-                  shift.labordatetime,
-                  eventData?.eventStartDateTime,
-                ),
-                price: shift.price || "",
-                quantity: shift.qty || "",
-                total: shift.totalprice || "",
-                place: shift.place || "At Venue",
-                transportPrice: shift.shiftTranPrice ?? "",
-                notesEnglish: shift.notesEnglish || "",
-                notesGujarati: shift.notesGujarati || "",
-                notesHindi: shift.notesHindi || "",
-              }));
+              newShiftRows[rowId] = [...item.labourShift]
+                .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0))
+                .map((shift, index) => ({
+                  id: `shift-${item.id}-${index}`,
+                  shift: shift.laborshift || "",
+                  dateTime: parseDate(
+                    shift.labordatetime,
+                    eventData?.eventStartDateTime,
+                  ),
+                  price: shift.price || "",
+                  quantity: shift.qty || "",
+                  total: shift.totalprice || "",
+                  place: shift.place || "At Venue",
+                  transportPrice: shift.shiftTranPrice ?? "",
+                  notesEnglish: shift.notesEnglish || "",
+                  notesGujarati: shift.notesGujarati || "",
+                  notesHindi: shift.notesHindi || "",
+                }));
             }
           });
 
@@ -2092,6 +2140,8 @@ const LabourOtherManagementPage = ({ mode }) => {
               expandedRows={expandedRows}
               setExpandedRows={setExpandedRows}
               onShiftRowChange={handleShiftRowChange}
+              onReorderShiftRows={reorderShiftRows}
+              onTdsChange={handleTdsChange}
               onAddShiftToRow={addShiftToRow}
               onDeleteShiftRow={deleteShiftRow}
               onRowChange={handleRowChange}
@@ -2431,6 +2481,8 @@ const LabourTable = ({
   expandedRows,
   setExpandedRows,
   onShiftRowChange,
+  onReorderShiftRows,
+  onTdsChange,
   onAddShiftToRow,
   onDeleteShiftRow,
   onRowChange,
@@ -2562,7 +2614,7 @@ const LabourTable = ({
             <div className="col-span-1 text-center font-semibold text-gray-700">
               #
             </div>
-            <div className="col-span-3 font-semibold text-gray-700 flex items-center gap-2">
+            <div className="col-span-2 font-semibold text-gray-700 flex items-center gap-2">
               <FormattedMessage
                 id="COMMON.CATEGORY"
                 defaultMessage="Category"
@@ -2579,7 +2631,7 @@ const LabourTable = ({
               </button>
             </div>
 
-            <div className="col-span-3 font-semibold text-gray-700 flex items-center gap-2">
+            <div className="col-span-2 font-semibold text-gray-700 flex items-center gap-2">
               <FormattedMessage
                 id="COMMON.VENDORS"
                 defaultMessage="Vendors"
@@ -2604,6 +2656,20 @@ const LabourTable = ({
               <FormattedMessage
                 id="COMMON.ESTIMATED_COST"
                 defaultMessage="Estimated Cost"
+              />
+            </div>
+
+            <div className="col-span-1 text-center font-semibold text-gray-700">
+              <FormattedMessage
+                id="COMMON.TDS_PERCENT"
+                defaultMessage="TDS (%)"
+              />
+            </div>
+
+            <div className="col-span-1 text-center font-semibold text-gray-700">
+              <FormattedMessage
+                id="COMMON.TOTAL_AMOUNT"
+                defaultMessage="Total Amount"
               />
             </div>
 
@@ -2642,6 +2708,10 @@ const LabourTable = ({
         const isExpanded = expandedRows[row.id];
         const shifts = shiftRows[row.id] || [];
         const { totalQty, totalCost } = calculateRowTotals(row.id);
+        const tdsPct = parseFloat(row.tdsPercent || 0);
+        const netTotalAmount = Number(
+          (totalCost - (totalCost * tdsPct) / 100).toFixed(2),
+        );
 
         return (
           <div
@@ -2751,6 +2821,38 @@ const LabourTable = ({
                     />
                   </div>
                 </div>
+                <div className="flex gap-3">
+                  <div className="flex-1">
+                    <span className="text-xs text-gray-500 mb-1 block">
+                      TDS (%)
+                    </span>
+                    <input
+                      type="number"
+                      min="0"
+                      max="100"
+                      step="0.01"
+                      placeholder="0"
+                      className="input input-sm w-full text-center"
+                      value={row.tdsPercent ?? ""}
+                      onChange={(e) => onTdsChange(row.id, e.target.value)}
+                    />
+                  </div>
+                  <div className="flex-1">
+                    <span className="text-xs text-gray-500 mb-1 block">
+                      Total Amount
+                    </span>
+                    <input
+                      type="text"
+                      className="input text-blue-700 font-semibold input-sm w-full text-center bg-gray-50"
+                      value={
+                        netTotalAmount
+                          ? `₹ ${netTotalAmount.toLocaleString()}`
+                          : "0"
+                      }
+                      readOnly
+                    />
+                  </div>
+                </div>
               </div>
 
               {/* DESKTOP layout — grid row (md+) */}
@@ -2758,7 +2860,7 @@ const LabourTable = ({
                 <div className="col-span-1 text-center font-medium">
                   {index + 1}.
                 </div>
-                <div className="col-span-3">
+                <div className="col-span-2">
                   <Select
                     className="custom-select-sm w-full"
                     showSearch
@@ -2775,7 +2877,7 @@ const LabourTable = ({
                     ))}
                   </Select>
                 </div>
-                <div className="col-span-3">
+                <div className="col-span-2">
                   <Select
                     className="custom-select-sm w-full"
                     onFocus={() => setActiveRowId(row.id)}
@@ -2805,6 +2907,30 @@ const LabourTable = ({
                     type="text"
                     className="input text-green-700 input-sm w-full text-center bg-gray-50"
                     value={totalCost ? `₹ ${totalCost.toLocaleString()}` : "0"}
+                    readOnly
+                  />
+                </div>
+                <div className="col-span-1">
+                  <input
+                    type="number"
+                    min="0"
+                    max="100"
+                    step="0.01"
+                    placeholder="0"
+                    className="input input-sm w-full text-center"
+                    value={row.tdsPercent ?? ""}
+                    onChange={(e) => onTdsChange(row.id, e.target.value)}
+                  />
+                </div>
+                <div className="col-span-1">
+                  <input
+                    type="text"
+                    className="input text-blue-700 font-semibold input-sm w-full text-center bg-gray-50"
+                    value={
+                      netTotalAmount
+                        ? `₹ ${netTotalAmount.toLocaleString()}`
+                        : "0"
+                    }
                     readOnly
                   />
                 </div>
@@ -2882,7 +3008,9 @@ const LabourTable = ({
               <div className="bg-gray-50 border-t border-gray-200">
                 {/* Shift Header — hidden on mobile */}
                 <div className="hidden md:grid grid-cols-12 gap-3 px-4 py-3 bg-gray-100 border-b border-gray-200">
-                  <div className="col-span-1"></div>
+                  <div className="col-span-1 text-center text-sm font-semibold text-gray-500">
+                    #
+                  </div>
                   <div className="col-span-2 flex items-center gap-2">
                     <span className="text-sm font-semibold text-gray-700">
                       Labour Shift
@@ -2969,6 +3097,7 @@ const LabourTable = ({
                     shiftOptions={shiftOptions}
                     eventData={eventData}
                     onShiftChange={onShiftRowChange}
+                    onReorderShiftRows={onReorderShiftRows}
                     onDelete={onDeleteShiftRow}
                     onViewDetails={onViewDetails}
                     onAddNotes={onAddNotes}
@@ -3044,6 +3173,7 @@ const ShiftRow = ({
   shiftOptions,
   eventData,
   onShiftChange,
+  onReorderShiftRows,
   onDelete,
   onViewDetails,
   onAddNotes,
@@ -3068,7 +3198,22 @@ const ShiftRow = ({
   };
 
   return (
-    <div className="border-b border-gray-200 bg-white hover:bg-gray-50 transition">
+    <div
+      draggable
+      onDragStart={(e) => {
+        e.dataTransfer.effectAllowed = "move";
+        e.dataTransfer.setData("text/plain", String(shiftIndex));
+      }}
+      onDragOver={(e) => e.preventDefault()}
+      onDrop={(e) => {
+        e.preventDefault();
+        const fromIndex = Number(e.dataTransfer.getData("text/plain"));
+        if (!Number.isNaN(fromIndex)) {
+          onReorderShiftRows?.(parentRowId, fromIndex, shiftIndex);
+        }
+      }}
+      className="border-b border-gray-200 bg-white hover:bg-gray-50 transition"
+    >
       {/* ===== MOBILE layout ===== */}
       <div className="flex flex-col gap-3 p-4 md:hidden">
         {/* Shift Select */}
@@ -3242,8 +3387,14 @@ const ShiftRow = ({
 
       {/* ===== DESKTOP layout (md+) — exact same grid as before ===== */}
       <div className="hidden md:grid grid-cols-12 gap-3 px-4 py-3 items-center">
-        {/* Empty spacer */}
-        <div className="col-span-1"></div>
+        {/* Drag handle + sequence */}
+        <div
+          className="col-span-1 flex items-center justify-center gap-1 cursor-grab active:cursor-grabbing text-gray-400 hover:text-gray-600"
+          title="Drag to reorder shift"
+        >
+          <GripVertical className="w-4 h-4" />
+          <span className="text-xs font-semibold">{shiftIndex + 1}</span>
+        </div>
 
         {/* Labour Shift */}
         <div className="col-span-2">

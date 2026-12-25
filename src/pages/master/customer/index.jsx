@@ -267,6 +267,7 @@ const isCustomerParty = (cust) => {
           pan: cust.pan,
           opb: cust.opb || "",
           opbDate: cust.opbDate || "",
+          tdsPercent: cust.tdsPercent ?? "",
           type: cust.type || "",
         }));
 
@@ -310,6 +311,7 @@ const isCustomerParty = (cust) => {
               pan: cust.pan,
               opb: cust.opb ?? "",
               opbDate: cust.opbDate || "",
+              tdsPercent: cust.tdsPercent ?? "",
               type: cust.type || "",
             }));
 

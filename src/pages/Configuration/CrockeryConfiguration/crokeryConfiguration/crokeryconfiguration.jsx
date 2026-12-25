@@ -125,6 +125,7 @@ const CrokeyClutly = () => {
   const [isWithImage, setIsWithImage] = useState(false);
   const [isWithPrice, setIsWithPrice] = useState(false);
   const [isTwoColumns, setIsTwoColumns] = useState(false);
+  const [sorting, setSorting] = useState("Normal");
   const [selectedLanguage, setSelectedLanguage] = useState("english");
   const [categoryOptions, setCategoryOptions] = useState([]);
   const [categorySearchTerm, setCategorySearchTerm] = useState("");
@@ -732,6 +733,7 @@ const CrokeyClutly = () => {
         isAllItems,
         withImage,
         twoCols,
+        sorting,
       );
 
       const url =
@@ -1178,6 +1180,7 @@ const CrokeyClutly = () => {
                 setIsWithImage(false);
                 setIsWithPrice(false);
                 setIsTwoColumns(false);
+                setSorting("Normal");
 
                 setShowPdfConfigModal(true);
               }}
@@ -1572,6 +1575,32 @@ const CrokeyClutly = () => {
                 }`}
               />
             </button>
+          </div>
+
+          <div className="flex items-center justify-between gap-4">
+            <div>
+              <p className="text-sm font-semibold text-gray-800">
+                <FormattedMessage
+                  id="CROCKERY.SORTING"
+                  defaultMessage="Sorting"
+                />
+              </p>
+              <p className="text-xs text-gray-500">
+                <FormattedMessage
+                  id="CROCKERY.SORTING_DESC"
+                  defaultMessage="Order of items in the PDF report"
+                />
+              </p>
+            </div>
+            <select
+              value={sorting}
+              onChange={(e) => setSorting(e.target.value)}
+              className="select select-sm w-44 bg-white border-gray-300"
+            >
+              <option value="Normal">Normal</option>
+              <option value="Ascending">Ascending (A-Z)</option>
+              <option value="Descending">Descending (Z-A)</option>
+            </select>
           </div>
 
           <div className="flex items-center justify-between">

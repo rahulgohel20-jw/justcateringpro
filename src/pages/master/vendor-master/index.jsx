@@ -294,6 +294,7 @@ const formatCustomerData = (partyDetails) =>
       // ──────────────────────────────────────────────
       opb: cust.opb || "",
       opbDate: cust.opbDate || "",
+      tdsPercent: cust.tdsPercent ?? "",
       type: cust.type || "",
       connectivity: "Connected",
     }));

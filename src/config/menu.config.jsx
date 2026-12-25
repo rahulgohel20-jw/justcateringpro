@@ -1049,6 +1049,17 @@ export const allMenuItems = (navigate) => {
           path: "/gst-report",
           pageName: "GST Report",
         },
+        {
+          title: (
+            <FormattedMessage
+              id="COMMON.BANK_GST_REPORT"
+              defaultMessage="Bank GST Report"
+            />
+          ),
+          path: "/bank-gst-report",
+          pageName: "Bank GST Report",
+          allowedUserIds: [376],
+        },
 
         {
           title: (

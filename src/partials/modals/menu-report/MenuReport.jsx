@@ -570,6 +570,8 @@ const MenuReport = ({
   const [functionOptions, setFunctionOptions] = useState([]);
   const [selectedFunctions, setSelectedFunctions] = useState([]);
   const [loadingFunctions, setLoadingFunctions] = useState(false);
+  const [showSortingDropdown, setShowSortingDropdown] = useState(false);
+  const [selectedSorting, setSelectedSorting] = useState("Normal");
 
   const langConfig = getLangConfig();
   const languageOptions = [
@@ -775,6 +777,8 @@ const MenuReport = ({
           setSelectedFunctions([]);
           setFunctionOptions([]);
           setShowFunctionDropdown(false);
+          setShowSortingDropdown(false);
+          setSelectedSorting("Normal");
           setOptions({
             categorySlogan: false,
             categoryInstruction: false,
@@ -844,6 +848,8 @@ const MenuReport = ({
           !isAdminModuleReport &&
           isFlagOn(getConfigFlag(config, MULTI_FUNCTION_CONFIG_KEY)),
         );
+        setShowSortingDropdown(isFlagOn(getConfigFlag(config, "isSorting")));
+        setSelectedSorting("Normal");
 
 
         // if (config.isRawMaterialCat === 1) {
@@ -1520,6 +1526,7 @@ const MenuReport = ({
       contentFontColor: normalizeColor(contentFontColor),
       leadAssignId: 0,
       priority: "",
+      sorting: showSortingDropdown ? selectedSorting : "",
       sourceId: 0,
       statusId: 0,
       venueId: Array.isArray(venueId)
@@ -2102,6 +2109,31 @@ const MenuReport = ({
                         min={startDate || undefined}
                         disabled={!startDate}
                         className="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent bg-white disabled:bg-gray-100 disabled:cursor-not-allowed"
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
+              {showSortingDropdown && (
+                <div className="p-5 rounded-xl border-2">
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-xs font-semibold text-gray-700 mb-2 uppercase tracking-wide">
+                        Sorting
+                      </label>
+                      <Select
+                        value={selectedSorting}
+                        onChange={setSelectedSorting}
+                        placeholder="Select sorting..."
+                        className="w-full"
+                        size="large"
+                        options={[
+                          { value: "Ascending", label: "A-Z" },
+                          { value: "Descending", label: "Z-A" },
+                          { value: "Normal", label: "Normal" },
+                        ]}
+                        getPopupContainer={() => document.body}
+                        dropdownStyle={{ zIndex: 10000 }}
                       />
                     </div>
                   </div>

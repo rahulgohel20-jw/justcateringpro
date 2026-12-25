@@ -2445,6 +2445,10 @@ export const AddStoreIssueReturn = (data) => {
   return POST(`/storeissuereturn/add-update`, data);
 };
 
+export const AddDatewiseStoreIssueReturn = (data) => {
+  return POST(`/storeissuereturn/addDatewiseStoreIssueReturn`, data);
+};
+
 export const DeleteIssueReturn = (id) => {
   return DELETE(`/storeissuereturn/delete/${id}`);
 };
@@ -2464,6 +2468,12 @@ export const GetAllIssueReturn = (id) => {
 export const GetIssueDetailbyPOCode = (pocode, id) => {
   return GET(
     `/storeissuereturn/getstoreissuedetails?pocode=${pocode}&userId=${id}`,
+  );
+};
+
+export const GetDatewiseStoreIssueData = (startDate, endDate, userId) => {
+  return GET(
+    `/storeissuereturn/getDatewiseStoreIssueData?startDate=${startDate}&endDate=${endDate}&userId=${userId}`,
   );
 };
 
@@ -3059,6 +3069,22 @@ export const GetGstReportPdf = (fromDate, toDate, userId, type, gstType) => {
   return GET(`/gst-report/pdf?fromDate=${fromDate}&toDate=${toDate}&userId=${userId}&type=${type}&gstType=${gstType}`);
 };
 
+export const GetBankGstReportData = (fromDate, toDate, userId, bankAccountId) => {
+  const params = {
+    fromDate,
+    toDate,
+    userId,
+  };
+  if (
+    bankAccountId !== undefined &&
+    bankAccountId !== null &&
+    bankAccountId !== ""
+  ) {
+    params.bankAccountId = bankAccountId;
+  }
+  return axios.get("/gst-report/bank-gst-data", { params });
+};
+
 export const getAllMemberData = (userId) => {
   return GET(`/employeeexpense/getallmemberdata?userId=${userId}`);
 };
@@ -3137,10 +3163,11 @@ export const reportpdfforrmdisposable = (
   rawCategoryId,
   isAllItems,
   isWithImage,
-  isTwoColumns = 0
+  isTwoColumns = 0,
+  sorting = "Normal",
 ) => {
   return GET(
-    `/event-rm-Disposable/pdf?eventId=${eventId}&isAllItems=${isAllItems}&isCompanyDetails=${isCompanyDetails}&isWithPrice=${isWithPrice}&lang=${lang}&rawCategoryId=${rawCategoryId}&userId=${userId}&isWithImage=${isWithImage}&isTwoColumns=${isTwoColumns}`,
+    `/event-rm-Disposable/pdf?eventId=${eventId}&isAllItems=${isAllItems}&isCompanyDetails=${isCompanyDetails}&isWithPrice=${isWithPrice}&lang=${lang}&rawCategoryId=${rawCategoryId}&userId=${userId}&isWithImage=${isWithImage}&isTwoColumns=${isTwoColumns}&sorting=${sorting}`,
   );
 };
 
