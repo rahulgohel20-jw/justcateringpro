@@ -10,6 +10,182 @@
 
 ---
 
+## 2026-12-25 — Restrict Bank GST Report sidebar item to userId 376
+- **Date:** 2026-12-25
+- **Title:** Restrict Bank GST Report sidebar item to userId 376
+- **File:** `src/config/menu.config.jsx`
+- **What changed:** Added `allowedUserIds: [376]` to the **Bank GST Report** menu entry.
+- **Why:** Ensure **Bank GST Report** is visible in the sidebar only for `userId` `376`.
+- **Status:** Applied
+
+## 2026-12-25 — Add Category filter, infinite scroll, Quick-Add modals, and auto-select single function in Add Extra Item
+- **Date:** 2026-12-25
+- **Title:** Add Category filter, infinite scroll, Quick-Add modals, and auto-select single function in Add Extra Item
+- **File:** `src/pages/Event/RawMaterialAllocationPage/AddRawMaterial.jsx`
+- **What changed:** Added Category `<Select>` filter (with `"All Categories"` default) and `+` button opening `AddRawMaterialCategory`, loaded all items by category on open/change with `onPopupScroll` infinite scrolling on the Item Name `<Select>`, added `+` button next to Item Name opening `AddRawMaterialModal`, and auto-selected `eventFunctionId` when `eventFunctions.length === 1`.
+- **Why:** Let users browse/filter all raw materials by category with infinite scroll, add categories or raw materials inline, and skip function selection when only one function exists.
+- **Status:** Applied
+
+## 2026-12-25 — Add Sorting dropdown to Crockery Configuration Export PDF modal
+- **Date:** 2026-12-25
+- **Title:** Add Sorting dropdown to Crockery Configuration Export PDF modal
+- **File:** `src/services/apiServices.js`, `src/pages/Configuration/CrockeryConfiguration/crokeryConfiguration/crokeryconfiguration.jsx`
+- **What changed:** Added `sorting` query parameter (default `"Normal"`) to `reportpdfforrmdisposable` (`/event-rm-Disposable/pdf`), added `sorting` state and **Sorting** dropdown (`Normal`, `Ascending (A-Z)`, `Descending (Z-A)`) to the Export PDF configuration modal in `crokeryconfiguration.jsx`, and passed `sorting` on export.
+- **Why:** Allow sorting items in the Crockery Configuration PDF export as Normal, Ascending (A-Z), or Descending (Z-A).
+- **Status:** Applied
+
+## 2026-12-25 — Move TDS (%) & Total Amount to parent Labour row and add shift drag-and-drop sortOrder
+- **Date:** 2026-12-25
+- **Title:** Move TDS (%) & Total Amount to parent Labour row and add shift drag-and-drop sortOrder
+- **File:** `src/pages/Event/LabourOtherManagementPage/index.jsx`
+- **What changed:** Moved editable **TDS (%)** and net **Total Amount** (`actualPrice`) next to **Estimated Cost** on the parent labour row (auto-filling `tdsPercent` on vendor select and saving `tdsPercent` and `actualPrice` on `eventLaborDetails`), restored shift rows to `price * qty + transport` (`totalprice`), and added HTML5 drag-and-drop reordering (`GripVertical` handle + 1-based `sortOrder`) on `labourShift` items.
+- **Why:** Match the updated `AddUpdateLabor` payload (`actualPrice` and `tdsPercent` at `eventLaborDetails` level, 1-based `sortOrder` on `labourShift`) and allow drag-and-drop shift reordering.
+- **Status:** Applied
+
+## 2026-12-25 — Make From Date and To Date pickers full width in BankGstReport
+- **Date:** 2026-12-25
+- **Title:** Make From Date and To Date pickers full width in BankGstReport
+- **File:** `src/pages/payments/BankGstReport.jsx`
+- **What changed:** Added `wrapperClassName="w-full"` to both `DatePicker` inputs (`From Date` and `To Date`).
+- **Why:** Ensure the date inputs fill the full width of their grid columns.
+- **Status:** Applied
+
+## 2026-12-25 — Update BankGstReport filters (5 columns, Search first, Apply button) and rename Total Amount to Paid Amount
+- **Date:** 2026-12-25
+- **Title:** Update BankGstReport filters (5 columns, Search first, Apply button) and rename Total Amount to Paid Amount
+- **File:** `src/pages/payments/BankGstReport.jsx`
+- **What changed:** Changed the filter bar to a 5-column layout with **Search** in the first column, followed by **From Date**, **To Date**, **Bank Account**, and an **Apply** button (`fetchReport` runs on mount and on clicking Apply), and renamed **Total Amount** to **Paid Amount** in the summary card and table header.
+- **Why:** Match the requested 5-column filter order with explicit Apply trigger and Paid Amount terminology.
+- **Status:** Applied
+
+## 2026-12-25 — Add Bank GST Report page, API, route, and sidebar entry under Account
+- **Date:** 2026-12-25
+- **Title:** Add Bank GST Report page, API, route, and sidebar entry under Account
+- **File:** `src/pages/payments/BankGstReport.jsx`, `src/services/apiServices.js`, `src/auth/moduleRouteMap.js`, `src/config/menu.config.jsx`, `src/routing/AppRoutingSetup.jsx`
+- **What changed:** Added `GetBankGstReportData` (`GET /gst-report/bank-gst-data`), created `BankGstReport.jsx` with From Date, To Date, Bank Account (`bankAccountId`), search filter, KPI summary cards, paginated table, and totals row, registered `/bank-gst-report` in `AppRoutingSetup.jsx` and `moduleRouteMap.js`, and added **Bank GST Report** under **Account** below **GST Report** in `menu.config.jsx`.
+- **Why:** Provide a dedicated Bank GST Report page under the Account sidebar section backed by `/gst-report/bank-gst-data`.
+- **Status:** Applied
+
+## 2026-12-25 — Forward GST & OPB fields to CreateCashRecipet on edit
+- **Date:** 2026-12-25
+- **Title:** Forward GST & OPB fields to CreateCashRecipet on edit
+- **File:** `src/pages/payments/CashRecipet.jsx`, `src/pages/payments/CreateCashRecipet.jsx`
+- **What changed:** Forwarded `actualAmount`, `includeGST`, `cgst`, `sgst`, `igst`, and `isOpb` from `Getpaymentvendordata` into `tableData` in `CashRecipet.jsx`, and prefilled `isOpb` / `opbAmnt` alongside the GST fields in `CreateCashRecipet.jsx`.
+- **Why:** Ensure editing a receipt in `CashRecipet` populates `includeGST`, `cgst`, `sgst`, `igst`, `actualAmount`, and `isOpb` from the GET API response.
+- **Status:** Applied
+
+## 2026-12-25 — Add Include GST toggle and CGST/SGST/IGST amount fields in CreateCashRecipet
+- **Date:** 2026-12-25
+- **Title:** Add Include GST toggle and CGST/SGST/IGST amount fields in CreateCashRecipet
+- **File:** `src/pages/payments/CreateCashRecipet.jsx`
+- **What changed:** Added `includeGST` toggle and `cgst`, `sgst`, `igst` amount inputs (plus read-only Total Amount With GST preview), sent `actualAmount`, `includeGST`, `cgst`, `sgst`, `igst`, and `totalReceivedAmount`/`receivedAmount` (`actualAmount + cgst + sgst + igst`) in both Add and Edit payloads, prefilled GST fields on edit, and displayed `item.receivedAmount || item.payAmount` in the Payment Information table.
+- **Why:** Support optional GST amounts on receipts while keeping `actualAmount` as the pre-tax amount and `totalReceivedAmount` as the tax-inclusive total.
+- **Status:** Applied
+
+## 2026-12-25 — Add Est. Price (`actualPrice`), editable TDS (%), and post-TDS Total (`totalprice`) in Labour Management
+- **Date:** 2026-12-25
+- **Title:** Add Est. Price (`actualPrice`), editable TDS (%), and post-TDS Total (`totalprice`) in Labour Management
+- **File:** `src/pages/Event/LabourOtherManagementPage/index.jsx`
+- **What changed:** Added `computeShiftAmounts` (`estimatePrice = price * qty + transport`, `total = estimatePrice - (estimatePrice * tdsPercent) / 100`), auto-filled `tdsPercent` from the selected vendor in `handleContactChange` and `addShiftRow`, added **Est. Price** and editable **TDS (%)** columns to both desktop and mobile shift rows, and updated `AddUpdateLabor` save/GET mapping to store `actualPrice`, `tdsPercent`, and post-TDS `totalprice`.
+- **Why:** Track pre-TDS estimate price in `actualPrice`, deductible TDS percentage in `tdsPercent`, and final net total after TDS in `totalprice`.
+- **Status:** Applied
+
+## 2026-12-25 — Add TDS (%) field (`tdsPercent`) to Add/Edit Customer
+- **Date:** 2026-12-25
+- **Title:** Add TDS (%) field (`tdsPercent`) to Add/Edit Customer
+- **File:** `src/pages/master/customer/index.jsx`, `src/partials/modals/add-customer/AddCustomer.jsx`
+- **What changed:** Mapped `tdsPercent` in both `FetchCustomer` and `SearchCustomerApi` formatters in `customer/index.jsx`, and added `tdsPercent` to `initialFormState`, edit prefill, `FormData` submission, and the **TDS (%)** input field in `AddCustomer.jsx`.
+- **Why:** Allow entering and editing customer TDS percentage (`tdsPercent`) in Customer Master.
+- **Status:** Applied
+
+## 2026-12-25 — Add TDS (%) field (`tdsPercent`) to Add/Edit Vendor
+- **Date:** 2026-12-25
+- **Title:** Add TDS (%) field (`tdsPercent`) to Add/Edit Vendor
+- **File:** `src/pages/master/vendor-master/index.jsx`, `src/partials/modals/add-vendor/AddVendor.jsx`
+- **What changed:** Added `tdsPercent` to `formatCustomerData` in `vendor-master/index.jsx`, and added `tdsPercent` to `initialFormState`, edit prefill, `FormData` submission, and the **TDS (%)** input field in `AddVendor.jsx`.
+- **Why:** Allow entering and editing vendor TDS percentage (`tdsPercent`) in Vendor Master.
+- **Status:** Applied
+
+## 2026-12-24 — Pass empty sorting key in InvoiceTheme
+- **Date:** 2026-12-24
+- **Title:** Pass empty sorting key in InvoiceTheme
+- **File:** `src/pages/Event/AddInvoicePage/InvoiceTheme.jsx`
+- **What changed:** Fixed `sorting` in `options` (`sorting: ""`) and added `sorting: ""` to the `AddExclusiveReport` payload.
+- **Why:** Ensure `sorting` is sent as an empty string without syntax errors when generating exclusive reports from `InvoiceTheme`.
+- **Status:** Applied
+
+## 2026-12-24 — Add Sorting dropdown gated by isSorting in MenuReport
+- **Date:** 2026-12-24
+- **Title:** Add Sorting dropdown gated by isSorting in MenuReport
+- **File:** `src/partials/modals/menu-report/MenuReport.jsx`
+- **What changed:** Added `showSortingDropdown` and `selectedSorting` state (default `"Normal"`), enabled `showSortingDropdown` when `config.isSorting` is `1`, rendered a **Sorting** `<Select>` with options `Ascending`, `Descending`, and `Normal`, and passed `sorting` in `buildPayload`.
+- **Why:** Allow users to choose report sorting (`Ascending`, `Descending`, `Normal`) when `isSorting` is enabled on the template configuration.
+- **Status:** Applied
+
+## 2026-12-24 — Hide Type & Party in Date Wise mode and polish UI in AddStorePOReturn
+- **Date:** 2026-12-24
+- **Title:** Hide Type & Party in Date Wise mode and polish UI in AddStorePOReturn
+- **File:** `src/pages/stockmanagement/storeporeturn/AddStorePOReturn.jsx`
+- **What changed:** Hid the **Type** and **Party** fields when `isDateWise` is enabled (so the form cleanly shows Start Date, End Date, Return Date, and Remark), styled the **Date Wise** header toggle pill, and tightened the padding of the expanded **Store Issue Details** row.
+- **Why:** Type and Party are PO-specific and not applicable in Date Wise mode across multiple store issues.
+- **Status:** Applied
+
+## 2026-12-24 — Support any combination of batch-wise, kitchen-wise, and store issue returns in Date Wise mode
+- **Date:** 2026-12-24
+- **Title:** Support any combination of batch-wise, kitchen-wise, and store issue returns in Date Wise mode
+- **File:** `src/pages/stockmanagement/storeporeturn/AddStorePOReturn.jsx`
+- **What changed:** Removed mutual-exclusivity checks between `batchWiseDetails`, `kitchenWiseDetails`, and `storeIssueDetails` in Date Wise mapping, `buildNewItem`, `handleSave` validation/payload, and editable `Store Issue Details` rows; added `computeCombinedQty` so parent Return Qty sums across all active sub-rows; preserved `storeIssueDetailId`/`storeIssueId` on kitchen rows.
+- **Why:** Allow users in Date Wise mode to return batch-wise, kitchen-wise, and regular store issue quantities individually, in any two-way combination, or all three together.
+- **Status:** Applied
+
+## 2026-12-24 — Wire AddDatewiseStoreIssueReturn save API & editable Store Issue rows in AddStorePOReturn
+- **Date:** 2026-12-24
+- **Title:** Wire AddDatewiseStoreIssueReturn save API & editable Store Issue rows in AddStorePOReturn
+- **File:** `src/services/apiServices.js`, `src/pages/stockmanagement/storeporeturn/AddStorePOReturn.jsx`
+- **What changed:** Added `AddDatewiseStoreIssueReturn` (`POST /storeissuereturn/addDatewiseStoreIssueReturn`), initialized editable `storeIssueRows` for non-batch/non-kitchen date-wise items with `updateStoreIssueRowQty`, preserved `storeIssueDetailId`/`storeIssueId` on batch rows, and routed `handleSave` to `AddDatewiseStoreIssueReturn` with `{ rawMaterialDetails: [{ batchWiseDetails, kitchenWiseDetails, rawMaterialId, storeIssueDetails }], returndate, userId }` whenever `isDateWise` is enabled.
+- **Why:** Save Date Wise Store Issue Returns (including batch-wise, kitchen-wise, and normal store issue details) through `/storeissuereturn/addDatewiseStoreIssueReturn`.
+- **Status:** Applied
+
+## 2026-12-24 — Show expandable Store Issue Details alongside Batch/Kitchen Details in AddStorePOReturn
+- **Date:** 2026-12-24
+- **Title:** Show expandable Store Issue Details alongside Batch/Kitchen Details in AddStorePOReturn
+- **File:** `src/pages/stockmanagement/storeporeturn/AddStorePOReturn.jsx`
+- **What changed:** Enabled the expand/collapse chevron button whenever `storeIssueDetails` has entries (in addition to `isBatchWise` and `isKitchenWise`), and rendered a **Store Issue Details** sub-table showing PO Code, Date, Party / Event, Godown / Kitchen, Unit, Qty, Remaining, and Returned.
+- **Why:** Allow users in Date Wise mode to expand each raw material row to inspect its underlying Store Issues as well as Batch Details when present.
+- **Status:** Applied
+
+## 2026-12-24 — Map getDatewiseStoreIssueData response fields in AddStorePOReturn
+- **Date:** 2026-12-24
+- **Title:** Map getDatewiseStoreIssueData response fields in AddStorePOReturn
+- **File:** `src/pages/stockmanagement/storeporeturn/AddStorePOReturn.jsx`
+- **What changed:** Updated the `GetDatewiseStoreIssueData` response mapper to read `rawMaterialId`, `rawMaterialName`, `unitId`, `unitName`, `totalQty`, `totalRemainingQty`, `totalReturnedQty`, `batchWiseDetails`, `kitchenWiseDetails`, and `storeIssueDetails` directly from each returned raw material entry.
+- **Why:** Ensure all raw materials returned by `/storeissuereturn/getDatewiseStoreIssueData` appear in the item selector with their batch-wise, kitchen-wise, and store issue details.
+- **Status:** Applied
+
+## 2026-12-24 — Add Date Wise toggle & date-range fetch in AddStorePOReturn
+- **Date:** 2026-12-24
+- **Title:** Add Date Wise toggle & date-range fetch in AddStorePOReturn
+- **File:** `src/services/apiServices.js`, `src/pages/stockmanagement/storeporeturn/AddStorePOReturn.jsx`
+- **What changed:** Added `GetDatewiseStoreIssueData` (`GET /storeissuereturn/getDatewiseStoreIssueData?startDate=...&endDate=...&userId=...`), added a **Date Wise** `Switch` toggle in `AddStorePOReturn`, showed **Start Date** and **End Date** pickers when Date Wise is enabled, fetched and mapped date-wise store issue items into `availableItems`, and enabled **Return Date** and save without requiring a PO code when Date Wise is on.
+- **Why:** Allow creating Store Issue Returns across a date range using `/storeissuereturn/getDatewiseStoreIssueData`.
+- **Status:** Applied
+
+## 2026-12-24 — Preserve unitId and existing batches across category switches in RawMaterialOPB
+- **Date:** 2026-12-24
+- **Title:** Preserve unitId and existing batches across category switches in RawMaterialOPB
+- **File:** `src/pages/master/RawMaterialOPB/RawMaterialOPB.jsx`
+- **What changed:** Cached `unitId` (with `raw.unit?.id` fallback) and `batches` in `rawMaterialsCacheRef.current`, and fell back to `rawMaterialsCacheRef.current[rawMaterialId]` in `handleSave` when `rawMaterialId` is not in the currently visible category/page (`rawOriginalData`).
+- **Why:** Switching between categories (e.g. VEGETABLE and FRUIT) before saving caused `rawOriginalData.find(...)` to return `undefined`, sending `unitId: 0` for items from the previous category.
+- **Status:** Applied
+
+## 2026-12-24 — Auto-populate raw material items when selecting an Approved Purchase Request in AddAutoManualPO
+- **Date:** 2026-12-24
+- **Title:** Auto-populate raw material items when selecting an Approved Purchase Request in AddAutoManualPO
+- **File:** `src/pages/stockmanagement/auto-manual-po/AddAutoManualPO.jsx`
+- **What changed:** Extracted `mapRawItemToRow` and added `handleApprovedPurchaseChange` so selecting an Approved Purchase Request fetches all its raw materials (`SearchRawMaterial`) and automatically adds them into the `items` table (while preserving existing `editData` items on edit prefill).
+- **Why:** Avoid forcing users to manually search and pick each raw material from the dropdown after selecting an Approved Purchase Request.
+- **Status:** Applied
+
 ## 2026-12-23 — Display Expiry Date in DD/MM/YYYY format in RawMaterialOPB
 - **Date:** 2026-12-23
 - **Title:** Display Expiry Date in DD/MM/YYYY format in RawMaterialOPB

@@ -15,12 +15,14 @@ import {
   ChevronDown,
   ChevronUp,
 } from "lucide-react";
-import { Select } from "antd";
+import { Select, Switch } from "antd";
 import { useNavigate, useLocation } from "react-router";
 import {
   GetAllStoreIssueReturnPOCode,
   GetIssueDetailbyPOCode,
+  GetDatewiseStoreIssueData,
   AddStoreIssueReturn,
+  AddDatewiseStoreIssueReturn,
   addOrUpdateBatchWisestoreissue,
   addOrUpdateKitchenWisestoreissue,
   GetSIRById,
@@ -121,12 +123,47 @@ const sumRowsQty = (rows = [], parentUnit = "") => {
   return total > 0 ? String(Number(total.toFixed(6))) : "";
 };
 
+const computeCombinedQty = (item, overrides = {}) => {
+  const next = { ...item, ...overrides };
+  const batchSum = parseFloat(sumRowsQty(next.detailRows || [], next.unit)) || 0;
+  const kitchenSum = parseFloat(sumRowsQty(next.kitchenRows || [], next.unit)) || 0;
+  const storeSum =
+    parseFloat(
+      sumRowsQty(
+        (next.storeIssueRows || []).map((r) => ({
+          qty: r.returnQty,
+          unit: r.unitName || next.unit,
+        })),
+        next.unit,
+      ),
+    ) || 0;
+  const total = batchSum + kitchenSum + storeSum;
+  return total > 0 ? String(Number(total.toFixed(6))) : "";
+};
+
 const buildNewItem = (sel) => {
-  if (sel.isBatchWise) {
-    return { ...sel, qty: "", total_price: "0.00", detailRows: [] };
-  }
-  if (sel.isKitchenWise) {
-    return { ...sel, qty: "", total_price: "0.00", kitchenRows: [] };
+  const hasStoreDetails =
+    Array.isArray(sel.storeIssueDetails) && sel.storeIssueDetails.length > 0;
+  if (sel.isBatchWise || sel.isKitchenWise || hasStoreDetails) {
+    const storeIssueRows = hasStoreDetails
+      ? sel.storeIssueDetails.map((si) => ({
+        ...si,
+        returnQty:
+          !sel.isBatchWise && !sel.isKitchenWise ? (si.remainingQty ?? 0) : "",
+      }))
+      : undefined;
+    const baseItem = {
+      ...sel,
+      ...(sel.isBatchWise ? { detailRows: [] } : {}),
+      ...(sel.isKitchenWise ? { kitchenRows: [] } : {}),
+      ...(storeIssueRows ? { storeIssueRows } : {}),
+    };
+    const combinedQty = computeCombinedQty(baseItem);
+    return {
+      ...baseItem,
+      qty: combinedQty,
+      total_price: ((parseFloat(combinedQty) || 0) * sel.price_per_unit).toFixed(2),
+    };
   }
   return {
     ...sel,
@@ -148,6 +185,10 @@ const AddStorePOReturn = () => {
   const [stockTypes, setStockTypes] = useState([]);
   const [loadingPO, setLoadingPO] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [isDateWise, setIsDateWise] = useState(false);
+  const [startDate, setStartDate] = useState(null);
+  const [endDate, setEndDate] = useState(null);
+  const [loadingDatewise, setLoadingDatewise] = useState(false);
   const [poDate, setPoDate] = useState(null);
   const [expandedItemIndex, setExpandedItemIndex] = useState(null);
   const [batchAddSelection, setBatchAddSelection] = useState({});
@@ -186,6 +227,8 @@ const AddStorePOReturn = () => {
   const { hasModuleAccess } = useModuleAccess();
   const userId = localStorage.getItem("userId");
   const canAccessbatchwise = hasModuleAccess("BatchWise Purchase");
+
+  const canDateWise = hasModuleAccess("Date-wise Store Issue Return");
   const isBatchWisePO = (po) => {
     if (!po) return false;
 
@@ -498,6 +541,119 @@ const AddStorePOReturn = () => {
     }
   };
 
+  const handleDateWiseToggle = (checked) => {
+    setIsDateWise(checked);
+    setStartDate(null);
+    setEndDate(null);
+    setAvailableItems([]);
+    setItems([]);
+    setSelectedItems([]);
+    setPoDate(null);
+    setForm({
+      voucher_no: "",
+      date: null,
+      poId: "",
+      stock_type_id: "",
+      kitchen_type_id: "",
+      party_id: "",
+      party_name: "",
+      event_id: "",
+      remark: "",
+    });
+  };
+
+  useEffect(() => {
+    if (!isDateWise || !startDate || !endDate || !userId) {
+      if (isDateWise) {
+        setAvailableItems([]);
+        setItems([]);
+        setSelectedItems([]);
+      }
+      return;
+    }
+
+    let cancelled = false;
+    const fetchDatewise = async () => {
+      try {
+        setLoadingDatewise(true);
+        const res = await GetDatewiseStoreIssueData(
+          formatDate(startDate),
+          formatDate(endDate),
+          userId,
+        );
+        if (cancelled) return;
+        const resData = res?.data?.data;
+        if (!resData) {
+          setAvailableItems([]);
+          return;
+        }
+
+        const list = Array.isArray(resData)
+          ? resData
+          : getPODetails(resData);
+
+        const mapped = list.map((entry) => {
+          const hasBatch =
+            Array.isArray(entry.batchWiseDetails) &&
+            entry.batchWiseDetails.length > 0;
+          const hasKitchen =
+            Array.isArray(entry.kitchenWiseDetails) &&
+            entry.kitchenWiseDetails.length > 0;
+          const firstStoreIssue = Array.isArray(entry.storeIssueDetails)
+            ? entry.storeIssueDetails[0]
+            : null;
+          const rem = entry.totalRemainingQty ?? entry.remainingQty ?? entry.qty ?? 0;
+          const total = entry.totalQty ?? entry.qty ?? 0;
+          const returned = entry.totalReturnedQty ?? entry.returnedQty ?? 0;
+          const price = firstStoreIssue?.rate ?? entry.rate ?? entry.price ?? 0;
+
+          return {
+            rawMaterialId: entry.rawMaterialId,
+            item_name: entry.rawMaterialName || "",
+            hsc_sac: entry.hsccode || "",
+            cgst: entry.cgst ?? 0,
+            sgst: entry.sgst ?? 0,
+            igst: entry.igst ?? 0,
+            totalqty: total,
+            qty: rem,
+            returnedQty: returned,
+            remainingQty: rem,
+            maxQty: rem,
+            unit: entry.unitName || "",
+            unitId: entry.unitId ?? 0,
+            price_per_unit: price,
+            total_price: (rem * price).toFixed(2),
+            isBatchWise: hasBatch,
+            batchList: hasBatch ? entry.batchWiseDetails : [],
+            isKitchenWise: hasKitchen,
+            kitchenList: hasKitchen ? entry.kitchenWiseDetails : [],
+            storeIssueDetails: entry.storeIssueDetails || [],
+          };
+        });
+
+        setAvailableItems(mapped.filter((item) => item.remainingQty > 0));
+        setItems([]);
+        setSelectedItems([]);
+        setForm((prev) => ({
+          ...prev,
+          date: prev.date || endDate || new Date(),
+        }));
+      } catch (err) {
+        if (!cancelled) {
+          console.error("GetDatewiseStoreIssueData error:", err);
+          setAvailableItems([]);
+        }
+      } finally {
+        if (!cancelled) setLoadingDatewise(false);
+      }
+    };
+
+    fetchDatewise();
+    return () => {
+      cancelled = true;
+    };
+  }, [isDateWise, startDate, endDate, userId]);
+
   const handlePOSelect = async (pocode) => {
     if (!pocode) {
       setAvailableItems([]);
@@ -683,10 +839,22 @@ const AddStorePOReturn = () => {
               maxQty: Number(src.availableQty ?? src.qty) || 0,
               unit: src.unitName || it.unit || "",
               unitId: src.unitId ?? it.unitId ?? 0,
+              storeIssueDetailId:
+                src.storeIssueDetailId ??
+                it.storeIssueDetails?.[0]?.storeIssueDetailId ??
+                0,
+              storeIssueId:
+                src.storeIssueId ??
+                it.storeIssueDetails?.[0]?.storeIssueId ??
+                0,
             };
           });
         const next = [...rows, ...newRows];
-        return { ...it, detailRows: next, qty: sumRowsQty(next, it.unit) };
+        return {
+          ...it,
+          detailRows: next,
+          qty: computeCombinedQty(it, { detailRows: next }),
+        };
       }),
     );
     setBatchAddSelection((p) => ({ ...p, [index]: [] }));
@@ -701,7 +869,11 @@ const AddStorePOReturn = () => {
         const rows = it.detailRows.map((r, idx) =>
           idx === rowIdx ? { ...r, qty: value } : r,
         );
-        return { ...it, detailRows: rows, qty: sumRowsQty(rows, it.unit) };
+        return {
+          ...it,
+          detailRows: rows,
+          qty: computeCombinedQty(it, { detailRows: rows }),
+        };
       }),
     );
   };
@@ -711,7 +883,43 @@ const AddStorePOReturn = () => {
       prev.map((it, i) => {
         if (i !== itemIdx) return it;
         const rows = it.detailRows.filter((_, idx) => idx !== rowIdx);
-        return { ...it, detailRows: rows, qty: sumRowsQty(rows, it.unit) };
+        return {
+          ...it,
+          detailRows: rows,
+          qty: computeCombinedQty(it, { detailRows: rows }),
+        };
+      }),
+    );
+  };
+
+  const updateStoreIssueRowQty = (itemIdx, rowIdx, value) => {
+    if (!/^\d*\.?\d*$/.test(value)) return;
+    setItems((prev) =>
+      prev.map((it, i) => {
+        if (i !== itemIdx) return it;
+        const rows = it.storeIssueRows || [];
+        const target = rows[rowIdx];
+        const maxAllowed = Number(target?.remainingQty ?? target?.qty ?? 0);
+        if (value !== "" && parseFloat(value) > maxAllowed) {
+          Swal.fire({
+            icon: "warning",
+            title: "Quantity Exceeded",
+            text: `Return qty cannot exceed remaining qty (${maxAllowed}).`,
+            timer: 2000,
+            showConfirmButton: false,
+          });
+          return it;
+        }
+        const nextRows = rows.map((r, idx) =>
+          idx === rowIdx ? { ...r, returnQty: value } : r,
+        );
+        const totalQty = computeCombinedQty(it, { storeIssueRows: nextRows });
+        return {
+          ...it,
+          storeIssueRows: nextRows,
+          qty: totalQty || 0,
+          total_price: ((parseFloat(totalQty) || 0) * it.price_per_unit).toFixed(2),
+        };
       }),
     );
   };
@@ -737,10 +945,22 @@ const AddStorePOReturn = () => {
               issuedQty: Number(src.qty) || 0,
               unit: src.unitName || it.unit || "",
               unitId: src.unitId ?? it.unitId ?? 0,
+              storeIssueDetailId:
+                src.storeIssueDetailId ??
+                it.storeIssueDetails?.[0]?.storeIssueDetailId ??
+                0,
+              storeIssueId:
+                src.storeIssueId ??
+                it.storeIssueDetails?.[0]?.storeIssueId ??
+                0,
             };
           });
         const next = [...rows, ...newRows];
-        return { ...it, kitchenRows: next, qty: sumRowsQty(next, it.unit) };
+        return {
+          ...it,
+          kitchenRows: next,
+          qty: computeCombinedQty(it, { kitchenRows: next }),
+        };
       }),
     );
     setKitchenAddSelection((p) => ({ ...p, [index]: [] }));
@@ -766,7 +986,11 @@ const AddStorePOReturn = () => {
         const rows = (it.kitchenRows || []).map((r, idx) =>
           idx === rowIdx ? { ...r, qty: value } : r,
         );
-        return { ...it, kitchenRows: rows, qty: sumRowsQty(rows, it.unit) };
+        return {
+          ...it,
+          kitchenRows: rows,
+          qty: computeCombinedQty(it, { kitchenRows: rows }),
+        };
       }),
     );
   };
@@ -776,7 +1000,11 @@ const AddStorePOReturn = () => {
       prev.map((it, i) => {
         if (i !== itemIdx) return it;
         const rows = (it.kitchenRows || []).filter((_, idx) => idx !== rowIdx);
-        return { ...it, kitchenRows: rows, qty: sumRowsQty(rows, it.unit) };
+        return {
+          ...it,
+          kitchenRows: rows,
+          qty: computeCombinedQty(it, { kitchenRows: rows }),
+        };
       }),
     );
   };
@@ -789,7 +1017,7 @@ const AddStorePOReturn = () => {
 
   // ── Save ──
   const handleSave = async () => {
-    if (!form.poId) {
+    if (!isDateWise && !form.poId) {
       Swal.fire({
         icon: "warning",
         title: "Missing PO",
@@ -806,7 +1034,31 @@ const AddStorePOReturn = () => {
       return;
     }
 
+    if (isDateWise) {
+      const emptyItem = items.find((item) => {
+        const hasBatchQty = (item.detailRows || []).some(
+          (r) => r.batchNo && Number(r.qty || 0) > 0,
+        );
+        const hasKitchenQty = (item.kitchenRows || []).some(
+          (r) => r.kitchenId != null && Number(r.qty || 0) > 0,
+        );
+        const hasStoreQty = (item.storeIssueRows || []).some(
+          (r) => Number(r.returnQty || 0) > 0,
+        );
+        return !hasBatchQty && !hasKitchenQty && !hasStoreQty && !(Number(item.qty || 0) > 0);
+      });
+      if (emptyItem) {
+        Swal.fire({
+          icon: "warning",
+          title: "Quantity Required",
+          text: `Enter at least one return quantity for "${emptyItem.item_name}".`,
+        });
+        return;
+      }
+    }
+
     const shouldUseBatchSave =
+      !isDateWise &&
       canAccessbatchwise &&
       (Array.isArray(items)
         ? items.some((item) => Boolean(item.isBatchWise))
@@ -832,7 +1084,7 @@ const AddStorePOReturn = () => {
     }
 
     const shouldUseKitchenSave =
-      !shouldUseBatchSave && items.some((item) => Boolean(item.isKitchenWise));
+      !isDateWise && !shouldUseBatchSave && items.some((item) => Boolean(item.isKitchenWise));
 
     if (shouldUseKitchenSave) {
       const invalidKitchenItem = items.find(
@@ -869,7 +1121,7 @@ const AddStorePOReturn = () => {
 
       const batchPayload = {
         id: isEdit ? Number(editData.id) : 0,
-        storeIssueId: form.poId,
+        storeIssueId: form.poId || 0,
         stockTypeId: Number(form.stock_type_id) || null,
         kitchenTypeId: Number(form.kitchen_type_id) || null,   // add if the batch API also takes it
         voucher: form.voucher_no || "",
@@ -898,7 +1150,7 @@ const AddStorePOReturn = () => {
 
       const kitchenPayload = {
         id: isEdit ? Number(editData.id) : 0,
-        storeIssueId: form.poId,
+        storeIssueId: form.poId || 0,
         stockTypeId: Number(form.stock_type_id) || null,
         voucher: form.voucher_no || "",
         invoicetype: "",
@@ -924,7 +1176,7 @@ const AddStorePOReturn = () => {
 
       const payload = {
         id: isEdit ? Number(editData.id) : 0,
-        storeIssueId: form.poId,
+        storeIssueId: form.poId || 0,
         stockTypeId: Number(form.stock_type_id) || null,
         kitchenTypeId: Number(form.kitchen_type_id) || null,
         voucher: form.voucher_no || "",
@@ -945,11 +1197,84 @@ const AddStorePOReturn = () => {
       };
       console.log("items before save:", items.map((i) => ({ id: i.rawMaterialId, unitId: i.unitId })));
       console.log("payload:", payload);
-      const response = shouldUseBatchSave
-        ? await addOrUpdateBatchWisestoreissue(batchPayload)
-        : shouldUseKitchenSave
-          ? await addOrUpdateKitchenWisestoreissue(kitchenPayload)
-          : await AddStoreIssueReturn(payload);
+
+      const datewisePayload = {
+        rawMaterialDetails: items.map((item) => {
+          const batchWiseDetails = item.isBatchWise
+            ? (item.detailRows || [])
+              .filter((row) => row.batchNo && Number(row.qty || 0) > 0)
+              .map((row) => ({
+                batchNo: row.batchNo,
+                isBatchWise: true,
+                isKitchenWise: false,
+                qty: Number(row.qty || 0),
+                storeIssueDetailId:
+                  Number(
+                    row.storeIssueDetailId ??
+                    item.storeIssueDetails?.[0]?.storeIssueDetailId,
+                  ) || 0,
+                storeIssueId:
+                  Number(
+                    row.storeIssueId ??
+                    item.storeIssueDetails?.[0]?.storeIssueId,
+                  ) || 0,
+                unitId: Number(row.unitId ?? item.unitId) || 0,
+              }))
+            : [];
+
+          const kitchenWiseDetails = item.isKitchenWise
+            ? (item.kitchenRows || [])
+              .filter(
+                (row) => row.kitchenId != null && Number(row.qty || 0) > 0,
+              )
+              .map((row) => ({
+                isBatchWise: false,
+                isKitchenWise: true,
+                kitchenId: Number(row.kitchenId || 0),
+                qty: Number(row.qty || 0),
+                storeIssueDetailId:
+                  Number(
+                    row.storeIssueDetailId ??
+                    item.storeIssueDetails?.[0]?.storeIssueDetailId,
+                  ) || 0,
+                storeIssueId:
+                  Number(
+                    row.storeIssueId ??
+                    item.storeIssueDetails?.[0]?.storeIssueId,
+                  ) || 0,
+                unitId: Number(row.unitId ?? item.unitId) || 0,
+              }))
+            : [];
+
+          const storeIssueDetails = (item.storeIssueRows || item.storeIssueDetails || [])
+            .filter((row) => Number(row.returnQty ?? row.qty ?? 0) > 0)
+            .map((row) => ({
+              isBatchWise: Boolean(row.isBatchWise),
+              isKitchenWise: Boolean(row.isKitchenWise),
+              qty: Number(row.returnQty ?? row.qty ?? 0),
+              storeIssueDetailId: Number(row.storeIssueDetailId) || 0,
+              storeIssueId: Number(row.storeIssueId) || 0,
+              unitId: Number(row.unitId ?? item.unitId) || 0,
+            }));
+
+          return {
+            batchWiseDetails,
+            kitchenWiseDetails,
+            rawMaterialId: Number(item.rawMaterialId) || 0,
+            storeIssueDetails,
+          };
+        }),
+        returndate: formatDate(form.date),
+        userId: Number(userId),
+      };
+
+      const response = isDateWise
+        ? await AddDatewiseStoreIssueReturn(datewisePayload)
+        : shouldUseBatchSave
+          ? await addOrUpdateBatchWisestoreissue(batchPayload)
+          : shouldUseKitchenSave
+            ? await addOrUpdateKitchenWisestoreissue(kitchenPayload)
+            : await AddStoreIssueReturn(payload);
 
       if (response?.data?.success) {
         const savedSirId = isEdit ? editData.id : response?.data?.data?.id || 0;
@@ -1037,109 +1362,152 @@ const AddStorePOReturn = () => {
                 )}{" "}
               </h2>
             </div>
-            <button
-              onClick={() => navigate("/stock-management/store-po-return")}
-              className="flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-800 text-white text-xs font-semibold hover:bg-slate-700 transition-colors shadow-sm"
-            >
-              <ArrowLeft size={16} />
-              <FormattedMessage id="COMMON.BACK" defaultMessage="Back" />
-            </button>
+            <div className="flex items-center gap-4">
+              {!isEdit && canDateWise && (
+                <label className="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer bg-slate-50 border border-slate-200 px-3 py-1.5 rounded-xl">
+                  <Switch
+                    size="small"
+                    checked={isDateWise}
+                    onChange={handleDateWiseToggle}
+                  />
+                  Date Wise
+                </label>
+              )}
+              <button
+                onClick={() => navigate("/stock-management/store-po-return")}
+                className="flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-800 text-white text-xs font-semibold hover:bg-slate-700 transition-colors shadow-sm"
+              >
+                <ArrowLeft size={16} />
+                <FormattedMessage id="COMMON.BACK" defaultMessage="Back" />
+              </button>
+            </div>
           </div>
 
           <div className="p-6 grid grid-cols-3 gap-x-6 gap-y-4">
-            {/* Voucher / PO Code */}
-            <div>
-              <label className={labelClass}>
-                <Hash size={16} /> Voucher / PO Code
-              </label>
-              <Select
-                showSearch
-                allowClear
-                placeholder="Select PO code"
-                style={{ width: "100%", height: "38px" }}
-                value={form.voucher_no || undefined}
-                onChange={handlePOSelect}
-                disabled={isEdit}
-                loading={loadingPO}
-                filterOption={(input, option) =>
-                  option?.label?.toLowerCase().includes(input.toLowerCase())
-                }
-                options={POCode.map((po) => ({
-                  value: po.pocode,
-                  label: po.pocode,
-                  returned: po.returned,
-                  isBatchWise: !!po.isBatchWise,
-                  isKitchenWise: !!po.isKitchenWise,
-                  disabled: po.returned,
-                }))}
-                optionRender={(option) => (
-                  <div className="flex items-center justify-between gap-2 w-full py-0.5">
-                    <span
-                      style={{
-                        color: option.data.returned ? "#94a3b8" : "#1e293b",
-                        fontWeight: 500,
-                        fontSize: "14px",
-                        opacity: option.data.returned ? 0.5 : 1,
-                      }}
-                    >
-                      {option.data.label}
-                    </span>
-                    <div className="flex items-center gap-1.5">
-                      {option.data.isKitchenWise && (
-                        <span
-                          style={{
-                            fontSize: "10px",
-                            fontWeight: 600,
-                            padding: "2px 7px",
-                            borderRadius: "999px",
-                            whiteSpace: "nowrap",
-                            backgroundColor: "#f3e8ff",
-                            color: "#7c3aed",
-                          }}
-                        >
-                          Kitchen Wise
-                        </span>
-                      )}
-                      {option.data.isBatchWise && (
-                        <span
-                          style={{
-                            fontSize: "10px",
-                            fontWeight: 600,
-                            padding: "2px 7px",
-                            borderRadius: "999px",
-                            whiteSpace: "nowrap",
-                            backgroundColor: "#dbeafe",
-                            color: "#2563eb",
-                          }}
-                        >
-                          Batch Wise
-                        </span>
-                      )}
-                      {option.data.returned && (
-                        <span
-                          style={{
-                            fontSize: "11px",
-                            fontWeight: 600,
-                            padding: "2px 8px",
-                            borderRadius: "999px",
-                            whiteSpace: "nowrap",
-                            backgroundColor: "#fee2e2",
-                            color: "#ef4444",
-                          }}
-                        >
-                          Already Returned
-                        </span>
-                      )}
+            {isDateWise ? (
+              <>
+                <div>
+                  <label className={labelClass}>
+                    <Calendar size={16} /> Start Date
+                  </label>
+                  <DatePicker
+                    selected={startDate}
+                    onChange={(date) => setStartDate(date)}
+                    dateFormat="dd/MM/yyyy"
+                    placeholderText="DD/MM/YYYY"
+                    maxDate={endDate || undefined}
+                    className={fieldClass}
+                  />
+                </div>
+                <div>
+                  <label className={labelClass}>
+                    <Calendar size={16} /> End Date
+                  </label>
+                  <DatePicker
+                    selected={endDate}
+                    onChange={(date) => setEndDate(date)}
+                    dateFormat="dd/MM/yyyy"
+                    placeholderText="DD/MM/YYYY"
+                    minDate={startDate || undefined}
+                    className={fieldClass}
+                  />
+                </div>
+              </>
+            ) : (
+              /* Voucher / PO Code */
+              <div>
+                <label className={labelClass}>
+                  <Hash size={16} /> Voucher / PO Code
+                </label>
+                <Select
+                  showSearch
+                  allowClear
+                  placeholder="Select PO code"
+                  style={{ width: "100%", height: "38px" }}
+                  value={form.voucher_no || undefined}
+                  onChange={handlePOSelect}
+                  disabled={isEdit}
+                  loading={loadingPO}
+                  filterOption={(input, option) =>
+                    option?.label?.toLowerCase().includes(input.toLowerCase())
+                  }
+                  options={POCode.map((po) => ({
+                    value: po.pocode,
+                    label: po.pocode,
+                    returned: po.returned,
+                    isBatchWise: !!po.isBatchWise,
+                    isKitchenWise: !!po.isKitchenWise,
+                    disabled: po.returned,
+                  }))}
+                  optionRender={(option) => (
+                    <div className="flex items-center justify-between gap-2 w-full py-0.5">
+                      <span
+                        style={{
+                          color: option.data.returned ? "#94a3b8" : "#1e293b",
+                          fontWeight: 500,
+                          fontSize: "14px",
+                          opacity: option.data.returned ? 0.5 : 1,
+                        }}
+                      >
+                        {option.data.label}
+                      </span>
+                      <div className="flex items-center gap-1.5">
+                        {option.data.isKitchenWise && (
+                          <span
+                            style={{
+                              fontSize: "10px",
+                              fontWeight: 600,
+                              padding: "2px 7px",
+                              borderRadius: "999px",
+                              whiteSpace: "nowrap",
+                              backgroundColor: "#f3e8ff",
+                              color: "#7c3aed",
+                            }}
+                          >
+                            Kitchen Wise
+                          </span>
+                        )}
+                        {option.data.isBatchWise && (
+                          <span
+                            style={{
+                              fontSize: "10px",
+                              fontWeight: 600,
+                              padding: "2px 7px",
+                              borderRadius: "999px",
+                              whiteSpace: "nowrap",
+                              backgroundColor: "#dbeafe",
+                              color: "#2563eb",
+                            }}
+                          >
+                            Batch Wise
+                          </span>
+                        )}
+                        {option.data.returned && (
+                          <span
+                            style={{
+                              fontSize: "11px",
+                              fontWeight: 600,
+                              padding: "2px 8px",
+                              borderRadius: "999px",
+                              whiteSpace: "nowrap",
+                              backgroundColor: "#fee2e2",
+                              color: "#ef4444",
+                            }}
+                          >
+                            Already Returned
+                          </span>
+                        )}
+                      </div>
                     </div>
-                  </div>
+                  )}
+                />
+                {!isEdit && POCode.length === 0 && !loadingPO && (
+                  <p className="text-xs text-gray-400 mt-1">
+                    No PO Codes available
+                  </p>
                 )}
-              />
-              {!isEdit && POCode.length === 0 && !loadingPO && (
-                <p className="text-xs text-gray-400 mt-1">
-                  No PO Codes available
-                </p>
-              )}
-            </div>
+              </div>
+            )}
 
             {/* Return Date */}
             <div>
@@ -1151,49 +1519,55 @@ const AddStorePOReturn = () => {
                 onChange={(date) => setForm((prev) => ({ ...prev, date }))}
                 dateFormat="dd/MM/yyyy"
                 placeholderText={
-                  form.voucher_no ? "DD/MM/YYYY" : "Select PO code first…"
+                  isDateWise || form.voucher_no
+                    ? "DD/MM/YYYY"
+                    : "Select PO code first…"
                 }
-                disabled={!form.voucher_no}
+                disabled={!isDateWise && !form.voucher_no}
                 minDate={poDate || undefined}
-                className={`${fieldClass} ${!form.voucher_no ? "bg-slate-50 cursor-not-allowed" : ""}`}
+                className={`${fieldClass} ${!isDateWise && !form.voucher_no ? "bg-slate-50 cursor-not-allowed" : ""}`}
               />
             </div>
 
-            {/* Stock Type */}
-            <div>
-              <label className={labelClass}>
-                <Tag size={16} /> Type
-              </label>
-              <Select
-                showSearch
-                allowClear
-                disabled
-                placeholder="Select Type"
-                style={{ width: "100%", height: "38px" }}
-                options={typeOptions}
-                value={form.stock_type_id || undefined}
-                onChange={(value) =>
-                  setForm((prev) => ({ ...prev, stock_type_id: value }))
-                }
-                filterOption={(input, option) =>
-                  (option?.label ?? "")
-                    .toLowerCase()
-                    .includes(input.toLowerCase())
-                }
-              />
-            </div>
+            {/* Stock Type & Party — only for single PO mode */}
+            {!isDateWise && (
+              <>
+                <div>
+                  <label className={labelClass}>
+                    <Tag size={16} /> Type
+                  </label>
+                  <Select
+                    showSearch
+                    allowClear
+                    disabled
+                    placeholder="Select Type"
+                    style={{ width: "100%", height: "38px" }}
+                    options={typeOptions}
+                    value={form.stock_type_id || undefined}
+                    onChange={(value) =>
+                      setForm((prev) => ({ ...prev, stock_type_id: value }))
+                    }
+                    filterOption={(input, option) =>
+                      (option?.label ?? "")
+                        .toLowerCase()
+                        .includes(input.toLowerCase())
+                    }
+                  />
+                </div>
 
-            <div className="col-span-2">
-              <label className={labelClass}>
-                <User size={16} /> Party
-              </label>
-              <input
-                value={form.party_name || ""}
-                disabled
-                placeholder="Auto-filled from PO"
-                className={`${fieldClass} bg-slate-50`}
-              />
-            </div>
+                <div className="col-span-2">
+                  <label className={labelClass}>
+                    <User size={16} /> Party
+                  </label>
+                  <input
+                    value={form.party_name || ""}
+                    disabled
+                    placeholder="Auto-filled from PO"
+                    className={`${fieldClass} bg-slate-50`}
+                  />
+                </div>
+              </>
+            )}
 
             {/* Remark */}
             <div className="col-span-3">
@@ -1242,7 +1616,11 @@ const AddStorePOReturn = () => {
                 allowClear
                 placeholder={
                   availableItems.length === 0
-                    ? "Select a PO code first…"
+                    ? isDateWise
+                      ? loadingDatewise
+                        ? "Loading items…"
+                        : "Select start & end date first…"
+                      : "Select a PO code first…"
                     : "Search and select items…"
                 }
                 style={{ width: "100%", minHeight: "38px" }}
@@ -1428,13 +1806,26 @@ const AddStorePOReturn = () => {
                             <input
                               type="text"
                               inputMode="decimal"
-                              readOnly={item.isBatchWise || item.isKitchenWise}
+                              readOnly={
+                                item.isBatchWise ||
+                                item.isKitchenWise ||
+                                (isDateWise &&
+                                  Array.isArray(item.storeIssueRows) &&
+                                  item.storeIssueRows.length > 0)
+                              }
                               value={item.qty}
                               onChange={(e) =>
                                 handleQtyChange(i, e.target.value)
                               }
                               onBlur={() => {
-                                if (item.isBatchWise || item.isKitchenWise) return; // qty comes from sub-rows
+                                if (
+                                  item.isBatchWise ||
+                                  item.isKitchenWise ||
+                                  (isDateWise &&
+                                    Array.isArray(item.storeIssueRows) &&
+                                    item.storeIssueRows.length > 0)
+                                )
+                                  return; // qty comes from sub-rows
                                 const parsed = parseFloat(item.qty);
                                 if (
                                   item.qty === "" ||
@@ -1471,7 +1862,14 @@ const AddStorePOReturn = () => {
                                   );
                                 }
                               }}
-                              className={`w-[100px] text-center px-1 py-1 rounded-lg border border-slate-200 text-sm font-semibold text-slate-700 ${item.isBatchWise || item.isKitchenWise ? "bg-slate-50" : ""}`}
+                              className={`w-[100px] text-center px-1 py-1 rounded-lg border border-slate-200 text-sm font-semibold text-slate-700 ${item.isBatchWise ||
+                                item.isKitchenWise ||
+                                (isDateWise &&
+                                  Array.isArray(item.storeIssueRows) &&
+                                  item.storeIssueRows.length > 0)
+                                ? "bg-slate-50"
+                                : ""
+                                }`}
                             />
                           </td>
                           <td className="px-4 py-3 text-slate-500">
@@ -1479,32 +1877,31 @@ const AddStorePOReturn = () => {
                           </td>
                           <td className="px-4 py-3">
                             <div className="flex items-center justify-end gap-2">
-                              {(item.isBatchWise || item.isKitchenWise) && (
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    setExpandedItemIndex((p) =>
-                                      p === i ? null : i,
-                                    )
-                                  }
-                                  className="w-7 h-7 rounded-lg border border-slate-200 bg-white text-slate-500 hover:bg-slate-50 flex items-center justify-center"
-                                  title={
-                                    expandedItemIndex === i
-                                      ? item.isKitchenWise
-                                        ? "Hide kitchen details"
-                                        : "Hide batch details"
-                                      : item.isKitchenWise
-                                        ? "View kitchen details"
-                                        : "View batch details"
-                                  }
-                                >
-                                  {expandedItemIndex === i ? (
-                                    <ChevronUp size={13} />
-                                  ) : (
-                                    <ChevronDown size={13} />
-                                  )}
-                                </button>
-                              )}
+                              {(item.isBatchWise ||
+                                item.isKitchenWise ||
+                                (item.storeIssueDetails &&
+                                  item.storeIssueDetails.length > 0)) && (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setExpandedItemIndex((p) =>
+                                        p === i ? null : i,
+                                      )
+                                    }
+                                    className="w-7 h-7 rounded-lg border border-slate-200 bg-white text-slate-500 hover:bg-slate-50 flex items-center justify-center"
+                                    title={
+                                      expandedItemIndex === i
+                                        ? "Hide details"
+                                        : "View details"
+                                    }
+                                  >
+                                    {expandedItemIndex === i ? (
+                                      <ChevronUp size={13} />
+                                    ) : (
+                                      <ChevronDown size={13} />
+                                    )}
+                                  </button>
+                                )}
                               <button
                                 onClick={() => handleDeleteItem(i)}
                                 className="w-7 h-7 rounded-lg bg-red-50 hover:bg-red-100 flex items-center justify-center transition-colors"
@@ -1641,7 +2038,7 @@ const AddStorePOReturn = () => {
                                         </div>
 
                                         {/* Return Qty (input) */}
-                                        <div className="rounded-xl border border-blue-200 bg-white px-2 py-1.5 shadow-sm">
+                                        {/* <div className="rounded-xl border border-blue-200 bg-white px-2 py-1.5 shadow-sm">
                                           <input
                                             type="text"
                                             inputMode="decimal"
@@ -1650,7 +2047,7 @@ const AddStorePOReturn = () => {
                                             placeholder="Qty"
                                             className="w-full bg-transparent text-xs text-slate-700 focus:outline-none"
                                           />
-                                        </div>
+                                        </div> */}
 
                                         {/* Delete */}
                                         <button
@@ -1748,7 +2145,7 @@ const AddStorePOReturn = () => {
                                     <div className="px-2">Kitchen Name</div>
                                     <div className="px-2">Unit</div>
                                     <div className="px-2">Issued</div>
-                                    <div className="px-2">Return Qty</div>
+                                    {/* <div className="px-2">Return Qty</div> */}
                                     <div />
                                   </div>
 
@@ -1820,6 +2217,105 @@ const AddStorePOReturn = () => {
                             </td>
                           </tr>
                         )}
+
+                        {expandedItemIndex === i &&
+                          Array.isArray(item.storeIssueDetails) &&
+                          item.storeIssueDetails.length > 0 && (
+                            <tr className="bg-blue-50/40">
+                              <td colSpan={7} className="px-4 py-2.5">
+                                <div className="rounded-2xl border border-blue-200 bg-gradient-to-r from-blue-50 via-blue-150 to-blue-50 p-3 shadow-inner">
+                                  <div className="flex items-center justify-between gap-3 mb-3">
+                                    <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-blue-700">
+                                      Store Issue Details
+                                    </span>
+                                  </div>
+                                  <div className="space-y-2">
+                                    <div className="grid grid-cols-[1.2fr_0.85fr_1.3fr_1.1fr_0.65fr_0.65fr_0.75fr_0.85fr] gap-2 px-1 text-[10px] font-bold uppercase tracking-wider text-blue-700">
+                                      <span>PO Code</span>
+                                      <span>Date</span>
+                                      <span>Party / Event</span>
+                                      <span>Godown / Kitchen</span>
+                                      <span>Unit</span>
+                                      <span>Qty</span>
+                                      <span>Remaining</span>
+                                      <span>Return Qty</span>
+                                    </div>
+                                    {(item.storeIssueRows || item.storeIssueDetails).map((si, siIdx) => (
+                                      <div
+                                        key={si.storeIssueDetailId ?? siIdx}
+                                        className="grid grid-cols-[1.2fr_0.85fr_1.3fr_1.1fr_0.65fr_0.65fr_0.75fr_0.85fr] gap-2 items-center"
+                                      >
+                                        <div className="rounded-xl border border-slate-200 bg-white px-3 py-2">
+                                          <span className="text-xs font-semibold text-slate-700">
+                                            {si.pocode || "—"}
+                                          </span>
+                                        </div>
+                                        <div className="rounded-xl border border-slate-200 bg-slate-100 px-3 py-2">
+                                          <span className="text-xs font-medium text-slate-600">
+                                            {si.podate || "—"}
+                                          </span>
+                                        </div>
+                                        <div className="rounded-xl border border-slate-200 bg-slate-100 px-3 py-2 truncate">
+                                          <span className="text-xs font-medium text-slate-600">
+                                            {[si.partyName, si.eventName]
+                                              .filter(Boolean)
+                                              .join(" - ") || "—"}
+                                          </span>
+                                        </div>
+                                        <div className="rounded-xl border border-slate-200 bg-slate-100 px-3 py-2 truncate">
+                                          <span className="text-xs font-medium text-slate-600">
+                                            {[si.stockTypeName, si.kitchenTypeName]
+                                              .filter(Boolean)
+                                              .join(" / ") || "—"}
+                                          </span>
+                                        </div>
+                                        <div className="rounded-xl border border-slate-200 bg-slate-100 px-3 py-2">
+                                          <span className="text-xs font-medium text-slate-600">
+                                            {si.unitName || item.unit || "—"}
+                                          </span>
+                                        </div>
+                                        <div className="rounded-xl border border-slate-200 bg-slate-100 px-3 py-2">
+                                          <span className="text-xs font-semibold text-slate-700">
+                                            {si.qty ?? 0}
+                                          </span>
+                                        </div>
+                                        <div className="rounded-xl border border-slate-200 bg-slate-100 px-3 py-2">
+                                          <span className="text-xs font-semibold text-green-700">
+                                            {si.remainingQty ?? 0}
+                                          </span>
+                                        </div>
+                                        {isDateWise &&
+                                          Array.isArray(item.storeIssueRows) ? (
+                                          <div className="rounded-xl border border-blue-200 bg-white px-2 py-1.5 shadow-sm">
+                                            <input
+                                              type="text"
+                                              inputMode="decimal"
+                                              value={si.returnQty ?? ""}
+                                              onChange={(e) =>
+                                                updateStoreIssueRowQty(
+                                                  i,
+                                                  siIdx,
+                                                  e.target.value,
+                                                )
+                                              }
+                                              placeholder="Qty"
+                                              className="w-full bg-transparent text-xs text-slate-700 focus:outline-none"
+                                            />
+                                          </div>
+                                        ) : (
+                                          <div className="rounded-xl border border-slate-200 bg-slate-100 px-3 py-2">
+                                            <span className="text-xs font-semibold text-orange-600">
+                                              {si.returnedQty ?? 0}
+                                            </span>
+                                          </div>
+                                        )}
+                                      </div>
+                                    ))}
+                                  </div>
+                                </div>
+                              </td>
+                            </tr>
+                          )}
                       </Fragment>
                     );
                   })

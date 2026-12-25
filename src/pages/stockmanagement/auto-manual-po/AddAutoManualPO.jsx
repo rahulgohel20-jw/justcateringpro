@@ -411,15 +411,19 @@ const AddAutoManualPO = () => {
     return (base + otherAmt + (base * gstRate) / 100).toFixed(2);
   };
 
-  const handleSelectItem = (rawItem) => {
-    const qty = isPurchaseApproved ? (rawItem.closingStock ?? "") : "";
+  const mapRawItemToRow = (rawItem, approved = isPurchaseApproved) => {
+    const qty = approved ? (rawItem.closingStock ?? "") : "";
     const price = rawItem.supplierRate || rawItem.price || "";
     const cgst = rawItem.cgst || 0;
     const sgst = rawItem.sgst || 0;
     const igst = rawItem.igst || 0;
-    const newRow = {
+    return {
       rawMaterialId: rawItem.id || rawItem.rawMaterialId || 0,
-      rawMaterialCatId: rawItem.rawMaterialCatId || rawItem.categoryId || 0, // ← add this
+      rawMaterialCatId:
+        rawItem.rawMaterialCat?.id ||
+        rawItem.rawMaterialCatId ||
+        rawItem.categoryId ||
+        0,
       item_name: rawItem.nameEnglish || "",
       hsc_sac: rawItem.hsc_sac || rawItem.hsn_sac || "",
       cgst,
@@ -427,12 +431,42 @@ const AddAutoManualPO = () => {
       igst,
       qty,
       unit: rawItem.unit?.nameEnglish || rawItem.unit || "",
-      unitId: rawItem.unitId || rawItem.unit?.id || 0,  // ← already there, confirm key name
+      unitId: rawItem.unitId || rawItem.unit?.id || 0,
       price_per_unit: price,
       other_charges: 0,
       total_price: calcTotal(qty, price, 0, cgst, sgst, igst),
     };
-    setItems((prev) => [...prev, newRow]);
+  };
+
+  const handleSelectItem = (rawItem) => {
+    setItems((prev) => [...prev, mapRawItemToRow(rawItem)]);
+  };
+
+  const handleApprovedPurchaseChange = async (val) => {
+    setSelectedApprovedPurchaseId(val);
+    if (!val) return;
+    try {
+      setLoadingItems(true);
+      const res = await SearchRawMaterial(
+        true,
+        userId,
+        1,
+        1000,
+        "",
+        undefined,
+        true,
+        val,
+      );
+      const list = res?.data?.data?.["Raw Material Details"] || [];
+      setMenuItems(list);
+      setDropdownPage(1);
+      setHasMore(false);
+      setItems(list.map((rawItem) => mapRawItemToRow(rawItem, true)));
+    } catch {
+      setItems([]);
+    } finally {
+      setLoadingItems(false);
+    }
   };
   const updateItem = (index, field, value) => {
     setItems((prev) =>
@@ -803,7 +837,7 @@ const AddAutoManualPO = () => {
                     value={selectedApprovedPurchaseId || undefined}
                     loading={approvedPurchaseLoading}
                     status={!selectedApprovedPurchaseId ? "warning" : ""}
-                    onChange={(val) => setSelectedApprovedPurchaseId(val)}
+                    onChange={handleApprovedPurchaseChange}
 
                     options={approvedPurchaseList.map((p) => ({
                       value: p.id,

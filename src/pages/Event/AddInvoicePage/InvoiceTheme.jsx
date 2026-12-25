@@ -303,6 +303,7 @@ const ConfigModal = ({ open, onClose, onGenerate, selectedModules, loading, isEx
             partyDetails: config.isPartyDetails,
             isWithQty: config.isWithQty,
             isFunctionWise: config.isFunctionWise,
+            sorting: config.sorting,
             isContinuous: config.isContinuous,
             size1: !!config.size1,
             size2: !!config.size2,
@@ -369,6 +370,7 @@ const ConfigModal = ({ open, onClose, onGenerate, selectedModules, loading, isEx
               partyDetails: config.isPartyDetails === 1,
               isWithQty: config.isWithQty === 1,
               isFunctionWise: config.isFunctionWise === 1,
+              sorting: "",
               isContinuous: config.isContinuous === 1,
               size1: { label: config.size1, enabled: config.size1 === 1 },
               size2: { label: config.size2, enabled: config.size2 === 0 },
@@ -1271,6 +1273,7 @@ const InvoiceTheme = ({ open, onClose, eventId, isinvoice, isDecor = false, mobi
           eventStatus: [],
           leadAssignId: 0,
           priority: "",
+          sorting: "",
           sourceId: 0,
           statusId: 0,
         };

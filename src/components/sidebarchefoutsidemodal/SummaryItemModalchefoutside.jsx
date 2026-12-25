@@ -495,6 +495,7 @@ export default function SummaryItemModalchefoutside({
       formData.append("isPartyDetails", 0);
       formData.append("isWithQty", 0);
       formData.append("isFunctionWise", 0);
+      formData.append("sorting", 0);
       formData.append("isContinuous", 0);
       formData.append("pageSize", "");
       formData.append("isWithPrice", 1);

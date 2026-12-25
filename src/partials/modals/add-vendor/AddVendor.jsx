@@ -76,6 +76,7 @@ const AddVendor = ({
     labourLabel: "",
     opb: "",
     opbDate: today,
+    tdsPercent: "",
     type: "",
   };
 
@@ -190,6 +191,7 @@ const AddVendor = ({
             "",
           opb: selectedCustomer.opb || "",
           opbDate: opbDate || today,
+          tdsPercent: selectedCustomer.tdsPercent ?? "",
           type: selectedCustomer.type || "",
         });
 
@@ -933,6 +935,29 @@ const AddVendor = ({
                   />
                 </option>
               </select>
+            </div>
+
+            {/* TDS Percentage */}
+            <div>
+              <InputSimple
+                label={
+                  <FormattedMessage
+                    id="USER.MASTER.TDS_PERCENTAGE"
+                    defaultMessage="TDS (%)"
+                  />
+                }
+                name="tdsPercent"
+                type="number"
+                min={0}
+                max={100}
+                step="0.01"
+                placeholder={intl.formatMessage({
+                  id: "USER.MASTER.TDS_PERCENTAGE_PLACEHOLDER",
+                  defaultMessage: "TDS %",
+                })}
+                value={formData.tdsPercent}
+                onChange={handleChange}
+              />
             </div>
           </div>
 

@@ -322,6 +322,7 @@ import DevloperDashBoard from "../pages/super-admin/superamdinTicketModule/Devlo
 import DevloperClientDetailspage from "../pages/super-admin/superamdinTicketModule/Devloperscreen/DevloperClientDetailspage.jsx";
 import AiTemplateMaster from "../pages/master/Ai-modalMaster/Ai-Template/index.jsx";
 import GstReport from "../pages/payments/GstReport.jsx";
+import BankGstReport from "../pages/payments/BankGstReport.jsx";
 import PushNotification from "../pages/master/PushNotificatioForSuperadmin/index.jsx";
 import Addaimodal from "../pages/master/Ai-modalMaster/Ai-Template/AddAItemplate.jsx";
 import EventAssignManager from "../partials/modals/calendar-event/EventAssignManager.jsx";
@@ -535,6 +536,7 @@ const AppRoutingSetup = () => {
                 <Route path="/journal-voucher" element={<JournalVoucher />} />
                 <Route path="/journal-voucher/add" element={<AddJournalVoucher />} />
                 <Route path="/gst-report" element={<GstReport />} />
+                <Route path="/bank-gst-report" element={<BankGstReport />} />
                 <Route
                   path="/edit-event/:eventId/copy"
                   element={<CreateEventPage mode="copy" />}

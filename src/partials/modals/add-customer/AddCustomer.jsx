@@ -1,4 +1,4 @@
-﻿
+
 import { useRef, useState, useEffect, useCallback } from "react";
 import * as Yup from "yup";
 import Select from "react-select";
@@ -61,6 +61,7 @@ const langConfig = getLangConfig();
     document: "",
     opb: "",
     opbDate: "",
+    tdsPercent: "",
     type: "",
   };
 
@@ -160,7 +161,8 @@ useEffect(() => () => Object.values(timers.current).forEach(clearTimeout), []);
           document: selectedCustomer.document || "",
           contactCategoryId: selectedCustomer.contactCategoryId || "",
 opb: selectedCustomer.opb ?? "",
-opbDate: parseBirthdate(selectedCustomer.opbDate) || "",  
+opbDate: parseBirthdate(selectedCustomer.opbDate) || "",
+tdsPercent: selectedCustomer.tdsPercent ?? "",
 type: selectedCustomer.type || "",
  pan: selectedCustomer.pan || "",
         });
@@ -834,6 +836,26 @@ if (!isModalOpen) return null;
                   />
                 </option>
               </select>
+            </div>
+
+            {/* TDS Percentage */}
+            <div>
+              <InputSimple
+                label={
+                  <FormattedMessage
+                    id="USER.MASTER.TDS_PERCENTAGE"
+                    defaultMessage="TDS (%)"
+                  />
+                }
+                name="tdsPercent"
+                type="number"
+                placeholder={intl.formatMessage({
+                  id: "USER.MASTER.TDS_PERCENTAGE_PLACEHOLDER",
+                  defaultMessage: "TDS %",
+                })}
+                value={formData.tdsPercent}
+                onChange={handleChange}
+              />
             </div>
           </div>
 
