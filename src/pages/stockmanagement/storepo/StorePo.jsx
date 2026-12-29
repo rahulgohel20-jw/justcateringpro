@@ -14,6 +14,7 @@ import {
   storeissueexcel,
   GetStorePoPdf,
   StorePoPricePdf,
+  GetPendingStoreIssueReport,
   generateDatewiseStoreIssueReport,
   WhatsAppPdf,
   GetStockTypeByUserId,
@@ -635,6 +636,37 @@ const StorePo = () => {
     }
   };
 
+  const handlePendingStoreIssueReport = async (item) => {
+    try {
+      const poId = item.id || item.issueid;
+      const res = await GetPendingStoreIssueReport(poId, userId, 1);
+      const fileUrl =
+        res?.data?.fileUrl ||
+        res?.data?.report_path ||
+        res?.data?.data?.fileUrl ||
+        res?.data?.data?.report_path;
+
+      if (fileUrl) {
+        window.open(fileUrl, "_blank", "noopener,noreferrer");
+      } else {
+        Swal.fire({
+          icon: "error",
+          title: "Error",
+          text: res?.data?.msg || "Failed to generate Pending Store Issue Report.",
+        });
+      }
+    } catch (error) {
+      console.error("Pending Store Issue Report error:", error);
+      Swal.fire({
+        icon: "error",
+        title: "Error",
+        text:
+          error?.response?.data?.msg ||
+          "Something went wrong while generating the Pending Store Issue Report.",
+      });
+    }
+  };
+
   const handleDelete = (issueid) => {
     const targetItem = currentPageData.find((i) => i.issueid === issueid) || {};
 
@@ -993,6 +1025,7 @@ const StorePo = () => {
                 handleStorePoPdf,
                 handleStatusChange,
                 permissions.edit,
+                handlePendingStoreIssueReport,
               )}
               serverSide
               onFetchData={handleFetchData}
