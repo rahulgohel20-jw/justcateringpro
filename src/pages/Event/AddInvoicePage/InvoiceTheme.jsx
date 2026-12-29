@@ -17,6 +17,7 @@ import {
   GetUtility,
   WhatsAppPdf,
   GetAllfunctioneventbyid,
+  GetEventMasterById,
 } from "@/services/apiServices";
 import Swal from "sweetalert2";
 import { useReportPermission } from "@/hooks/useReportPermission";
@@ -854,6 +855,72 @@ const InvoiceTheme = ({ open, onClose, eventId, isinvoice, isDecor = false, mobi
   const [loadingPdf, setLoadingPdf] = useState(false);
   const [showWhatsAppModal, setShowWhatsAppModal] = useState(false);
   const [whatsAppSendMode, setWhatsAppSendMode] = useState("api");
+  const [eventDateLabel, setEventDateLabel] = useState("");
+
+  useEffect(() => {
+    const formatDateLabel = (raw) => {
+      if (!raw) return "";
+      const datePart = String(raw).trim().split(" ")[0];
+      if (!datePart) return "";
+      if (/^\d{4}-\d{2}-\d{2}$/.test(datePart)) {
+        const [y, m, d] = datePart.split("-");
+        return `${d}-${m}-${y}`;
+      }
+      return datePart.replace(/\//g, "-");
+    };
+
+    if (!open) {
+      setEventDateLabel("");
+      return;
+    }
+
+    const numericEventId = Number(eventId);
+    if (!eventId || Number.isNaN(numericEventId) || numericEventId <= 0) {
+      setEventDateLabel(formatDateLabel(startDate));
+      return;
+    }
+
+    let cancelled = false;
+    const fetchEventDate = async () => {
+      try {
+        const masterRes = await GetEventMasterById(numericEventId);
+        if (cancelled) return;
+        const masterEvent = masterRes?.data?.data?.["Event Details"]?.[0];
+        const masterDate =
+          masterEvent?.eventStartDateTime ||
+          masterRes?.data?.data?.eventStartDateTime ||
+          "";
+        const formattedMaster = formatDateLabel(masterDate);
+        if (formattedMaster) {
+          setEventDateLabel(formattedMaster);
+          return;
+        }
+      } catch {
+        // Fallback to function details below
+      }
+
+      try {
+        const res = await GetAllfunctioneventbyid(numericEventId);
+        if (cancelled) return;
+        const list = res?.data?.data?.["Event Function Details"] || [];
+        const first = list[0];
+        const rawDate =
+          first?.event?.eventStartDateTime ||
+          first?.functionStartDateTime ||
+          first?.eventStartDateTime ||
+          res?.data?.data?.eventStartDateTime ||
+          "";
+        setEventDateLabel(formatDateLabel(rawDate) || formatDateLabel(startDate));
+      } catch {
+        if (!cancelled) setEventDateLabel(formatDateLabel(startDate));
+      }
+    };
+
+    fetchEventDate();
+    return () => {
+      cancelled = true;
+    };
+  }, [open, eventId, startDate]);
   const sanitizeFileName = (str) =>
     String(str || "")
       .trim()
@@ -871,14 +938,17 @@ const InvoiceTheme = ({ open, onClose, eventId, isinvoice, isDecor = false, mobi
       ? selectedModuleNames.join("_+_")
       : docTypeLabel;
   const today = new Date();
-  const dateLabel = `${String(today.getDate()).padStart(2, "0")}-${String(today.getMonth() + 1).padStart(2, "0")}-${today.getFullYear()}`;
+  const todayLabel = `${String(today.getDate()).padStart(2, "0")}-${String(today.getMonth() + 1).padStart(2, "0")}-${today.getFullYear()}`;
+  const dateLabel = eventDateLabel || todayLabel;
   const downloadFileName = `${reportLabel}${safeParty ? `_${safeParty}` : ""}_${dateLabel}.pdf`;
+  const downloadFileNameRef = React.useRef(downloadFileName);
+  downloadFileNameRef.current = downloadFileName;
 
   const pdfPlugin = defaultLayoutPlugin({
     sidebarTabs: () => [],
     toolbarPlugin: {
       getFilePlugin: {
-        fileNameGenerator: () => downloadFileName,
+        fileNameGenerator: () => downloadFileNameRef.current,
       },
     },
   });

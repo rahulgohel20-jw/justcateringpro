@@ -15,8 +15,8 @@ const getSoftType = () => {
 
 const LOGO_MAP = {
   jcx: {
-    default: "/images/Just_Catering_Christmas_Snowflakes.svg",
-    monogram: "/images/Analysis output 1.png",
+    default: "/images/logo.svg",
+    monogram: "/images/monogram.svg",
     defaultWhite: "/images/logo_white.svg",
     monogramWhite: "/images/monogram_white.svg",
   },
@@ -27,8 +27,8 @@ const LOGO_MAP = {
     monogramWhite: "/images/logo_big_ribbon.svg",
   },
   jcxpro: {
-    default: "/images/Just_Catering_Christmas_Snowflakes.svg",
-    monogram: "/images/Analysis output 1.png",
+    default: "/images/logo.svg",
+    monogram: "/images/monogram.svg",
     defaultWhite: "/images/logo_white.svg",
     monogramWhite: "/images/monogram_white.svg",
   },
@@ -50,11 +50,11 @@ const SidebarHeader = forwardRef((props, ref) => {
       <Link to="/" className="dark:hidden">
         <img
           src={toAbsoluteUrl(logos.default)}
-          className="default-logo h-[60px] max-w-none transition-all"
+          className="default-logo h-[45px] max-w-none transition-all"
         />
         <img
           src={toAbsoluteUrl(logos.monogram)}
-          className="small-logo h-[45px] max-w-none transition-all"
+          className="small-logo h-[35px] max-w-none transition-all"
         />
       </Link>
       <Link to="/" className="hidden dark:block">

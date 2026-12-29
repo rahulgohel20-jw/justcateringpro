@@ -96,54 +96,54 @@ const AddRawMaterial = ({ isOpen, onClose, refreshData, rawmaterial }) => {
   let id = localStorage.getItem("userId");
   const isLoadingExistingData = useRef(false);
   const skipEnglishTranslateRef = useRef(false);
-const reverseTimerRef = useRef(null);
-const englishRef = useRef("");
+  const reverseTimerRef = useRef(null);
+  const englishRef = useRef("");
 
 
   const parseDate = (dateStr) => {
-  if (!dateStr) return null;
+    if (!dateStr) return null;
 
-  const [day, month, year] = dateStr.split("/");
-  return new Date(year, month - 1, day);
-};
+    const [day, month, year] = dateStr.split("/");
+    return new Date(year, month - 1, day);
+  };
 
   const formatDate = (date) => {
-  if (!date) return "";
+    if (!date) return "";
 
-  const day = String(date.getDate()).padStart(2, "0");
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const year = date.getFullYear();
+    const day = String(date.getDate()).padStart(2, "0");
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const year = date.getFullYear();
 
-  return `${day}/${month}/${year}`;
-};
+    return `${day}/${month}/${year}`;
+  };
 
   const formik = useFormik({
     initialValues: {
-  nameEnglish: "",
-  nameGujarati: "",
-  nameHindi: "",
-  itemCode: "",
-  rawCategoryId: "",
-  dailyConsumption : "",
-  maxStock : "",
-  leadTime : "",
-  unitid: "",
-  supplierRate: "",
-  priority: "1100", 
-  generalFixAccess: false,
-  weight: "",
-openingBalance: "",
-  closingQty: "",
-  expiryDate: null,
-  isCalculate: false,
-  cgst: "",
-  sgst: "",
-  igst: "",
-  cess: "",
-},
+      nameEnglish: "",
+      nameGujarati: "",
+      nameHindi: "",
+      itemCode: "",
+      rawCategoryId: "",
+      dailyConsumption: "",
+      maxStock: "",
+      leadTime: "",
+      unitid: "",
+      supplierRate: "",
+      priority: "",
+      generalFixAccess: false,
+      weight: "",
+      openingBalance: "",
+      closingQty: "",
+      expiryDate: null,
+      isCalculate: false,
+      cgst: "",
+      sgst: "",
+      igst: "",
+      cess: "",
+    },
     validationSchema,
     onSubmit: async (values) => {
-     
+
       const formData = new FormData();
 
       // Append basic fields
@@ -153,22 +153,22 @@ openingBalance: "",
       formData.append("nameGujarati", values.nameGujarati.trim() || "");
       formData.append("nameHindi", values.nameHindi.trim() || "");
       formData.append("rawMaterialCatId", parseInt(values.rawCategoryId));
-      formData.append("sequence", parseInt(values.priority) || 1100);
+      formData.append("sequence", parseInt(values.priority) || 0);
       formData.append("supplierRate", parseFloat(values.supplierRate) || 0);
       formData.append("unitId", parseInt(values.unitid));
       formData.append("userId", parseInt(id));
       formData.append("weightPer100Pax", parseFloat(values.weight) || 0);
       formData.append("dailyConsumption", values.dailyConsumption || "");
       formData.append("MaxStock", values.maxStock || 0);
-      formData.append("LeadTime", values.leadTime || 0 );
+      formData.append("LeadTime", values.leadTime || 0);
       formData.append("opbStock", parseFloat(values.openingBalance) || 0);
       formData.append("minStock", parseFloat(values.closingQty) || 0);
-      formData.append("expiryDate",  formatDate(values.expiryDate) || "");
+      formData.append("expiryDate", formatDate(values.expiryDate) || "");
       formData.append("isApplyCal", values.isCalculate);
       formData.append("cgst", parseFloat(values.cgst) || 0);
-formData.append("sgst", parseFloat(values.sgst) || 0);
-formData.append("igst", parseFloat(values.igst) || 0);
-formData.append("cess", parseFloat(values.cess) || 0);
+      formData.append("sgst", parseFloat(values.sgst) || 0);
+      formData.append("igst", parseFloat(values.igst) || 0);
+      formData.append("cess", parseFloat(values.cess) || 0);
 
       // Append image file if exists
       if (imageFile) {
@@ -203,21 +203,21 @@ formData.append("cess", parseFloat(values.cess) || 0);
         }
 
         if (response && (response.success || response.data.success === true)) {
-  Swal.fire({
-    title: "Success!",
-    text: `Raw material ${rawmaterial ? "updated" : "saved"} successfully.`,
-    icon: "success",
-    confirmButtonText: "OK",
-    customClass: {
-    container: "swal-on-top",
-  },
-  }).then(() => {
-    onClose(false);
-    if (refreshData) refreshData();
-  });
-} else {
-  throw new Error(response?.data?.msg || "API call failed");
-}
+          Swal.fire({
+            title: "Success!",
+            text: `Raw material ${rawmaterial ? "updated" : "saved"} successfully.`,
+            icon: "success",
+            confirmButtonText: "OK",
+            customClass: {
+              container: "swal-on-top",
+            },
+          }).then(() => {
+            onClose(false);
+            if (refreshData) refreshData();
+          });
+        } else {
+          throw new Error(response?.data?.msg || "API call failed");
+        }
       } catch (error) {
         Swal.fire({
           title: "Error!",
@@ -276,34 +276,34 @@ formData.append("cess", parseFloat(values.cess) || 0);
     setImagePreview(null);
   };
 
- const isEnglishText = (s) => !!s && /^[\x00-\x7F]+$/.test(s.trim());
+  const isEnglishText = (s) => !!s && /^[\x00-\x7F]+$/.test(s.trim());
 
-const reverseTranslate = (text, editedField) => {
-  clearTimeout(reverseTimerRef.current);
-  if (!text?.trim()) return;
+  const reverseTranslate = (text, editedField) => {
+    clearTimeout(reverseTimerRef.current);
+    if (!text?.trim()) return;
 
-  reverseTimerRef.current = setTimeout(async () => {
-    try {
-      const res = await Translateapi(text);
-      const d = res?.data?.data || res?.data || {};
-      const english = d.english || d.en || "";
+    reverseTimerRef.current = setTimeout(async () => {
+      try {
+        const res = await Translateapi(text);
+        const d = res?.data?.data || res?.data || {};
+        const english = d.english || d.en || "";
 
-      // API echoed the Gujarati/Hindi input back → no real English result, change nothing
-      if (!isEnglishText(english)) return;
+        // API echoed the Gujarati/Hindi input back → no real English result, change nothing
+        if (!isEnglishText(english)) return;
 
-      const { regional, hindi } = extractTranslations(res?.data || {});
+        const { regional, hindi } = extractTranslations(res?.data || {});
 
-      if (english !== englishRef.current) {
-        skipEnglishTranslateRef.current = true;
-        formik.setFieldValue("nameEnglish", english);
+        if (english !== englishRef.current) {
+          skipEnglishTranslateRef.current = true;
+          formik.setFieldValue("nameEnglish", english);
+        }
+        if (editedField === "regional" && hindi) formik.setFieldValue("nameHindi", hindi);
+        if (editedField === "hindi" && regional) formik.setFieldValue("nameGujarati", regional);
+      } catch (err) {
+        console.error("Reverse translation error:", err);
       }
-      if (editedField === "regional" && hindi) formik.setFieldValue("nameHindi", hindi);
-      if (editedField === "hindi" && regional) formik.setFieldValue("nameGujarati", regional);
-    } catch (err) {
-      console.error("Reverse translation error:", err);
-    }
-  }, 500);
-};
+    }, 500);
+  };
 
   useEffect(() => {
     const englishName = formik.values.nameEnglish?.trim();
@@ -311,29 +311,29 @@ const reverseTranslate = (text, editedField) => {
     if (!englishName) return;
     if (isLoadingExistingData.current) return; // ⛔ skip if loading backend data
     if (skipEnglishTranslateRef.current) {
-  skipEnglishTranslateRef.current = false;
-  return;
-}
+      skipEnglishTranslateRef.current = false;
+      return;
+    }
 
     if (translationCache[englishName]) {
-  formik.setFieldValue("nameGujarati", translationCache[englishName].gujarati || "");
-  formik.setFieldValue("nameHindi",    translationCache[englishName].hindi    || "");
-  return; 
-}
+      formik.setFieldValue("nameGujarati", translationCache[englishName].gujarati || "");
+      formik.setFieldValue("nameHindi", translationCache[englishName].hindi || "");
+      return;
+    }
 
     if (debounceTimer) clearTimeout(debounceTimer);
 
     const timer = setTimeout(() => {
       Translateapi(englishName)
-  .then((res) => {
-    const { regional, hindi } = extractTranslations(res.data);
-    formik.setFieldValue("nameGujarati", regional);
-    formik.setFieldValue("nameHindi", hindi);
-    setTranslationCache((prev) => ({
-      ...prev,
-      [englishName]: { gujarati: regional, hindi },
-    }));
-  })
+        .then((res) => {
+          const { regional, hindi } = extractTranslations(res.data);
+          formik.setFieldValue("nameGujarati", regional);
+          formik.setFieldValue("nameHindi", hindi);
+          setTranslationCache((prev) => ({
+            ...prev,
+            [englishName]: { gujarati: regional, hindi },
+          }));
+        })
         .catch((err) => console.error("Translation error:", err));
     }, 500);
 
@@ -343,11 +343,11 @@ const reverseTranslate = (text, editedField) => {
 
 
 
-  
+
 
   useEffect(() => {
     if (!isOpen) {
-       clearTimeout(reverseTimerRef.current);
+      clearTimeout(reverseTimerRef.current);
       formik.resetForm();
       setTableData([]);
       setEditingSupplier(null);
@@ -362,8 +362,8 @@ const reverseTranslate = (text, editedField) => {
 
       if (rawmaterial) {
         isLoadingExistingData.current = true;
-       console.log("raw material ", rawmaterial);
-       
+        console.log("raw material ", rawmaterial);
+
         formik.setValues({
           nameEnglish: rawmaterial.nameEnglish || rawmaterial.raw_material_name || "",
           nameGujarati: rawmaterial.nameGujarati || "",
@@ -372,7 +372,7 @@ const reverseTranslate = (text, editedField) => {
           rawCategoryId: rawmaterial.raw_material_cat_id || "",
           unitid: rawmaterial.unitId || "",
           supplierRate: rawmaterial.rate || "",
-          priority: rawmaterial.priority || "1100",
+          priority: rawmaterial.priority ?? rawmaterial.sequence ?? "",
           generalFixAccess: rawmaterial.isGeneralFix || false,
           weight: rawmaterial.weightPer100Pax || "",
           openingBalance: rawmaterial.opbStock ?? "",
@@ -382,16 +382,16 @@ const reverseTranslate = (text, editedField) => {
           dailyConsumption: rawmaterial.dailyConsumption || "",
           maxStock: rawmaterial.maxStock || "",
           leadTime: rawmaterial.leadTime || "",
-           cgst: rawmaterial.cgst ?? "",
-  sgst: rawmaterial.sgst ?? "",
-  igst: rawmaterial.igst ?? "",
-  cess: rawmaterial.cess ?? "",
+          cgst: rawmaterial.cgst ?? "",
+          sgst: rawmaterial.sgst ?? "",
+          igst: rawmaterial.igst ?? "",
+          cess: rawmaterial.cess ?? "",
         });
         setTimeout(() => {
           isLoadingExistingData.current = false;
         }, 600);
 
-        
+
         const imageUrl =
           rawmaterial.file || rawmaterial.imageUrl || rawmaterial.image;
         if (imageUrl) {
@@ -450,42 +450,25 @@ const reverseTranslate = (text, editedField) => {
     });
   };
 
- const handleRemoveSupplier = (item) => {
-  Swal.fire({
-    title: "Are you sure?",
-    text: "You want to remove this supplier?",
-    icon: "warning",
-    showCancelButton: true,
-    confirmButtonColor: "#d33",
-    cancelButtonColor: "#3085d6",
-    confirmButtonText: "Yes, remove it!",
-     customClass: {
-    container: "swal-on-top",
-  },
-  }).then(async (result) => {
-    if (!result.isConfirmed) return;
-
-   
-    if (item.backendId === 0) {
-      setTableData((prevData) =>
-        prevData.filter((dataItem) => dataItem.supplierId !== item.supplierId),
-      );
-      Swal.fire({
-        title: "Removed!",
-        text: "Supplier has been removed successfully.",
-        icon: "success",
-        timer: 1500,
-        showConfirmButton: false,
-      });
-      return;
-    }
+  const handleRemoveSupplier = (item) => {
+    Swal.fire({
+      title: "Are you sure?",
+      text: "You want to remove this supplier?",
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonColor: "#d33",
+      cancelButtonColor: "#3085d6",
+      confirmButtonText: "Yes, remove it!",
+      customClass: {
+        container: "swal-on-top",
+      },
+    }).then(async (result) => {
+      if (!result.isConfirmed) return;
 
 
-    try {
-      const response = await DeleteSuplier(item.backendId);
-      if (response?.success || response?.data?.success === true) {
+      if (item.backendId === 0) {
         setTableData((prevData) =>
-          prevData.filter((dataItem) => dataItem.backendId !== item.backendId),
+          prevData.filter((dataItem) => dataItem.supplierId !== item.supplierId),
         );
         Swal.fire({
           title: "Removed!",
@@ -494,19 +477,36 @@ const reverseTranslate = (text, editedField) => {
           timer: 1500,
           showConfirmButton: false,
         });
-      } else {
-        throw new Error(response?.message || "API call failed");
+        return;
       }
-    } catch (error) {
-      Swal.fire({
-        title: "Error!",
-        text: error.message || "Failed to delete supplier.",
-        icon: "error",
-        confirmButtonText: "OK",
-      });
-    }
-  });
-};
+
+
+      try {
+        const response = await DeleteSuplier(item.backendId);
+        if (response?.success || response?.data?.success === true) {
+          setTableData((prevData) =>
+            prevData.filter((dataItem) => dataItem.backendId !== item.backendId),
+          );
+          Swal.fire({
+            title: "Removed!",
+            text: "Supplier has been removed successfully.",
+            icon: "success",
+            timer: 1500,
+            showConfirmButton: false,
+          });
+        } else {
+          throw new Error(response?.message || "API call failed");
+        }
+      } catch (error) {
+        Swal.fire({
+          title: "Error!",
+          text: error.message || "Failed to delete supplier.",
+          icon: "error",
+          confirmButtonText: "OK",
+        });
+      }
+    });
+  };
 
   const handleSetDefaultSupplier = (supplierId) => {
     setTableData((prevData) =>
@@ -517,19 +517,19 @@ const reverseTranslate = (text, editedField) => {
     );
   };
 
- const handleEditSupplier = (supplier) => {
-  setEditingSupplier(supplier);
-  setIsSupplierOpen(true); 
-};
+  const handleEditSupplier = (supplier) => {
+    setEditingSupplier(supplier);
+    setIsSupplierOpen(true);
+  };
   const handleUpdateSupplier = (updatedSupplierData) => {
     setTableData((prevData) =>
       prevData.map((item) =>
         item.supplierId === editingSupplier?.supplierId
           ? {
-              ...item,
-              supplierId: updatedSupplierData.id,
-              supplier_name: updatedSupplierData.name,
-            }
+            ...item,
+            supplierId: updatedSupplierData.id,
+            supplier_name: updatedSupplierData.name,
+          }
           : item,
       ),
     );
@@ -644,39 +644,39 @@ const reverseTranslate = (text, editedField) => {
         >
           {/* Image Upload Section */}
 
-     <MultiLangInputBox
-  label="Name"
-  formData={{
-    nameEnglish: formik.values.nameEnglish,
-    nameGujarati: formik.values.nameGujarati,
-    nameHindi: formik.values.nameHindi,
-  }}
-  setFormData={(updated) => {
-  const engChanged = updated.nameEnglish !== formik.values.nameEnglish;
-  const regChanged = updated.nameGujarati !== formik.values.nameGujarati;
-  const hinChanged = updated.nameHindi !== formik.values.nameHindi;
+          <MultiLangInputBox
+            label="Name"
+            formData={{
+              nameEnglish: formik.values.nameEnglish,
+              nameGujarati: formik.values.nameGujarati,
+              nameHindi: formik.values.nameHindi,
+            }}
+            setFormData={(updated) => {
+              const engChanged = updated.nameEnglish !== formik.values.nameEnglish;
+              const regChanged = updated.nameGujarati !== formik.values.nameGujarati;
+              const hinChanged = updated.nameHindi !== formik.values.nameHindi;
 
-  if (engChanged) formik.setFieldValue("nameEnglish", updated.nameEnglish);
-  if (regChanged) formik.setFieldValue("nameGujarati", updated.nameGujarati);
-  if (hinChanged) formik.setFieldValue("nameHindi", updated.nameHindi);
+              if (engChanged) formik.setFieldValue("nameEnglish", updated.nameEnglish);
+              if (regChanged) formik.setFieldValue("nameGujarati", updated.nameGujarati);
+              if (hinChanged) formik.setFieldValue("nameHindi", updated.nameHindi);
 
-  // user typed in Gujarati/Hindi (not English) → update English from it
-  if (!engChanged && regChanged) {
-    if (debounceTimer) clearTimeout(debounceTimer); // cancel pending English→others
-    reverseTranslate(updated.nameGujarati, "regional");
-  } else if (!engChanged && hinChanged) {
-    if (debounceTimer) clearTimeout(debounceTimer);
-    reverseTranslate(updated.nameHindi, "hindi");
-  }
-}}
-  cols={3}
-  keys={{
-    english: "nameEnglish",
-    regional: "nameGujarati",
-    hindi: "nameHindi",
-  }}
-  error={formik.touched.nameEnglish && formik.errors.nameEnglish}
-/>
+              // user typed in Gujarati/Hindi (not English) → update English from it
+              if (!engChanged && regChanged) {
+                if (debounceTimer) clearTimeout(debounceTimer); // cancel pending English→others
+                reverseTranslate(updated.nameGujarati, "regional");
+              } else if (!engChanged && hinChanged) {
+                if (debounceTimer) clearTimeout(debounceTimer);
+                reverseTranslate(updated.nameHindi, "hindi");
+              }
+            }}
+            cols={3}
+            keys={{
+              english: "nameEnglish",
+              regional: "nameGujarati",
+              hindi: "nameHindi",
+            }}
+            error={formik.touched.nameEnglish && formik.errors.nameEnglish}
+          />
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {/* Item Code */}
             <div className="flex flex-col">
@@ -793,155 +793,155 @@ const reverseTranslate = (text, editedField) => {
             </div>
           </div>
 
-<div className="grid grid-cols-5 gap-x-4">
-  <div className="flex flex-col">
-    <label className="form-label">
-      <FormattedMessage id="COMMON.SUPPLIER_RATE" defaultMessage="Rate" />
-    </label>
-    <input
-      type="tel"
-      name="supplierRate"
-      value={formik.values.supplierRate}
-      onChange={formik.handleChange}
-      onBlur={formik.handleBlur}
-      placeholder="Enter Supplier Rate"
-      className="input"
-    />
-    {formik.touched.supplierRate && formik.errors.supplierRate && (
-      <span className="text-red-500 text-sm">
-        {formik.errors.supplierRate}
-      </span>
-    )}
-  </div>
+          <div className="grid grid-cols-5 gap-x-4">
+            <div className="flex flex-col">
+              <label className="form-label">
+                <FormattedMessage id="COMMON.SUPPLIER_RATE" defaultMessage="Rate" />
+              </label>
+              <input
+                type="tel"
+                name="supplierRate"
+                value={formik.values.supplierRate}
+                onChange={formik.handleChange}
+                onBlur={formik.handleBlur}
+                placeholder="Enter Supplier Rate"
+                className="input"
+              />
+              {formik.touched.supplierRate && formik.errors.supplierRate && (
+                <span className="text-red-500 text-sm">
+                  {formik.errors.supplierRate}
+                </span>
+              )}
+            </div>
 
-  {/* 👈 new field, plain string input, not required */}
-  <div className="flex flex-col">
-    <label className="form-label">Daily Consumption</label>
-    <input
-      type="text"
-      name="dailyConsumption"
-      value={formik.values.dailyConsumption}
-      onChange={formik.handleChange}
-      onBlur={formik.handleBlur}
-      placeholder="Enter Daily Consumption"
-      className="input"
-    />
-  </div>
+            {/* 👈 new field, plain string input, not required */}
+            <div className="flex flex-col">
+              <label className="form-label">Daily Consumption</label>
+              <input
+                type="text"
+                name="dailyConsumption"
+                value={formik.values.dailyConsumption}
+                onChange={formik.handleChange}
+                onBlur={formik.handleBlur}
+                placeholder="Enter Daily Consumption"
+                className="input"
+              />
+            </div>
 
-  <div className="flex flex-col">
-    <label className="form-label">
-      <FormattedMessage id="COMMON.PRIORITY" defaultMessage="Priority" />
-    </label>
-    <input
-      type="tel"
-      name="priority"
-      value={formik.values.priority}
-      onChange={formik.handleChange}
-      onBlur={formik.handleBlur}
-      placeholder="Enter Priority"
-      className="input"
-    />
-    {formik.touched.priority && formik.errors.priority && (
-      <span className="text-red-500 text-sm">
-        {formik.errors.priority}
-      </span>
-    )}
-  </div>
-  
-   <div className="flex flex-col">
-    <label className="form-label">Max Stock</label>
-    <input
-      type="text"
-      name="maxStock"
-      value={formik.values.maxStock}
-      onChange={formik.handleChange}
-      onBlur={formik.handleBlur}
-      placeholder="Enter Max Stock"
-      className="input"
-    />
-  </div>
-   <div className="flex flex-col">
-    <label className="form-label">lead Time (In Days)</label>
-    <input
-      type="text"
-      name="leadTime"
-      value={formik.values.leadTime}
-      onChange={formik.handleChange}
-      onBlur={formik.handleBlur}
-      placeholder="Enter Lead Time"
-      className="input"
-    />
-  </div>
-</div>
+            <div className="flex flex-col">
+              <label className="form-label">
+                <FormattedMessage id="COMMON.PRIORITY" defaultMessage="Priority" />
+              </label>
+              <input
+                type="tel"
+                name="priority"
+                value={formik.values.priority}
+                onChange={formik.handleChange}
+                onBlur={formik.handleBlur}
+                placeholder="Enter Priority"
+                className="input"
+              />
+              {formik.touched.priority && formik.errors.priority && (
+                <span className="text-red-500 text-sm">
+                  {formik.errors.priority}
+                </span>
+              )}
+            </div>
+
+            <div className="flex flex-col">
+              <label className="form-label">Max Stock</label>
+              <input
+                type="text"
+                name="maxStock"
+                value={formik.values.maxStock}
+                onChange={formik.handleChange}
+                onBlur={formik.handleBlur}
+                placeholder="Enter Max Stock"
+                className="input"
+              />
+            </div>
+            <div className="flex flex-col">
+              <label className="form-label">lead Time (In Days)</label>
+              <input
+                type="text"
+                name="leadTime"
+                value={formik.values.leadTime}
+                onChange={formik.handleChange}
+                onBlur={formik.handleBlur}
+                placeholder="Enter Lead Time"
+                className="input"
+              />
+            </div>
+          </div>
 
 
-<div className="grid grid-cols-4 gap-x-4">
-  <div className="flex flex-col">
-    <label className="form-label">CGST (%)</label>
-    <input
-      type="tel"
-      name="cgst"
-      value={formik.values.cgst}
-      onChange={formik.handleChange}
-      onBlur={formik.handleBlur}
-      placeholder="Enter CGST"
-      className="input"
-    />
-    {formik.touched.cgst && formik.errors.cgst && (
-      <span className="text-red-500 text-sm">{formik.errors.cgst}</span>
-    )}
-  </div>
+          <div className="grid grid-cols-4 gap-x-4">
+            <div className="flex flex-col">
+              <label className="form-label">CGST (%)</label>
+              <input
+                type="tel"
+                name="cgst"
+                value={formik.values.cgst}
+                onChange={formik.handleChange}
+                onBlur={formik.handleBlur}
+                placeholder="Enter CGST"
+                className="input"
+              />
+              {formik.touched.cgst && formik.errors.cgst && (
+                <span className="text-red-500 text-sm">{formik.errors.cgst}</span>
+              )}
+            </div>
 
-  <div className="flex flex-col">
-    <label className="form-label">SGST (%)</label>
-    <input
-      type="tel"
-      name="sgst"
-      value={formik.values.sgst}
-      onChange={formik.handleChange}
-      onBlur={formik.handleBlur}
-      placeholder="Enter SGST"
-      className="input"
-    />
-    {formik.touched.sgst && formik.errors.sgst && (
-      <span className="text-red-500 text-sm">{formik.errors.sgst}</span>
-    )}
-  </div>
+            <div className="flex flex-col">
+              <label className="form-label">SGST (%)</label>
+              <input
+                type="tel"
+                name="sgst"
+                value={formik.values.sgst}
+                onChange={formik.handleChange}
+                onBlur={formik.handleBlur}
+                placeholder="Enter SGST"
+                className="input"
+              />
+              {formik.touched.sgst && formik.errors.sgst && (
+                <span className="text-red-500 text-sm">{formik.errors.sgst}</span>
+              )}
+            </div>
 
-  <div className="flex flex-col">
-    <label className="form-label">IGST (%)</label>
-    <input
-      type="tel"
-      name="igst"
-      value={formik.values.igst}
-      onChange={formik.handleChange}
-      onBlur={formik.handleBlur}
-      placeholder="Enter IGST"
-      className="input"
-    />
-    {formik.touched.igst && formik.errors.igst && (
-      <span className="text-red-500 text-sm">{formik.errors.igst}</span>
-    )}
-  </div>
+            <div className="flex flex-col">
+              <label className="form-label">IGST (%)</label>
+              <input
+                type="tel"
+                name="igst"
+                value={formik.values.igst}
+                onChange={formik.handleChange}
+                onBlur={formik.handleBlur}
+                placeholder="Enter IGST"
+                className="input"
+              />
+              {formik.touched.igst && formik.errors.igst && (
+                <span className="text-red-500 text-sm">{formik.errors.igst}</span>
+              )}
+            </div>
 
-  <div className="flex flex-col">
-    <label className="form-label">CESS (%)</label>
-    <input
-      type="tel"
-      name="cess"
-      value={formik.values.cess}
-      onChange={formik.handleChange}
-      onBlur={formik.handleBlur}
-      placeholder="Enter CESS"
-      className="input"
-    />
-    {formik.touched.cess && formik.errors.cess && (
-      <span className="text-red-500 text-sm">{formik.errors.cess}</span>
-    )}
-  </div>
-</div>
+            <div className="flex flex-col">
+              <label className="form-label">CESS (%)</label>
+              <input
+                type="tel"
+                name="cess"
+                value={formik.values.cess}
+                onChange={formik.handleChange}
+                onBlur={formik.handleBlur}
+                placeholder="Enter CESS"
+                className="input"
+              />
+              {formik.touched.cess && formik.errors.cess && (
+                <span className="text-red-500 text-sm">{formik.errors.cess}</span>
+              )}
+            </div>
+          </div>
 
-          
+
           <div className="grid grid-cols-2 gap-x-4">
             <div className="flex flex-col">
               <label className="form-label">Opening Balance</label>
@@ -968,32 +968,32 @@ const reverseTranslate = (text, editedField) => {
             </div>
           </div>
 
-         <div className="grid grid-cols-2 gap-x-4">
-          <div className="flex flex-col">
-            <label className="form-label">Expiry Date</label>
-            <DatePicker
-  selected={formik.values.expiryDate}
-  onChange={(date) => formik.setFieldValue("expiryDate", date)}
-  dateFormat="dd/MM/yyyy"
-  placeholderText="Select Expiry Date"
-  className="input"
-/>
-          </div>
+          <div className="grid grid-cols-2 gap-x-4">
+            <div className="flex flex-col">
+              <label className="form-label">Expiry Date</label>
+              <DatePicker
+                selected={formik.values.expiryDate}
+                onChange={(date) => formik.setFieldValue("expiryDate", date)}
+                dateFormat="dd/MM/yyyy"
+                placeholderText="Select Expiry Date"
+                className="input"
+              />
+            </div>
 
-          <div className="flex items-center gap-2 mt-2">
-            <label className="form-label">Is Calculate</label>
-            <label className="switch switch-lg">
-              <input
-  type="checkbox"
-  name="isCalculate"
-  checked={formik.values.isCalculate}
-  onChange={(e) =>
-    formik.setFieldValue("isCalculate", e.target.checked)
-  }
-/>
-            </label>
+            <div className="flex items-center gap-2 mt-2">
+              <label className="form-label">Is Calculate</label>
+              <label className="switch switch-lg">
+                <input
+                  type="checkbox"
+                  name="isCalculate"
+                  checked={formik.values.isCalculate}
+                  onChange={(e) =>
+                    formik.setFieldValue("isCalculate", e.target.checked)
+                  }
+                />
+              </label>
+            </div>
           </div>
-        </div>
           <div className="flex flex-col">
             <label className="form-label">
               <FormattedMessage

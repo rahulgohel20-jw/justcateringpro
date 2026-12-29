@@ -156,12 +156,14 @@ const CreateBankPayment = ({ isOpen, onClose, onSaveSuccess, editData }) => {
               ...row,
               eventname: "",
               payAmount: "",
+              isPurchase: false,
             };
           }
           const selectedEvent = eventData.find((e) => e.eventId === value);
           return {
             ...row,
             eventname: value,
+            isPurchase: Boolean(selectedEvent?.isPurchase),
             payAmount:
               selectedEvent?.remaingAmnt != null
                 ? String(selectedEvent.remaingAmnt)
@@ -323,12 +325,12 @@ const CreateBankPayment = ({ isOpen, onClose, onSaveSuccess, editData }) => {
         });
         setIsPurchase(isEditPurchase);
 
-        // Only set event rows if NOT purchase (same logic as add mode)
-        if (!isEditPurchase) {
+        if (editData.eventId != null || !isEditPurchase) {
           setEventRows([
             {
               id: Date.now(),
               eventname: editData.eventId ?? null,
+              isPurchase: isEditPurchase,
               payAmount: editData.total ?? "",
               settlementAmount: editData.settlementAmount ?? "",
             },
@@ -395,6 +397,17 @@ const CreateBankPayment = ({ isOpen, onClose, onSaveSuccess, editData }) => {
           ).padStart(2, "0")}/${date.getFullYear()}`
           : "";
 
+      const selectedEventRows = eventRows.filter((row) => Number(row.eventname) > 0);
+      const resolvedIsPurchase =
+        selectedEventRows.length > 0
+          ? selectedEventRows.some((row) => {
+              const matched = eventData.find(
+                (e) => Number(e.eventId) === Number(row.eventname),
+              );
+              return Boolean(matched?.isPurchase ?? row.isPurchase);
+            })
+          : isPurchase;
+
       if (editData) {
         const firstRow = eventRows[0];
         const useManual = noEvents || isOpb || !firstRow?.eventname;
@@ -407,24 +420,20 @@ const CreateBankPayment = ({ isOpen, onClose, onSaveSuccess, editData }) => {
             formData.paymentMode === "Cash" && formData.cashId
               ? Number(formData.cashId)
               : null,
-          eventId: isPurchase ? null : Number(firstRow?.eventname) || null,
+          eventId: Number(firstRow?.eventname) || null,
           id: editData.mainId,
-          isPurchase: isPurchase,
-          isOpb: isPurchase ? false : isOpb,
+          isPurchase: resolvedIsPurchase,
+          isOpb: resolvedIsPurchase ? false : isOpb,
           isPayable: true,
-          payAmount: isPurchase
-            ? 0
-            : useManual
-              ? Number(totalPayAmount) || 0
-              : Number(firstRow?.payAmount) || 0,
+          payAmount: useManual
+            ? Number(totalPayAmount) || 0
+            : Number(firstRow?.payAmount) || 0,
           paymentDate: formatDate(formData.paymentDate),
           paymentMode: formData.paymentMode,
           receivedAmount: 0,
           referenceId: formData.referenceId,
           remarks: formData.remarks,
-          settlementAmount: isPurchase
-            ? 0
-            : Number(formData.settlementAmount) || 0,
+          settlementAmount: Number(formData.settlementAmount) || 0,
           userId: Number(userId),
           vendorCat:
             formData.vendorCat ||
@@ -475,8 +484,8 @@ const CreateBankPayment = ({ isOpen, onClose, onSaveSuccess, editData }) => {
             formData.paymentMode === "Cash" && formData.cashId
               ? Number(formData.cashId)
               : null,
-          isPurchase: isPurchase,
-          isOpb: isPurchase ? false : isOpb,
+          isPurchase: resolvedIsPurchase,
+          isOpb: resolvedIsPurchase ? false : isOpb,
           isPayable: true,
           paymentDate: formatDate(formData.paymentDate),
           paymentMode: formData.paymentMode,
@@ -486,24 +495,18 @@ const CreateBankPayment = ({ isOpen, onClose, onSaveSuccess, editData }) => {
           totalReceivedAmount: 0,
           totalSettlementAmount:
             Number(formData.settlementAmount) ||
-            (isPurchase
-              ? 0
-              : eventRows.reduce(
-                (sum, row) => sum + (Number(row.settlementAmount) || 0),
-                0,
-              )),
+            eventRows.reduce(
+              (sum, row) => sum + (Number(row.settlementAmount) || 0),
+              0,
+            ),
           userId: Number(userId),
           vendorCat: formData.vendorCat,
-          vendorEventsPayment: isPurchase
-            ? []
-            : eventRows
-              .filter((row) => Number(row.eventname) > 0)
-              .map((row) => ({
-                eventId: Number(row.eventname) || null,
-                payAmount: Number(row.payAmount) || 0,
-                receivedAmount: 0,
-                settlementAmount: Number(row.settlementAmount) || 0,
-              })),
+          vendorEventsPayment: selectedEventRows.map((row) => ({
+            eventId: Number(row.eventname) || null,
+            payAmount: Number(row.payAmount) || 0,
+            receivedAmount: 0,
+            settlementAmount: Number(row.settlementAmount) || 0,
+          })),
           vendorId: Number(formData.partyId) || 0,
         };
 
@@ -886,8 +889,8 @@ const CreateBankPayment = ({ isOpen, onClose, onSaveSuccess, editData }) => {
                     </div>
                   )}
 
-                  {/* Event Rows — hidden when account type is Purchase or isOpb */}
-                  {!isOpb && !isPurchase && !noEvents && (
+                  {/* Event Rows — hidden when isOpb or noEvents */}
+                  {!isOpb && !noEvents && (
                     <div className="mb-4">
                       <div className="grid grid-cols-[2fr_1fr_1fr] gap-3 mb-2 px-1">
                         <span className="text-xs font-semibold text-gray-600 uppercase tracking-wide">

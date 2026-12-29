@@ -3284,6 +3284,12 @@ export const StorePoPricePdf = (payload, userId) => {
   return POST(`/storepo/pdfwithprice?userId=${userId}`, payload);
 }
 
+export const GetPendingStoreIssueReport = (poId, userId, isCompanyDetails = 1) => {
+  return GET(
+    `/storepo/pendingStoreIssueReport?isCompanyDetails=${isCompanyDetails}&poId=${poId}&userId=${userId}`,
+  );
+};
+
 export const CustomPackagePdf = (payload) => {
   const {
     userId,
@@ -4155,13 +4161,24 @@ export const getallmenuselecteditem = (startDate, endDate, userId) => {
 };
 
 
-export const GetEventByFilter = (endDate, eventDate, eventStatus, partyName, startDate, userId) => {
+export const GetEventByFilter = (
+  endDate,
+  eventDate,
+  eventStatus,
+  partyName,
+  startDate,
+  userId,
+  isChildUser = false,
+  isEventDateWise = false,
+) => {
   const params = new URLSearchParams({
     userId,
-    startDate,
-    endDate,
-    eventDate: eventDate ?? "", // required — fall back to range start if none given
-    eventStatus: eventStatus ?? "", // required — send even if empty, see note below
+    startDate: startDate ?? "",
+    endDate: endDate ?? "",
+    eventDate: "",
+    eventStatus: eventStatus ?? "",
+    isChildUser: Boolean(isChildUser),
+    isEventDateWise: Boolean(isEventDateWise),
   });
 
   if (partyName) params.append("partyName", partyName);
@@ -4485,9 +4502,17 @@ export const unpinMessage = (messageId) => UnpinEventChatMessage(messageId);
 
 
 
-export const qutationlockreport = (eventId, isDecor, isInvoice, userId) => {
+export const qutationlockreport = (
+  eventId,
+  isDecor,
+  isInvoice,
+  userId,
+  isShowCashAmount = 0,
+  isShowChequeAmount = 0,
+  isAdvance = 0,
+) => {
   return GET(
-    `report/generate-quotation-lock-report/?eventId=${eventId}&isDecor=${isDecor}&isInvoice=${isInvoice}&userId=${userId}`
+    `report/generate-quotation-lock-report/?eventId=${eventId}&isDecor=${isDecor}&isInvoice=${isInvoice}&userId=${userId}&isShowCashAmount=${isShowCashAmount}&isShowChequeAmount=${isShowChequeAmount}&isAdvance=${isAdvance}`
   );
 };
 

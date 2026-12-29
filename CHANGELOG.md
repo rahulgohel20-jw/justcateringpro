@@ -10,6 +10,110 @@
 
 ---
 
+## 2026-12-28 — Add isShowCashAmount, isShowChequeAmount, isAdvance toggles for Lock Report
+- **Date:** 2026-12-28
+- **Title:** Add isShowCashAmount, isShowChequeAmount, isAdvance toggles for Lock Report
+- **File:** `src/services/apiServices.js`, `src/pages/Event/QuotationPage/index.jsx`
+- **What changed:** Updated `qutationlockreport` to accept `isShowCashAmount`, `isShowChequeAmount`, and `isAdvance` query params (default `0`), and added a Lock Report Options modal in `QuotationPage` with three toggles (default OFF / `0`) passed on report generation.
+- **Why:** Support optional visibility of cash amount, cheque amount, and advance details in the quotation lock report.
+- **Status:** Applied
+
+## 2026-12-28 — Support isPurchase items in partyWiseEvents for Payment & Receipt modals
+- **Date:** 2026-12-28
+- **Title:** Support isPurchase items in partyWiseEvents for Payment & Receipt modals
+- **File:** `src/pages/payments/CreateBankPayment.jsx`, `src/pages/payments/CreateCashRecipet.jsx`
+- **What changed:** Showed event/purchase selection rows regardless of account-level `isPurchase`, tracked `isPurchase` from the selected `partyWiseEvents` item, derived payload `isPurchase` from selected rows (falling back to account-level `isPurchase`), and always passed the selected `eventId` (and amounts) in `vendorEventsPayment` / `editPayload` instead of nulling/emptying when `isPurchase` is `true`.
+- **Why:** `partyWiseEvents` now returns `isPurchase` (`true`/`false`) per item and supplies the purchase ID in `eventId` when `isPurchase` is `true`.
+- **Status:** Applied
+
+## 2026-12-28 — Fetch eventStartDateTime via GetEventMasterById for PDF download filenames
+- **Date:** 2026-12-28
+- **Title:** Fetch eventStartDateTime via GetEventMasterById for PDF download filenames
+- **File:** `src/pages/Event/AddInvoicePage/InvoiceTheme.jsx`, `src/partials/modals/menu-report/MenuReport.jsx`
+- **What changed:** Updated `eventDateLabel` fetching to call `GetEventMasterById(eventId)` first (reading `Event Details[0].eventStartDateTime`), with fallback to `GetAllfunctioneventbyid(eventId)` and `startDate`.
+- **Why:** `GetAllfunctioneventbyid` returns `Event Function Details` which may not include `event.eventStartDateTime` (or is skipped when `eventId <= 0`), causing `eventDateLabel` to stay empty and fall back to today's date (`28-12-2026`) instead of the event date (`16-12-2026`).
+- **Status:** Applied
+
+## 2026-12-28 — Use ref in defaultLayoutPlugin fileNameGenerator so event date is always current
+- **Date:** 2026-12-28
+- **Title:** Use ref in defaultLayoutPlugin fileNameGenerator so event date is always current
+- **File:** `src/pages/Event/AddInvoicePage/InvoiceTheme.jsx`, `src/partials/modals/menu-report/MenuReport.jsx`
+- **What changed:** Stored `downloadFileName` / `menuDownloadFileName` in a `useRef` (`downloadFileNameRef` / `menuDownloadFileNameRef`) and returned `ref.current` from `defaultLayoutPlugin`'s `fileNameGenerator`.
+- **Why:** `defaultLayoutPlugin` captures `fileNameGenerator` on initial render before the async `GetAllfunctioneventbyid` response updates `eventDateLabel`, causing downloads to use today's date instead of the event date.
+- **Status:** Applied
+
+## 2026-12-28 — Improve Godown OPB layout in RawMaterialOPB BatchList
+- **Date:** 2026-12-28
+- **Title:** Improve Godown OPB layout in RawMaterialOPB BatchList
+- **File:** `src/pages/master/RawMaterialOPB/RawMaterialOPB.jsx`
+- **What changed:** Moved per-godown OPB inputs out of the narrow table cell into a dedicated responsive grid sub-row (`Godown Opening Balance`) beneath each batch row, keeping the batch row single-line with a right-aligned OPB total pill.
+- **Why:** Eliminate vertical crowding and whitespace in the batch table when multiple godowns are selected.
+- **Status:** Applied
+
+## 2026-12-28 — Fix eventDateLabel scope in InvoiceTheme
+- **Date:** 2026-12-28
+- **Title:** Fix eventDateLabel scope in InvoiceTheme
+- **File:** `src/pages/Event/AddInvoicePage/InvoiceTheme.jsx`
+- **What changed:** Moved `eventDateLabel` state and its `GetAllfunctioneventbyid(eventId)` `useEffect` into the `InvoiceTheme` component body where `downloadFileName` is computed.
+- **Why:** Fix `ReferenceError: eventDateLabel is not defined` caused by declaring `eventDateLabel` in the upper config modal component instead of `InvoiceTheme`.
+- **Status:** Applied
+
+## 2026-12-28 — Use event date in Quotation and Menu Report PDF download filenames
+- **Date:** 2026-12-28
+- **Title:** Use event date in Quotation and Menu Report PDF download filenames
+- **File:** `src/pages/Event/AddInvoicePage/InvoiceTheme.jsx`, `src/partials/modals/menu-report/MenuReport.jsx`
+- **What changed:** Fetched the event start date via `GetAllfunctioneventbyid(eventId)` (and `functionDateTime` in `MenuReport.jsx`) and formatted it as `DD-MM-YYYY` for `downloadFileName` in `InvoiceTheme.jsx` and `defaultLayoutPlugin`'s `fileNameGenerator` in `MenuReport.jsx` (falling back to today's date only if no event date is available).
+- **Why:** Downloaded Quotation, Invoice, and Menu Report PDFs should include the event date instead of today's date.
+- **Status:** Applied
+
+## 2026-12-28 — Support multi-godown stockTypes per batch in RawMaterialOPB
+- **Date:** 2026-12-28
+- **Title:** Support multi-godown stockTypes per batch in RawMaterialOPB
+- **File:** `src/pages/master/RawMaterialOPB/RawMaterialOPB.jsx`
+- **What changed:** Fetched Godowns (`GetStockTypeByUserId` filtered to `mainType === 0` + `useStockTypePermission`), added multi-select **Godown** (`Select mode="multiple"`) and per-godown **OPB** inputs inside each batch row in `BatchList`, rolled godown OPB quantities up to batch OPB and the main row's **Opening Balance** (`getBatchSummary`), and updated `handleSave` to send `batches[].stockTypes` (`{ id, opbStock, stockTypeId, unitId }`).
+- **Why:** Match the updated batch-wise OPB payload where each batch supports multiple godowns with individual opening balances that sum to the top-level raw material OPB.
+- **Status:** Applied
+
+## 2026-12-28 — Remove default 1100 from Priority (sequence) in AddRawMaterial modal
+- **Date:** 2026-12-28
+- **Title:** Remove default 1100 from Priority (sequence) in AddRawMaterial modal
+- **File:** `src/partials/modals/add-raw-material/AddRawMaterial.jsx`
+- **What changed:** Changed initial `priority` from `"1100"` to `""`, changed `formData.append("sequence", ...)` fallback from `1100` to `0`, and updated edit prefill to `rawmaterial.priority ?? rawmaterial.sequence ?? ""`.
+- **Why:** Stop defaulting and sending `1100` for Raw Material Priority when creating or editing a raw material.
+- **Status:** Applied
+
+## 2026-12-28 — Add Pending Store Issue Report action icon for CR-linked Store Issues
+- **Date:** 2026-12-28
+- **Title:** Add Pending Store Issue Report action icon for CR-linked Store Issues
+- **File:** `src/services/apiServices.js`, `src/pages/stockmanagement/storepo/StorePo.jsx`, `src/pages/stockmanagement/storepo/constant.jsx`
+- **What changed:** Added `GetPendingStoreIssueReport` (`GET /storepo/pendingStoreIssueReport`), wired `handlePendingStoreIssueReport` in `StorePo.jsx`, and rendered a `ClipboardList` action icon (`Pending Store Issue Report`) in `constant.jsx` shown only when the row has a Chef Requisition (`crcode`/`crCode`/`crId`).
+- **Why:** Allow generating the pending store issue report directly from Store Issue rows linked to a Chef Requisition.
+- **Status:** Applied
+
+## 2026-12-28 — Add Event Date Wise toggle and isChildUser/isEventDateWise params to GetEventByFilter
+- **Date:** 2026-12-28
+- **Title:** Add Event Date Wise toggle and isChildUser/isEventDateWise params to GetEventByFilter
+- **File:** `src/services/apiServices.js`, `src/pages/clientdashboard/ClientDashboard.jsx`
+- **What changed:** Updated `GetEventByFilter` to pass `isChildUser` (default `false`), `isEventDateWise` (default `false`), and empty `eventDate: ""`; added an **Event Date Wise** `Switch` toggle in `ClientDashboard.jsx` that updates `isEventDateWise` and re-fetches events.
+- **Why:** Support toggling event-date-wise filtering and passing `isChildUser`/`isEventDateWise` to `/eventmaster/getalleventbyfilter`.
+- **Status:** Applied
+
+## 2026-12-28 — Read data.events from GetEventByFilter response in ClientDashboard
+- **Date:** 2026-12-28
+- **Title:** Read data.events from GetEventByFilter response in ClientDashboard
+- **File:** `src/pages/clientdashboard/ClientDashboard.jsx`
+- **What changed:** Updated `fetchEvents` to read `res?.data?.data?.events` (with fallback to `TodayEvents` / `UpCommingEvents`).
+- **Why:** Match the updated `/eventmaster/getalleventbyfilter` response structure returning `data.events`.
+- **Status:** Applied
+
+## 2026-12-28 — Fix ReferenceError on COMPLETED status update in StoreRequisition
+- **Date:** 2026-12-28
+- **Title:** Fix ReferenceError on COMPLETED status update in StoreRequisition
+- **File:** `src/pages/stockmanagement/store-requisition/StoreRequisition.jsx`
+- **What changed:** Removed the leftover `if (nextStatus === "COMPLETED")` block referencing undefined `poRes` inside `handleStatusChange`.
+- **Why:** `poRes` threw a `ReferenceError` after `UpdateStoreReqStatus` succeeded, causing the catch block to show an error popup despite `success: true`.
+- **Status:** Applied
+
 ## 2026-12-25 — Restrict Bank GST Report sidebar item to userId 376
 - **Date:** 2026-12-25
 - **Title:** Restrict Bank GST Report sidebar item to userId 376
