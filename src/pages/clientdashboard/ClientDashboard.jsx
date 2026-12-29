@@ -29,7 +29,7 @@ import {
   Getmostsellingitems,
 } from "@/services/apiServices";
 import dayjs from "dayjs";
-import { DatePicker } from "antd";
+import { DatePicker, Switch } from "antd";
 import EventStatusDropdown from "../../components/dropdowns/EventStatusDropdown";
 import * as XLSX from "xlsx";
 
@@ -69,6 +69,7 @@ const ClientDashboard = () => {
   const [customEventDates, setCustomEventDates] = useState(null);
   const [eventSearchInput, setEventSearchInput] = useState("");
   const [eventSearch, setEventSearch] = useState("");
+  const [isEventDateWise, setIsEventDateWise] = useState(false);
 
   const [originalData, setOriginalData] = useState([]);
   const [invoiceDateRange, setInvoiceDateRange] = useState("month");
@@ -217,7 +218,8 @@ const ClientDashboard = () => {
   const fetchEventData = async (
     range,
     partyName = "",
-    status = eventStatus
+    status = eventStatus,
+    eventDateWise = isEventDateWise,
   ) => {
     setIsLoadingEvents(true);
 
@@ -232,13 +234,18 @@ const ClientDashboard = () => {
       status || -1,
       partyName || undefined,
       startDate,
-      userId
+      userId,
+      false,
+      eventDateWise,
     );
 
-    const todayEvents = res?.data?.data?.TodayEvents || [];
-    const upcomingEvents = res?.data?.data?.UpCommingEvents || [];
-
-    const list = [...todayEvents, ...upcomingEvents];
+    const events = res?.data?.data?.events;
+    const list = Array.isArray(events)
+      ? events
+      : [
+          ...(res?.data?.data?.TodayEvents || []),
+          ...(res?.data?.data?.UpCommingEvents || []),
+        ];
 
     setEventData(
       list.map((cust, i) => ({
@@ -818,6 +825,18 @@ const ClientDashboard = () => {
                   fetchEventData(eventDateRange, eventSearch, val);
                 }}
               />
+
+              <label className="flex items-center gap-2 text-sm text-gray-700 cursor-pointer border rounded px-3 h-10 bg-white">
+                <Switch
+                  size="small"
+                  checked={isEventDateWise}
+                  onChange={(checked) => {
+                    setIsEventDateWise(checked);
+                    fetchEventData(eventDateRange, eventSearch, eventStatus, checked);
+                  }}
+                />
+                <span className="whitespace-nowrap">Event Date Wise</span>
+              </label>
 
               {eventDateRange === "custom" && (
                 <>

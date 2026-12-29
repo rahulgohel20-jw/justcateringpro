@@ -131,15 +131,15 @@ const Layout = () => {
 
             {/* Image */}
             <img
-              src={toAbsoluteUrl("/images/christmas_one_tree.svg")}
+              src={toAbsoluteUrl("/images/login_img.png")}
               alt="Just Catering Illustration"
               className="w-[500px] mb-3 md:hidden sm:hidden lg:flex"
             />
 
             {/* Description */}
             <p className="text-md text-gray-700 leading-relaxed px-5 md:hidden sm:hidden lg:block">
-              This festive season, serve joy with ease. Manage orders, streamline
-              your kitchen, and grow your hospitality business with our{" "}
+              Streamline your kitchen operations, manage orders efficiently, and
+              grow your hospitality business with our{" "}
               <span className="font-semibold">all-in-one digital solution</span>
               .
             </p>

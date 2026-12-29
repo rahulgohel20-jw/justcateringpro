@@ -3,7 +3,7 @@ import { Container } from "@/components/container";
 import { toAbsoluteUrl } from "@/utils/Assets";
 import { KeenIcon } from "@/components";
 import { Breadcrumbs } from "@/layouts/demo1/breadcrumbs/Breadcrumbs";
-import { Tooltip, DatePicker, Popconfirm, message, Modal } from "antd";
+import { Tooltip, DatePicker, Popconfirm, message, Modal, Switch } from "antd";
 import { useLocation, useParams } from "react-router-dom";
 import { successMsgPopup } from "../../../underConstruction";
 import { useNavigate } from "react-router-dom";
@@ -65,6 +65,12 @@ const QuotationPage = () => {
   const isFinalBillingFeatureUser = FINAL_BILLING_USER_IDS.includes(String(userId));
   const [billingView, setBillingView] = useState("BEFORE");
   const [isLockReportLoading, setIsLockReportLoading] = useState(false);
+  const [isLockReportModalOpen, setIsLockReportModalOpen] = useState(false);
+  const [lockReportOptions, setLockReportOptions] = useState({
+    isShowCashAmount: false,
+    isShowChequeAmount: false,
+    isAdvance: false,
+  });
   const [quotationId, setQuotationId] = useState(null);
   const { eventId } = useParams();
   const [billingName, setBillingName] = useState("");
@@ -2465,6 +2471,15 @@ const QuotationPage = () => {
       setChequePayment(newCheque);
     }
   };
+  const handleOpenLockReportModal = () => {
+    if (isLockReportLoading) return;
+    if (isEdited) {
+      message.warning("Please save your changes before generating the lock report.");
+      return;
+    }
+    setIsLockReportModalOpen(true);
+  };
+
   const handleLockReport = async () => {
     if (isLockReportLoading) return;
 
@@ -2473,6 +2488,7 @@ const QuotationPage = () => {
       return;
     }
 
+    setIsLockReportModalOpen(false);
     const reportWindow = window.open("", "_blank");
     setIsLockReportLoading(true);
 
@@ -2482,6 +2498,9 @@ const QuotationPage = () => {
         isDecor ? true : false,
         0,          // isInvoice
         userId,
+        lockReportOptions.isShowCashAmount ? 1 : 0,
+        lockReportOptions.isShowChequeAmount ? 1 : 0,
+        lockReportOptions.isAdvance ? 1 : 0,
       );
 
       const reportPath =
@@ -3031,7 +3050,7 @@ const QuotationPage = () => {
                     <Tooltip title="Lock Report">
                       <button
                         className="btn btn-primary w-full lg:w-auto"
-                        onClick={handleLockReport}
+                        onClick={handleOpenLockReportModal}
                         disabled={isLockReportLoading || loadingPdf || isSavingQuotation}
                       >
                         {isLockReportLoading ? (
@@ -4939,6 +4958,77 @@ const QuotationPage = () => {
           </div>
         </Container>
       </div>
+      <Modal
+        title="Lock Report Options"
+        open={isLockReportModalOpen}
+        onCancel={() => setIsLockReportModalOpen(false)}
+        footer={[
+          <button
+            key="cancel"
+            type="button"
+            className="btn btn-light mr-2"
+            onClick={() => setIsLockReportModalOpen(false)}
+          >
+            Cancel
+          </button>,
+          <button
+            key="generate"
+            type="button"
+            className="btn btn-primary"
+            onClick={handleLockReport}
+            disabled={isLockReportLoading}
+          >
+            Generate Report
+          </button>,
+        ]}
+        width={380}
+        centered
+      >
+        <div className="space-y-4 py-2">
+          <div className="flex items-center justify-between">
+            <span className="text-sm font-medium text-gray-700">
+              Show Cash Amount
+            </span>
+            <Switch
+              checked={lockReportOptions.isShowCashAmount}
+              onChange={(checked) =>
+                setLockReportOptions((prev) => ({
+                  ...prev,
+                  isShowCashAmount: checked,
+                }))
+              }
+            />
+          </div>
+          <div className="flex items-center justify-between">
+            <span className="text-sm font-medium text-gray-700">
+              Show Cheque Amount
+            </span>
+            <Switch
+              checked={lockReportOptions.isShowChequeAmount}
+              onChange={(checked) =>
+                setLockReportOptions((prev) => ({
+                  ...prev,
+                  isShowChequeAmount: checked,
+                }))
+              }
+            />
+          </div>
+          <div className="flex items-center justify-between">
+            <span className="text-sm font-medium text-gray-700">
+              Is Advance
+            </span>
+            <Switch
+              checked={lockReportOptions.isAdvance}
+              onChange={(checked) =>
+                setLockReportOptions((prev) => ({
+                  ...prev,
+                  isAdvance: checked,
+                }))
+              }
+            />
+          </div>
+        </div>
+      </Modal>
       <InvoiceTheme
         key={invoiceThemeKey}
         open={isInvoiceThemeOpen}

@@ -1,5 +1,5 @@
 import { Tooltip } from "antd";
-import { FileText } from "lucide-react";
+import { FileText, ClipboardList } from "lucide-react";
 import { FormattedMessage } from "react-intl";
 import { useState, useRef, useEffect } from "react";
 import { createPortal } from "react-dom";
@@ -128,7 +128,7 @@ const StatusCell = ({ row, onStatusChange, readOnly }) => {
   );
 };
 
-export const columns = (onEdit, onDelete, onPrint, onExcel, onStorePoPdf, onStatusChange, canEditStatus) => [
+export const columns = (onEdit, onDelete, onPrint, onExcel, onStorePoPdf, onStatusChange, canEditStatus, onPendingStoreIssueReport) => [
   {
     accessorKey: "sr_no",
     header: <FormattedMessage id="COMMON.SR_NO" defaultMessage="Sr No." />,
@@ -256,6 +256,11 @@ export const columns = (onEdit, onDelete, onPrint, onExcel, onStorePoPdf, onStat
         !!row?.original?.isKitchenWise ||
         (Array.isArray(row?.original?.kitchenDetails) &&
           row.original.kitchenDetails.length > 0);
+      const hasChefReq = Boolean(
+        row?.original?.crcode ||
+          row?.original?.crCode ||
+          (row?.original?.crId && Number(row.original.crId) > 0),
+      );
 
       return (
         <div className="flex items-center gap-1">
@@ -317,8 +322,19 @@ export const columns = (onEdit, onDelete, onPrint, onExcel, onStorePoPdf, onStat
             </Tooltip>
           )}
 
+          {onPendingStoreIssueReport && hasChefReq && (
+            <Tooltip title="Pending Store Issue Report">
+              <button
+                className="btn btn-sm btn-icon btn-clear"
+                onClick={() => onPendingStoreIssueReport(row.original)}
+              >
+                <ClipboardList className="w-4 h-4 text-amber-600" />
+              </button>
+            </Tooltip>
+          )}
 
-          {(!onPrint || isKitchenWise) && !onExcel && !onStorePoPdf && (!onEdit || isCompleted) && (!onDelete || isCompleted) && (
+
+          {(!onPrint || isKitchenWise) && !onExcel && !onStorePoPdf && !(onPendingStoreIssueReport && hasChefReq) && (!onEdit || isCompleted) && (!onDelete || isCompleted) && (
             <span className="text-xs text-gray-400">—</span>
           )}
         </div>

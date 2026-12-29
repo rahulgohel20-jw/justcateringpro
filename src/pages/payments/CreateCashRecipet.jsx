@@ -153,12 +153,14 @@ const CreateCashRecipet = ({ isOpen, onClose, onSaveSuccess, editData }) => {
               ...row,
               eventname: "",
               payAmount: "",
+              isPurchase: false,
             };
           }
           const selectedEvent = eventData.find((e) => e.eventId === value);
           return {
             ...row,
             eventname: value,
+            isPurchase: Boolean(selectedEvent?.isPurchase),
             payAmount:
               selectedEvent?.remaingAmnt != null
                 ? String(selectedEvent.remaingAmnt)
@@ -403,6 +405,18 @@ const CreateCashRecipet = ({ isOpen, onClose, onSaveSuccess, editData }) => {
       const totalWithGst = Number(
         (actualAmount + cgstAmt + sgstAmt + igstAmt).toFixed(2),
       );
+      const selectedEventRows = eventRows.filter(
+        (row) => Number(row.eventname) > 0,
+      );
+      const resolvedIsPurchase =
+        selectedEventRows.length > 0
+          ? selectedEventRows.some((row) => {
+              const matched = eventData.find(
+                (e) => Number(e.eventId) === Number(row.eventname),
+              );
+              return Boolean(matched?.isPurchase ?? row.isPurchase);
+            })
+          : isPurchase;
 
       if (editData) {
         const firstRow = eventRows[0];
@@ -418,22 +432,20 @@ const CreateCashRecipet = ({ isOpen, onClose, onSaveSuccess, editData }) => {
               ? Number(formData.cashId)
               : null,
           cgst: cgstAmt,
-          eventId: isPurchase ? null : Number(firstRow?.eventname) || null,
+          eventId: Number(firstRow?.eventname) || null,
           id: editData.paymentId,
           igst: igstAmt,
           includeGST,
-          isPurchase: isPurchase,
-          isOpb: isPurchase ? false : isOpb,
+          isPurchase: resolvedIsPurchase,
+          isOpb: resolvedIsPurchase ? false : isOpb,
           isPayable: false,
           payAmount: 0,
           paymentDate: formatDate(formData.paymentDate),
           paymentMode: formData.paymentMode,
-          receivedAmount: isPurchase ? 0 : totalWithGst,
+          receivedAmount: totalWithGst,
           referenceId: formData.referenceId,
           remarks: formData.remarks,
-          settlementAmount: isPurchase
-            ? 0
-            : Number(formData.settlementAmount) || 0,
+          settlementAmount: Number(formData.settlementAmount) || 0,
           sgst: sgstAmt,
           userId: Number(userId),
           vendorCat:
@@ -489,8 +501,8 @@ const CreateCashRecipet = ({ isOpen, onClose, onSaveSuccess, editData }) => {
           cgst: cgstAmt,
           igst: igstAmt,
           includeGST,
-          isPurchase: isPurchase,
-          isOpb: isPurchase ? false : isOpb,
+          isPurchase: resolvedIsPurchase,
+          isOpb: resolvedIsPurchase ? false : isOpb,
           isPayable: false,
           paymentDate: formatDate(formData.paymentDate),
           paymentMode: formData.paymentMode,
@@ -501,24 +513,18 @@ const CreateCashRecipet = ({ isOpen, onClose, onSaveSuccess, editData }) => {
           totalReceivedAmount: totalWithGst,
           totalSettlementAmount:
             Number(formData.settlementAmount) ||
-            (isPurchase
-              ? 0
-              : eventRows.reduce(
-                (sum, row) => sum + (Number(row.settlementAmount) || 0),
-                0,
-              )),
+            eventRows.reduce(
+              (sum, row) => sum + (Number(row.settlementAmount) || 0),
+              0,
+            ),
           userId: Number(userId),
           vendorCat: formData.vendorCat,
-          vendorEventsPayment: isPurchase
-            ? []
-            : eventRows
-              .filter((row) => Number(row.eventname) > 0)
-              .map((row) => ({
-                eventId: Number(row.eventname) || null,
-                payAmount: 0,
-                receivedAmount: Number(row.payAmount) || 0,
-                settlementAmount: Number(row.settlementAmount) || 0,
-              })),
+          vendorEventsPayment: selectedEventRows.map((row) => ({
+            eventId: Number(row.eventname) || null,
+            payAmount: 0,
+            receivedAmount: Number(row.payAmount) || 0,
+            settlementAmount: Number(row.settlementAmount) || 0,
+          })),
           vendorId: Number(formData.partyId) || 0,
         };
 
@@ -915,8 +921,8 @@ const CreateCashRecipet = ({ isOpen, onClose, onSaveSuccess, editData }) => {
                     </div>
                   )}
 
-                  {/* Event Rows — hidden when account type is Purchase or isOpb */}
-                  {!isOpb && !isPurchase && (
+                  {/* Event Rows — hidden when isOpb */}
+                  {!isOpb && (
                     <div className="mb-4">
                       <div className="grid grid-cols-[2fr_1fr_1fr] gap-3 mb-2 px-1">
                         <span className="text-xs font-semibold text-gray-600 uppercase tracking-wide">
