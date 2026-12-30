@@ -10,7 +10,8 @@ import {
 import SelectMenureport from "../../partials/modals/menu-report/SelectMenureport";
 import { FormattedMessage } from "react-intl";
 import { WhatsAppPdf } from "../../services/apiServices";
-import { Tooltip } from "antd";
+import { Select, Tooltip } from "antd";
+import { useSummaryFunctionFilter } from "../../hooks/useSummaryFunctionFilter";
 import dayjs from "dayjs";
 import { errorMsgPopup } from "../../underConstruction";
 import WhatsAppShareModal from "../../partials/modals/menu-report/WhatsAppShareModal";
@@ -30,7 +31,14 @@ const DownloadIcon = () => (
 );
 
 // ── Language Select Modal ─────────────────────────────────────────────────────
-const LangSelectModal = ({ isOpen, onClose, onSelect }) => {
+const LangSelectModal = ({
+  isOpen,
+  onClose,
+  onSelect,
+  functionOptions = [],
+  selectedFunctionId = -1,
+  onFunctionChange,
+}) => {
   if (!isOpen) return null;
   const langs = [
     { label: "English", value: 0 },
@@ -39,8 +47,23 @@ const LangSelectModal = ({ isOpen, onClose, onSelect }) => {
   ];
   return createPortal(
     <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/40">
-      <div className="bg-white rounded-xl shadow-xl p-6 w-[300px]">
+      <div className="bg-white rounded-xl shadow-xl p-6 w-[320px]">
         <h3 className="text-lg font-semibold mb-4 text-center">Select Language</h3>
+        <div className="mb-4">
+          <label className="block text-xs font-semibold text-gray-600 mb-1.5 uppercase tracking-wide">
+            Select Function
+          </label>
+          <Select
+            showSearch
+            placeholder="Select Function"
+            value={selectedFunctionId}
+            onChange={onFunctionChange}
+            options={functionOptions}
+            optionFilterProp="label"
+            className="w-full"
+            getPopupContainer={(trigger) => trigger.parentNode}
+          />
+        </div>
         <div className="flex flex-col gap-3">
           {langs.map((lang) => (
             <button
@@ -118,6 +141,19 @@ export default function SummaryItemModalOutsideAgency({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [isSelectMenureport, setIsSelectMenuReport] = useState(false);
+  const {
+    functionOptions,
+    selectedFunctionId,
+    handleFunctionChange,
+    effectiveFunctionId,
+    effectiveFunctionIds,
+    isMultiFunction,
+  } = useSummaryFunctionFilter({
+    open,
+    eventId,
+    eventFunctionId,
+    eventFunctionsFromParent,
+  });
   const isShowingAllFunctions = eventFunctionId === -1;
   const [selectedMobile, setSelectedMobile] = useState(null);
   const mode = "allocation";
@@ -239,7 +275,7 @@ export default function SummaryItemModalOutsideAgency({
 
     let allItemIds = [];
     if (agencyId) {
-      const itemsRes = await GetSelectedItemsForReportFilter(eventFunctionId, eventId, [agencyId]);
+      const itemsRes = await GetSelectedItemsForReportFilter(effectiveFunctionId, eventId, [agencyId]);
       allItemIds = itemsRes?.data?.data?.map((i) => i.id) || [];
     }
 
@@ -250,7 +286,7 @@ export default function SummaryItemModalOutsideAgency({
     const formData = new FormData();
     formData.append("eventId", eventId);
     formData.append("partyId", -1);
-    formData.append("eventFunctionId", eventFunctionId ?? -1);
+    formData.append("eventFunctionId", effectiveFunctionId ?? -1);
     formData.append("adminTemplateModuleId", 10);
     formData.append("type", "outside");
     formData.append("userId", userId);
@@ -299,7 +335,7 @@ export default function SummaryItemModalOutsideAgency({
     formData.append("is3Column", 0);
     formData.append("isFunctionNextPage", 0);
     formData.append("isShowFunctionNotes", 0);
-    formData.append("isShowMultiFunction", 0);
+    formData.append("isShowMultiFunction", isMultiFunction ? 1 : 0);
     formData.append("isAddDecoration", 0);
     formData.append("isOnePage", 0);
     formData.append("isShowEventRemarks", 0);
@@ -324,9 +360,9 @@ export default function SummaryItemModalOutsideAgency({
     allItemIds.forEach((id) => formData.append("itemId[]", id));
     allCategoryIds.forEach((id) => formData.append("rawMaterialCatIds[]", id));
 
-    if (eventFunctionId != null && eventFunctionId !== -1) {
-      formData.append("eventFunctionIds[]", eventFunctionId);
-    }
+    effectiveFunctionIds.forEach((id) => {
+      formData.append("eventFunctionIds[]", id);
+    });
     // managerIds[] intentionally omitted (no manager selector in this modal)
 
     formData.append("catFontId", -1);
@@ -848,6 +884,9 @@ export default function SummaryItemModalOutsideAgency({
               setGeneratingType(null);
             }}
             onSelect={handleLangSelect}
+            functionOptions={functionOptions}
+            selectedFunctionId={selectedFunctionId}
+            onFunctionChange={handleFunctionChange}
           />
           <WhatsAppShareModal
             isOpen={!!shareTarget}

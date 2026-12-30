@@ -936,7 +936,7 @@ const CreateBankPayment = ({ isOpen, onClose, onSaveSuccess, editData }) => {
                                 }
                                 options={(eventData || []).map((event) => ({
                                   value: event.eventId,
-                                  label: `${event.eventName} (${event.eventDate})`,
+                                  label: `${event.eventName} (${event.eventDate})${event.isPurchase && event.billno ? ` - ${event.billno}` : ""}`,
                                 }))}
                                 style={{ width: "100%" }}
                                 status={
@@ -989,6 +989,41 @@ const CreateBankPayment = ({ isOpen, onClose, onSaveSuccess, editData }) => {
                                 <div className="w-8 h-8" />
                               )}
                             </div>
+
+                            {(() => {
+                              const selectedItem = (eventData || []).find(
+                                (e) => Number(e.eventId) === Number(row.eventname),
+                              );
+                              if (!selectedItem?.isPurchase) return null;
+                              return (
+                                <div className="col-span-3 grid grid-cols-2 gap-3 mt-1 mb-1">
+                                  <div>
+                                    <label className="block text-[11px] font-semibold text-gray-500 uppercase tracking-wide mb-1">
+                                      Bill No.
+                                    </label>
+                                    <input
+                                      type="text"
+                                      readOnly
+                                      disabled
+                                      value={selectedItem.billno || "-"}
+                                      className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm bg-gray-100 text-gray-600 cursor-not-allowed"
+                                    />
+                                  </div>
+                                  <div>
+                                    <label className="block text-[11px] font-semibold text-gray-500 uppercase tracking-wide mb-1">
+                                      Bill Added Date
+                                    </label>
+                                    <input
+                                      type="text"
+                                      readOnly
+                                      disabled
+                                      value={selectedItem.billAddedDate || "-"}
+                                      className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm bg-gray-100 text-gray-600 cursor-not-allowed"
+                                    />
+                                  </div>
+                                </div>
+                              );
+                            })()}
 
                             <div className="flex items-center justify-center pt-0.5"></div>
                           </div>

@@ -44,8 +44,10 @@ const QuotationDashboard = () => {
   const [banquetList, setBanquetList] = useState([]);
   const [selectedVenue, setSelectedVenue] = useState("");
   const [selectedBanquet, setSelectedBanquet] = useState("");
-const { hasModuleAccess } = useModuleAccess();
-    const canAccessBanquet = hasModuleAccess("Banquet");
+  const [selectedStatus, setSelectedStatus] = useState(1);
+  const [isDecore, setIsDecore] = useState(false);
+  const { hasModuleAccess } = useModuleAccess();
+  const canAccessBanquet = hasModuleAccess("Banquet");
   const calculateDateRange = (filterValue) => {
     const end = new Date();
     const start = new Date();
@@ -64,51 +66,61 @@ const { hasModuleAccess } = useModuleAccess();
     return { startDate: start, endDate: end };
   };
 
-  const fetchQuotations = async (filterValue = "", venueId = "", banquetId = "") => {
-  try {
-    let filterId = "";
-    let isVenue = "";
+  const fetchQuotations = async (
+    filterValue = "",
+    venueId = "",
+    banquetId = "",
+    status = selectedStatus,
+    decore = isDecore,
+  ) => {
+    try {
+      let filterId = "";
+      let isVenue = "";
 
-    if (venueId) {
-      filterId = venueId;
-      isVenue = true;
-    } else if (banquetId) {
-      filterId = banquetId;
-      isVenue = false;
-    }
-
-    let response;
-
-    if (filterValue === "") {
-      if (filterId !== "") {
-        // ✅ userId in correct position
-        response = await GetAllQuotationByFilter("", "", userId, filterId, isVenue);
-      } else {
-        response = await GetAllQuotation(userId);
+      if (venueId) {
+        filterId = venueId;
+        isVenue = true;
+      } else if (banquetId) {
+        filterId = banquetId;
+        isVenue = false;
       }
-    } else {
-      const { startDate, endDate } = calculateDateRange(filterValue);
-      // ✅ already correct
-      response = await GetAllQuotationByFilter(
-        formatDateAPI(endDate),
-        formatDateAPI(startDate),
-        userId,
-        filterId,
-        isVenue,
-      );
-    }
 
-    const list = response?.data?.data?.["Event Functions Quotation Details"] || [];
-    setOriginalData(list);
-    setTotals({
-      receivable: list[0]?.overAllReceivableAmnt || 0,
-      remaining: list[0]?.overAllRemainingAmnt || 0,
-      total: list[0]?.overallTotalAmnt || 0,
-    });
-  } catch (err) {
-    console.error("Fetch quotations error:", err);
-  }
-};
+      let response;
+
+      if (filterValue === "") {
+        response = await GetAllQuotationByFilter(
+          "",
+          "",
+          userId,
+          filterId,
+          isVenue,
+          status,
+          decore,
+        );
+      } else {
+        const { startDate, endDate } = calculateDateRange(filterValue);
+        response = await GetAllQuotationByFilter(
+          formatDateAPI(endDate),
+          formatDateAPI(startDate),
+          userId,
+          filterId,
+          isVenue,
+          status,
+          decore,
+        );
+      }
+
+      const list = response?.data?.data?.["Event Functions Quotation Details"] || [];
+      setOriginalData(list);
+      setTotals({
+        receivable: list[0]?.overAllReceivableAmnt || 0,
+        remaining: list[0]?.overAllRemainingAmnt || 0,
+        total: list[0]?.overallTotalAmnt || 0,
+      });
+    } catch (err) {
+      console.error("Fetch quotations error:", err);
+    }
+  };
 
   const fetchVenueList = async () => {
     try {
@@ -123,78 +135,78 @@ const { hasModuleAccess } = useModuleAccess();
   };
 
   const fetchBanquetList = async () => {
-  try {
-    const res = await GetAllBanquet(userId);
-    const list = res?.data?.data || [];
-    setBanquetList(list);
-  } catch (err) {
-    console.error("Banquet fetch error:", err);
-  }
-};
+    try {
+      const res = await GetAllBanquet(userId);
+      const list = res?.data?.data || [];
+      setBanquetList(list);
+    } catch (err) {
+      console.error("Banquet fetch error:", err);
+    }
+  };
 
-const handleExcelDownload = async () => {
-  let excelStart = "";
-  let excelEnd = "";
+  const handleExcelDownload = async () => {
+    let excelStart = "";
+    let excelEnd = "";
 
-  if (selectedMonth === "1") {
-    const today = new Date();
-    const before3 = new Date();
-    before3.setMonth(today.getMonth() - 3);
-    excelStart = formatDateAPI(before3);
-    excelEnd = formatDateAPI(today);
-  } else if (selectedMonth === "2") {
-    const today = new Date();
-    const before6 = new Date();
-    before6.setMonth(today.getMonth() - 6);
-    excelStart = formatDateAPI(before6);
-    excelEnd = formatDateAPI(today);
-  } else if (selectedMonth === "3") {
-    if (!customRange.start || !customRange.end) return;
-    excelStart = formatDateAPI(customRange.start);
-    excelEnd = formatDateAPI(customRange.end);
-  }
-
-  let filterId = "";
-  let isVenue = "";
-
-  if (selectedVenue) {
-    filterId = selectedVenue;
-    isVenue = true;
-  } else if (selectedBanquet) {
-    filterId = selectedBanquet;
-    isVenue = false;
-  }
-
-  try {
-    const response = await getexcelforqutation(
-      excelStart,
-      excelEnd,
-      userId,
-      filterId,
-      isVenue,
-    );
-    const fileUrl = response?.data?.data;
-    if (!fileUrl) {
-      console.error("No download URL returned");
-      return;
+    if (selectedMonth === "1") {
+      const today = new Date();
+      const before3 = new Date();
+      before3.setMonth(today.getMonth() - 3);
+      excelStart = formatDateAPI(before3);
+      excelEnd = formatDateAPI(today);
+    } else if (selectedMonth === "2") {
+      const today = new Date();
+      const before6 = new Date();
+      before6.setMonth(today.getMonth() - 6);
+      excelStart = formatDateAPI(before6);
+      excelEnd = formatDateAPI(today);
+    } else if (selectedMonth === "3") {
+      if (!customRange.start || !customRange.end) return;
+      excelStart = formatDateAPI(customRange.start);
+      excelEnd = formatDateAPI(customRange.end);
     }
 
-    const fileName = fileUrl.split("/").pop();
-    const blobResponse = await fetch(fileUrl);
-    const blob = await blobResponse.blob();
-    const blobUrl = window.URL.createObjectURL(blob);
+    let filterId = "";
+    let isVenue = "";
 
-    const link = document.createElement("a");
-    link.href = blobUrl;
-    link.setAttribute("download", fileName);
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    window.URL.revokeObjectURL(blobUrl);
-  } catch (err) {
-    console.error("Excel download failed", err);
-  }
-};
+    if (selectedVenue) {
+      filterId = selectedVenue;
+      isVenue = true;
+    } else if (selectedBanquet) {
+      filterId = selectedBanquet;
+      isVenue = false;
+    }
+
+    try {
+      const response = await getexcelforqutation(
+        excelStart,
+        excelEnd,
+        userId,
+        filterId,
+        isVenue,
+      );
+      const fileUrl = response?.data?.data;
+      if (!fileUrl) {
+        console.error("No download URL returned");
+        return;
+      }
+
+      const fileName = fileUrl.split("/").pop();
+      const blobResponse = await fetch(fileUrl);
+      const blob = await blobResponse.blob();
+      const blobUrl = window.URL.createObjectURL(blob);
+
+      const link = document.createElement("a");
+      link.href = blobUrl;
+      link.setAttribute("download", fileName);
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(blobUrl);
+    } catch (err) {
+      console.error("Excel download failed", err);
+    }
+  };
 
   useEffect(() => {
     fetchQuotations("", "", "");
@@ -329,37 +341,94 @@ const handleExcelDownload = async () => {
 
             {/* Banquet Dropdown */}
             {canAccessBanquet && (
-            <select
-              value={selectedBanquet}
-              onChange={(e) => {
-                setSelectedBanquet(e.target.value);
-                setSelectedVenue("");
-              }}
-              disabled={!!selectedVenue}
-              className={`select w-full sm:w-48 text-sm ${selectedVenue ? "opacity-50 cursor-not-allowed" : ""}`}
-            >
-              <option value="">All Banquets</option>
-              {banquetList.map((b) => (
-                <option key={b.id} value={b.id}>{b.hallName}</option>
-              ))}
-            </select>
+              <select
+                value={selectedBanquet}
+                onChange={(e) => {
+                  setSelectedBanquet(e.target.value);
+                  setSelectedVenue("");
+                }}
+                disabled={!!selectedVenue}
+                className={`select w-full sm:w-48 text-sm ${selectedVenue ? "opacity-50 cursor-not-allowed" : ""}`}
+              >
+                <option value="">All Banquets</option>
+                {banquetList.map((b) => (
+                  <option key={b.id} value={b.id}>{b.hallName}</option>
+                ))}
+              </select>
             )}
+            {/* Status Dropdown (Calendar integer status) */}
+            <select
+              className="select pe-7.5 w-full sm:w-auto text-sm md:text-base"
+              value={selectedStatus}
+              onChange={(e) => {
+                const nextStatus = Number(e.target.value);
+                setSelectedStatus(nextStatus);
+                if (selectedMonth !== "3") {
+                  fetchQuotations(
+                    selectedMonth,
+                    selectedVenue,
+                    selectedBanquet,
+                    nextStatus,
+                    isDecore,
+                  );
+                }
+              }}
+            >
+              <option value={0}>Inquiry</option>
+              <option value={1}>Confirm</option>
+              <option value={3}>Tentative</option>
+              <option value={2}>Cancel</option>
+            </select>
+
+            {/* Decor Toggle
+            <label className="flex items-center gap-2 px-3 py-2 border border-gray-200 rounded-lg bg-white text-sm text-gray-700 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                className="checkbox checkbox-sm checkbox-primary"
+                checked={isDecore}
+                onChange={(e) => {
+                  const nextDecore = e.target.checked;
+                  setIsDecore(nextDecore);
+                  if (selectedMonth !== "3") {
+                    fetchQuotations(
+                      selectedMonth,
+                      selectedVenue,
+                      selectedBanquet,
+                      selectedStatus,
+                      nextDecore,
+                    );
+                  }
+                }}
+              />
+              <span>Decor</span>
+            </label> */}
+
             {/* Apply */}
             <button
               className="btn btn-primary w-full sm:w-auto text-sm"
-              onClick={() => fetchQuotations(selectedMonth, selectedVenue, selectedBanquet)}
+              onClick={() =>
+                fetchQuotations(
+                  selectedMonth,
+                  selectedVenue,
+                  selectedBanquet,
+                  selectedStatus,
+                  isDecore,
+                )
+              }
             >
               Apply
             </button>
 
             {/* Reset */}
-            {(selectedVenue || selectedBanquet) && (
+            {(selectedVenue || selectedBanquet || selectedStatus !== 1 || isDecore) && (
               <button
                 className="btn btn-light w-full sm:w-auto text-sm"
                 onClick={() => {
                   setSelectedVenue("");
                   setSelectedBanquet("");
-                  fetchQuotations(selectedMonth, "", "");
+                  setSelectedStatus(1);
+                  setIsDecore(false);
+                  fetchQuotations(selectedMonth, "", "", 1, false);
                 }}
               >
                 Reset

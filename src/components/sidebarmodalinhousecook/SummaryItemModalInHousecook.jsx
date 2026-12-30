@@ -55,24 +55,24 @@ export default function SummaryItemModalInHousecook({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const { hasModuleAccess } = useModuleAccess();
-    const candirectsharewhatapp = hasModuleAccess("Direct Share on Whatsapp");
+  const candirectsharewhatapp = hasModuleAccess("Direct Share on Whatsapp");
   // ── WhatsApp state ────────────────────────────────────────────────────────
   const [whatsAppLoading, setWhatsAppLoading] = useState(false);
   const [whatsAppLoadingIndex, setWhatsAppLoadingIndex] = useState(null);
   const [pdfLoadingIndex, setPdfLoadingIndex] = useState(null);
   const [successMessage, setSuccessMessage] = useState("");
   const [webWhatsAppLoading, setWebWhatsAppLoading] = useState(false);
-const [webWhatsAppLoadingIndex, setWebWhatsAppLoadingIndex] = useState(null);
-const [shareTarget, setShareTarget] = useState(null); // { contact, index }
+  const [webWhatsAppLoadingIndex, setWebWhatsAppLoadingIndex] = useState(null);
+  const [shareTarget, setShareTarget] = useState(null); // { contact, index }
   // ──────────────────────────────────────────────────────────────────────────
 
   const isShowingAllFunctions = eventFunctionId === -1;
 
   useEffect(() => {
-  if (!successMessage) return;
-  const timer = setTimeout(() => setSuccessMessage(""), 3000);
-  return () => clearTimeout(timer);
-}, [successMessage]);
+    if (!successMessage) return;
+    const timer = setTimeout(() => setSuccessMessage(""), 3000);
+    return () => clearTimeout(timer);
+  }, [successMessage]);
 
   useEffect(() => {
     if (!open) return;
@@ -84,38 +84,38 @@ const [shareTarget, setShareTarget] = useState(null); // { contact, index }
   }, [open, onClose]);
 
   useEffect(() => {
-  if (!open) return;
+    if (!open) return;
 
-  let cancelled = false;
+    let cancelled = false;
 
-  setApiData(null);
-  setExpandedRows({});
-  setError(null);
+    setApiData(null);
+    setExpandedRows({});
+    setError(null);
 
-  const fetchData = async () => {
-    setLoading(true);
-    try {
-      const response = await GetOutsideSummary(eventFunctionId, eventId, type);
-      if (cancelled) return;
+    const fetchData = async () => {
+      setLoading(true);
+      try {
+        const response = await GetOutsideSummary(eventFunctionId, eventId, type);
+        if (cancelled) return;
 
-      const details = response?.data?.data?.["Menu Allocation Details"];
-      setApiData(Array.isArray(details) && details.length > 0 ? details : []);
-    } catch (err) {
-      if (cancelled) return;
-      console.error("Error fetching summary data:", err);
-      setApiData([]);
-      setError("Failed to load data");
-    } finally {
-      if (!cancelled) setLoading(false);
-    }
-  };
+        const details = response?.data?.data?.["Menu Allocation Details"];
+        setApiData(Array.isArray(details) && details.length > 0 ? details : []);
+      } catch (err) {
+        if (cancelled) return;
+        console.error("Error fetching summary data:", err);
+        setApiData([]);
+        setError("Failed to load data");
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    };
 
-  fetchData();
+    fetchData();
 
-  return () => {
-    cancelled = true;
-  };
-}, [open, eventFunctionId, eventId, type]);
+    return () => {
+      cancelled = true;
+    };
+  }, [open, eventFunctionId, eventId, type]);
 
   // Builds FormData and calls API — returns the PDF URL or null
   const handlereport = async (contact) => {
@@ -155,28 +155,28 @@ const [shareTarget, setShareTarget] = useState(null); // { contact, index }
     }
   };
 
-//   const handleWebWhatsApp = async (contact, index) => {
-//   const mobile = (contact.number || "").replace(/\D/g, "");
-//   if (!mobile || mobile.length < 10) {
-//     console.error("No valid WhatsApp number found for this contact.");
-//     return;
-//   }
+  //   const handleWebWhatsApp = async (contact, index) => {
+  //   const mobile = (contact.number || "").replace(/\D/g, "");
+  //   if (!mobile || mobile.length < 10) {
+  //     console.error("No valid WhatsApp number found for this contact.");
+  //     return;
+  //   }
 
-//   setWebWhatsAppLoading(true);
-//   setWebWhatsAppLoadingIndex(index);
+  //   setWebWhatsAppLoading(true);
+  //   setWebWhatsAppLoadingIndex(index);
 
-//   try {
-//     const pdfUrl = await handlereport(contact);
-//     if (!pdfUrl) return;
+  //   try {
+  //     const pdfUrl = await handlereport(contact);
+  //     if (!pdfUrl) return;
 
-//     const greeting = contact.contactName || "there";
-//     const message = `Hi ${greeting},\nPlease find the attached PDF.\n\n${pdfUrl}`;
-//     window.open(`https://wa.me/${mobile}?text=${encodeURIComponent(message)}`, "_blank");
-//   } finally {
-//     setWebWhatsAppLoading(false);
-//     setWebWhatsAppLoadingIndex(null);
-//   }
-// };
+  //     const greeting = contact.contactName || "there";
+  //     const message = `Hi ${greeting},\nPlease find the attached PDF.\n\n${pdfUrl}`;
+  //     window.open(`https://wa.me/${mobile}?text=${encodeURIComponent(message)}`, "_blank");
+  //   } finally {
+  //     setWebWhatsAppLoading(false);
+  //     setWebWhatsAppLoadingIndex(null);
+  //   }
+  // };
 
   // PDF button — open in new tab
   const handlePdfClick = async (contact, index) => {
@@ -187,45 +187,45 @@ const [shareTarget, setShareTarget] = useState(null); // { contact, index }
       window.open(pdfUrl, "_blank");
     }
   };
-const handleWebWhatsApp = async (contact, index) => {
-  const mobile = (contact.number || "").replace(/\D/g, "");
-  if (!mobile || mobile.length < 10) {
-    setSuccessMessage("No valid WhatsApp number found!");
-    return;
-  }
-
-  // Open the tab synchronously (inside the click) so popup blockers allow it
-  const waWindow = window.open("", "_blank");
-
-  setWebWhatsAppLoading(true);
-  setWebWhatsAppLoadingIndex(index);
-
-  try {
-    const pdfUrl = await handlereport(contact);
-    if (!pdfUrl) {
-      waWindow?.close();
-      setSuccessMessage("Failed to generate report!");
+  const handleWebWhatsApp = async (contact, index) => {
+    const mobile = (contact.number || "").replace(/\D/g, "");
+    if (!mobile || mobile.length < 10) {
+      setSuccessMessage("No valid WhatsApp number found!");
       return;
     }
 
-    const greeting = contact.contactName || "there";
-    const message = `Hi ${greeting},\nPlease find the attached PDF.\n\n${pdfUrl}`;
-    const waUrl = `https://wa.me/${mobile}?text=${encodeURIComponent(message)}`;
+    // Open the tab synchronously (inside the click) so popup blockers allow it
+    const waWindow = window.open("", "_blank");
 
-    if (waWindow) {
-      waWindow.location.href = waUrl;
-    } else {
-      window.location.href = waUrl; // fallback if popup was blocked
+    setWebWhatsAppLoading(true);
+    setWebWhatsAppLoadingIndex(index);
+
+    try {
+      const pdfUrl = await handlereport(contact);
+      if (!pdfUrl) {
+        waWindow?.close();
+        setSuccessMessage("Failed to generate report!");
+        return;
+      }
+
+      const greeting = contact.contactName || "there";
+      const message = `Hi ${greeting},\nPlease find the attached PDF.\n\n${pdfUrl}`;
+      const waUrl = `https://wa.me/${mobile}?text=${encodeURIComponent(message)}`;
+
+      if (waWindow) {
+        waWindow.location.href = waUrl;
+      } else {
+        window.location.href = waUrl; // fallback if popup was blocked
+      }
+    } catch (err) {
+      waWindow?.close();
+      console.error("Web WhatsApp failed:", err);
+      setSuccessMessage("Something went wrong!");
+    } finally {
+      setWebWhatsAppLoading(false);
+      setWebWhatsAppLoadingIndex(null);
     }
-  } catch (err) {
-    waWindow?.close();
-    console.error("Web WhatsApp failed:", err);
-    setSuccessMessage("Something went wrong!");
-  } finally {
-    setWebWhatsAppLoading(false);
-    setWebWhatsAppLoadingIndex(null);
-  }
-};
+  };
   // WhatsApp button — generate PDF, notify via WhatsAppPdf, then open wa.me directly
   // const handleWhatsApp = async (contact, index) => {
   //   const mobile = (contact.number || "").replace(/\D/g, "");
@@ -263,60 +263,60 @@ const handleWebWhatsApp = async (contact, index) => {
   //       console.error("WhatsAppPdf notify failed:", err);
   //     }
 
-     
+
   //   } finally {
   //     setWhatsAppLoading(false);
   //     setWhatsAppLoadingIndex(null);
   //   }
   // };
-const handleShareSubmit = async ({ method, name, mobile }) => {
-  const contact = shareTarget?.contact;
-  if (!contact) return;
+  const handleShareSubmit = async ({ method, name, mobile }) => {
+    const contact = shareTarget?.contact;
+    if (!contact) return;
 
-  // direct  -> contact's own number
-  // details -> number typed in the modal
-  const targetMobile =
-    method === "details"
-      ? mobile.replace(/\D/g, "")
-      : (contact.number || "").replace(/\D/g, "");
+    // direct  -> contact's own number
+    // details -> number typed in the modal
+    const targetMobile =
+      method === "details"
+        ? mobile.replace(/\D/g, "")
+        : (contact.number || "").replace(/\D/g, "");
 
-  if (!targetMobile || targetMobile.length < 10) {
-    setSuccessMessage("No valid WhatsApp number found!");
-    return;
-  }
+    if (!targetMobile || targetMobile.length < 10) {
+      setSuccessMessage("No valid WhatsApp number found!");
+      return;
+    }
 
-  const pdfUrl = await handlereport(contact);
-  if (!pdfUrl) {
-    setSuccessMessage("Failed to generate report!");
-    return;
-  }
+    const pdfUrl = await handlereport(contact);
+    if (!pdfUrl) {
+      setSuccessMessage("Failed to generate report!");
+      return;
+    }
 
-  const userId = localStorage.getItem("userId");
-  const { companyMobileNo, companyName } = getCompanyAuthInfo();
+    const userId = localStorage.getItem("userId");
+    const { companyMobileNo, companyName } = getCompanyAuthInfo();
 
-  try {
-    const wres = await WhatsAppPdf({
-      companyMobileNo,
-      companyName,
-      mobileNo: targetMobile,
-      moduleName: "Order Report",
-      partyName:
-        method === "details" ? name || "" : contact.contactName || "",
-      url: pdfUrl,
-      userId: Number(userId) || 0,
-    });
+    try {
+      const wres = await WhatsAppPdf({
+        companyMobileNo,
+        companyName,
+        mobileNo: targetMobile,
+        moduleName: "Order Report",
+        partyName:
+          method === "details" ? name || "" : contact.contactName || "",
+        url: pdfUrl,
+        userId: Number(userId) || 0,
+      });
 
-    if (wres?.data?.success) {
-      setSuccessMessage("Report sent successfully!");
-      setShareTarget(null); // close modal on success
-    } else {
+      if (wres?.data?.success) {
+        setSuccessMessage("Report sent successfully!");
+        setShareTarget(null); // close modal on success
+      } else {
+        setSuccessMessage("Report not sent!");
+      }
+    } catch (err) {
+      console.error("WhatsAppPdf failed:", err);
       setSuccessMessage("Report not sent!");
     }
-  } catch (err) {
-    console.error("WhatsAppPdf failed:", err);
-    setSuccessMessage("Report not sent!");
-  }
-};
+  };
   const toggleRowExpansion = (index) => {
     setExpandedRows((prev) => ({ ...prev, [index]: !prev[index] }));
   };
@@ -324,29 +324,29 @@ const handleShareSubmit = async ({ method, name, mobile }) => {
   const displayData = apiData
     ? isShowingAllFunctions
       ? apiData.flatMap((functionData) =>
-          functionData.agencyResponse.map((contact) => ({
-            ...contact,
-            functionName:
-              functionData.eventFunction?.function?.nameEnglish || "N/A",
-            functionStartDateTime:
-              functionData.eventFunction?.functionStartDateTime || "N/A",
-            functionEndDateTime:
-              functionData.eventFunction?.functionEndDateTime || "N/A",
-          })),
-        )
+        functionData.agencyResponse.map((contact) => ({
+          ...contact,
+          functionName:
+            functionData.eventFunction?.function?.nameEnglish || "N/A",
+          functionStartDateTime:
+            functionData.eventFunction?.functionStartDateTime || "N/A",
+          functionEndDateTime:
+            functionData.eventFunction?.functionEndDateTime || "N/A",
+        })),
+      )
       : apiData[0]?.agencyResponse || []
     : [];
 
   const singleFunctionInfo =
     !isShowingAllFunctions && apiData?.[0]
       ? {
-          functionName:
-            apiData[0].eventFunction?.function?.nameEnglish || "N/A",
-          functionStartDateTime:
-            apiData[0].eventFunction?.functionStartDateTime || "N/A",
-          functionEndDateTime:
-            apiData[0].eventFunction?.functionEndDateTime || "N/A",
-        }
+        functionName:
+          apiData[0].eventFunction?.function?.nameEnglish || "N/A",
+        functionStartDateTime:
+          apiData[0].eventFunction?.functionStartDateTime || "N/A",
+        functionEndDateTime:
+          apiData[0].eventFunction?.functionEndDateTime || "N/A",
+      }
       : null;
 
   return (
@@ -373,23 +373,23 @@ const handleShareSubmit = async ({ method, name, mobile }) => {
             >
               <div className="bg-white border-b border-gray-200 px-6 py-4">
                 <div className="flex items-center justify-between">
-                 <h2 className="text-xl font-semibold text-gray-800">
-  <FormattedMessage
-    id="COMMON.SUMMARY_ITEM_INHOUSE_COOK"
-    defaultMessage="Summary Item - InHouse Cook"
-  />
-  {isShowingAllFunctions && (
-    <>
-      {" "}
-      (
-      <FormattedMessage
-        id="COMMON.ALL_FUNCTIONS"
-        defaultMessage="All Functions"
-      />
-      )
-    </>
-  )}
-</h2>
+                  <h2 className="text-xl font-semibold text-gray-800">
+                    <FormattedMessage
+                      id="COMMON.SUMMARY_ITEM_INHOUSE_COOK"
+                      defaultMessage="Summary Item - InHouse Cook"
+                    />
+                    {isShowingAllFunctions && (
+                      <>
+                        {" "}
+                        (
+                        <FormattedMessage
+                          id="COMMON.ALL_FUNCTIONS"
+                          defaultMessage="All Functions"
+                        />
+                        )
+                      </>
+                    )}
+                  </h2>
                   <button
                     onClick={onClose}
                     className="text-gray-400 hover:text-gray-600 transition-colors"
@@ -456,38 +456,38 @@ const handleShareSubmit = async ({ method, name, mobile }) => {
                         <div
                           className={`grid ${isShowingAllFunctions ? "grid-cols-7" : "grid-cols-6"} gap-12 mb-3 pb-2 border-b border-gray-300`}
                         >
-                           <div className="text-sm font-semibold text-gray-700 ps-3">
-    <FormattedMessage id="COMMON.SR_NO" defaultMessage="#" />
-  </div>
+                          <div className="text-sm font-semibold text-gray-700 ps-3">
+                            <FormattedMessage id="COMMON.SR_NO" defaultMessage="#" />
+                          </div>
 
-  {isShowingAllFunctions && (
-    <div className="text-sm font-semibold text-gray-700">
-      <FormattedMessage id="COMMON.FUNCTION" defaultMessage="Function" />
-    </div>
-  )}
+                          {isShowingAllFunctions && (
+                            <div className="text-sm font-semibold text-gray-700">
+                              <FormattedMessage id="COMMON.FUNCTION" defaultMessage="Function" />
+                            </div>
+                          )}
 
-  <div className="text-sm font-semibold text-gray-700">
-    <FormattedMessage
-      id="COMMON.CONTACT_NAME"
-      defaultMessage="Contact Name"
-    />
-  </div>
+                          <div className="text-sm font-semibold text-gray-700">
+                            <FormattedMessage
+                              id="COMMON.CONTACT_NAME"
+                              defaultMessage="Contact Name"
+                            />
+                          </div>
 
-  <div className="text-sm font-semibold text-gray-700 flex justify-start ps-3">
-    <FormattedMessage id="COMMON.NUMBER" defaultMessage="Number" />
-  </div>
+                          <div className="text-sm font-semibold text-gray-700 flex justify-start ps-3">
+                            <FormattedMessage id="COMMON.NUMBER" defaultMessage="Number" />
+                          </div>
 
-  <div className="text-sm font-semibold text-gray-700 flex justify-start ps-3">
-    <FormattedMessage id="COMMON.PERSON" defaultMessage="Person" />
-  </div>
+                          <div className="text-sm font-semibold text-gray-700 flex justify-start ps-3">
+                            <FormattedMessage id="COMMON.PERSON" defaultMessage="Person" />
+                          </div>
 
-  <div className="text-sm font-semibold text-gray-700 flex justify-start ps-3">
-    <FormattedMessage id="COMMON.REMARK" defaultMessage="Remark" />
-  </div>
+                          <div className="text-sm font-semibold text-gray-700 flex justify-start ps-3">
+                            <FormattedMessage id="COMMON.REMARK" defaultMessage="Remark" />
+                          </div>
 
-  <div className="text-sm font-semibold text-gray-700">
-    <FormattedMessage id="COMMON.ACTION" defaultMessage="Action" />
-  </div>
+                          <div className="text-sm font-semibold text-gray-700">
+                            <FormattedMessage id="COMMON.ACTION" defaultMessage="Action" />
+                          </div>
                         </div>
 
                         {displayData.length > 0 ? (
@@ -520,50 +520,50 @@ const handleShareSubmit = async ({ method, name, mobile }) => {
                                 {/* Actions */}
                                 <div className="flex justify-start gap-5 p-2 rounded-md transition-all duration-300">
                                   <div className="flex gap-2">
-                                     {candirectsharewhatapp && (
-                                <Tooltip title="Share via WhatsApp">
-  <button
-    onClick={() => setShareTarget({ contact, index })}
-    className="p-1.5 rounded-full bg-green-500 hover:bg-green-600 text-white transition-colors"
-  >
-    <WhatsAppIcon />
-  </button>
-</Tooltip>
-                                     )}
+                                    {candirectsharewhatapp && (
+                                      <Tooltip title="Share via WhatsApp">
+                                        <button
+                                          onClick={() => setShareTarget({ contact, index })}
+                                          className="p-1.5 rounded-full bg-green-500 hover:bg-green-600 text-white transition-colors"
+                                        >
+                                          <WhatsAppIcon />
+                                        </button>
+                                      </Tooltip>
+                                    )}
 
-<Tooltip title="Open in Web WhatsApp">
-  <button
-    onClick={() => handleWebWhatsApp(contact, index)}
-    disabled={webWhatsAppLoading && webWhatsAppLoadingIndex === index}
-    className="p-1.5 rounded-full bg-emerald-400 hover:bg-emerald-500 text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-  >
-    {webWhatsAppLoading && webWhatsAppLoadingIndex === index ? (
-      <svg className="w-5 h-5 animate-spin" fill="none" viewBox="0 0 24 24">
-        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
-      </svg>
-    ) : (
-      <WhatsAppIcon />
-    )}
-  </button>
-</Tooltip>
+                                    <Tooltip title="Open in Web WhatsApp">
+                                      <button
+                                        onClick={() => handleWebWhatsApp(contact, index)}
+                                        disabled={webWhatsAppLoading && webWhatsAppLoadingIndex === index}
+                                        className="p-1.5 rounded-full bg-emerald-400 hover:bg-emerald-500 text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                                      >
+                                        {webWhatsAppLoading && webWhatsAppLoadingIndex === index ? (
+                                          <svg className="w-5 h-5 animate-spin" fill="none" viewBox="0 0 24 24">
+                                            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                                            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
+                                          </svg>
+                                        ) : (
+                                          <WhatsAppIcon />
+                                        )}
+                                      </button>
+                                    </Tooltip>
 
-<Tooltip title="Open PDF">
-  <button
-    onClick={() => handlePdfClick(contact, index)}
-    disabled={pdfLoadingIndex === index}
-    className="p-1.1 text-white transition-colors flex items-center justify-center disabled:opacity-50 disabled:cursor-not-allowed"
-  >
-    {pdfLoadingIndex === index ? (
-      <svg className="w-6 h-6 animate-spin text-gray-500" fill="none" viewBox="0 0 24 24">
-        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
-      </svg>
-    ) : (
-      <img src={toAbsoluteUrl("/media/icons/PDFIcon.png")} alt="PDF Icon" className="w-6 h-6 object-contain" />
-    )}
-  </button>
-</Tooltip>
+                                    <Tooltip title="Open PDF">
+                                      <button
+                                        onClick={() => handlePdfClick(contact, index)}
+                                        disabled={pdfLoadingIndex === index}
+                                        className="p-1.1 text-white transition-colors flex items-center justify-center disabled:opacity-50 disabled:cursor-not-allowed"
+                                      >
+                                        {pdfLoadingIndex === index ? (
+                                          <svg className="w-6 h-6 animate-spin text-gray-500" fill="none" viewBox="0 0 24 24">
+                                            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                                            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
+                                          </svg>
+                                        ) : (
+                                          <img src={toAbsoluteUrl("/media/icons/PDFIcon.png")} alt="PDF Icon" className="w-6 h-6 object-contain" />
+                                        )}
+                                      </button>
+                                    </Tooltip>
 
                                     {/* Expand Button */}
                                     <button
@@ -591,18 +591,18 @@ const handleShareSubmit = async ({ method, name, mobile }) => {
                                   </div>
                                 </div>
                               </div>
-<WhatsAppShareModal
-  isOpen={!!shareTarget}
-  onClose={() => setShareTarget(null)}
-  onShare={handleShareSubmit}
-  defaultName={shareTarget?.contact?.contactName || ""}
-  defaultMobile={shareTarget?.contact?.number || ""}
-  directHint={
-    shareTarget?.contact?.number
-      ? `Will be sent to ${shareTarget.contact.number}`
-      : ""
-  }
-/>
+                              <WhatsAppShareModal
+                                isOpen={!!shareTarget}
+                                onClose={() => setShareTarget(null)}
+                                onShare={handleShareSubmit}
+                                defaultName={shareTarget?.contact?.contactName || ""}
+                                defaultMobile={shareTarget?.contact?.number || ""}
+                                directHint={
+                                  shareTarget?.contact?.number
+                                    ? `Will be sent to ${shareTarget.contact.number}`
+                                    : ""
+                                }
+                              />
                               {/* Expandable Items Section */}
                               <AnimatePresence>
                                 {expandedRows[index] && (
@@ -676,20 +676,20 @@ const handleShareSubmit = async ({ method, name, mobile }) => {
                                 )}
 
                                 <AnimatePresence>
-  {successMessage && (
-    <motion.div
-      initial={{ opacity: 0, y: -20 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -20 }}
-      className="fixed top-6 left-1/2 -translate-x-1/2 z-[10000] bg-green-600 text-white px-5 py-3 rounded-lg shadow-lg flex items-center gap-2 text-sm font-medium"
-    >
-      <svg className="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-      </svg>
-      {successMessage}
-    </motion.div>
-  )}
-</AnimatePresence>
+                                  {successMessage && (
+                                    <motion.div
+                                      initial={{ opacity: 0, y: -20 }}
+                                      animate={{ opacity: 1, y: 0 }}
+                                      exit={{ opacity: 0, y: -20 }}
+                                      className="fixed top-6 left-1/2 -translate-x-1/2 z-[10000] bg-green-600 text-white px-5 py-3 rounded-lg shadow-lg flex items-center gap-2 text-sm font-medium"
+                                    >
+                                      <svg className="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                                      </svg>
+                                      {successMessage}
+                                    </motion.div>
+                                  )}
+                                </AnimatePresence>
                               </AnimatePresence>
                             </div>
                           ))

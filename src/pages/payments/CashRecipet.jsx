@@ -245,6 +245,7 @@ const CashRecipet = () => {
           cashId: item.cashId,
           cashName: item.cashName,
           voucherdate: item.date,
+          clearingDate: item.clearingDate || "",
           voucherno: item.invoiceCode,
           total: item.receivedAmount,
           actualAmount: item.actualAmount,

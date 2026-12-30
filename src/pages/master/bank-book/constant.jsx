@@ -15,6 +15,21 @@ export const bankBookColumns = (permissions = {}) => [
     meta: { headerClassName: "w-[9%]", cellClassName: "w-[9%]" },
   },
   {
+    accessorKey: "clearingDate",
+    header: (
+      <FormattedMessage
+        id="COMMON.CLEARING_DATE"
+        defaultMessage="Clearing Date"
+      />
+    ),
+    cell: ({ row }) => (
+      <span className="text-sm text-gray-700">
+        {row.original.clearingDate || "—"}
+      </span>
+    ),
+    meta: { headerClassName: "w-[11%]", cellClassName: "w-[11%]" },
+  },
+  {
     accessorKey: "referenceUtr",
     header: (
       <FormattedMessage
@@ -47,7 +62,7 @@ export const bankBookColumns = (permissions = {}) => [
         </span>
       </div>
     ),
-    meta: { headerClassName: "w-[26%]", cellClassName: "w-[26%]" },
+    meta: { headerClassName: "w-[18%]", cellClassName: "w-[18%]" },
   },
   {
     accessorKey: "bankIn",

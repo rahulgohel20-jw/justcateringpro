@@ -578,6 +578,7 @@ const AddStorePO = () => {
             qty: b.qty ?? "",
             availableQty: b.availableQty ?? "",
             rate: b.rate ?? b.price ?? null,
+            stockTypeId: b.stockTypeId ?? editData.stockTypeId ?? null,
             unit: b.unitName || d.unitName || "",
             unitId: b.unitId ?? d.unitId ?? 0,
           }));
@@ -598,6 +599,7 @@ const AddStorePO = () => {
               qty: r.qty,
               availableQty: r.availableQty,
               rate: r.rate,
+              stockTypeId: r.stockTypeId ?? null,
               unit: r.unit,
               unitId: r.unitId,
             })),
@@ -757,6 +759,7 @@ const AddStorePO = () => {
             expiryDate: b.expiryDate || "",
             qty: b.qty ?? b.availableQty ?? "",
             availableQty: b.availableQty ?? b.qty ?? "",
+            stockTypeId: b.stockTypeId ?? data?.stockTypeId ?? selectedGodownType ?? null,
             unit: b.unitName || d.unitName || "",
             unitId: b.unitId ?? d.unitId ?? 0,
           }));
@@ -771,6 +774,7 @@ const AddStorePO = () => {
               batchNo: b.batchNo,
               date: b.expiryDate,
               qty: take > 0 ? String(take) : "",
+              stockTypeId: b.stockTypeId ?? null,
               unit: b.unit,
               unitId: b.unitId,
             };
@@ -938,6 +942,7 @@ const AddStorePO = () => {
               date: b.expiryDate || "",
               qty: b.qty ?? "",
               availableQty: b.availableQty ?? "",
+              stockTypeId: b.stockTypeId ?? po.stockTypeId ?? null,
               unit: b.unitName || d.unitName || "",
               unitId: b.unitId ?? d.unitId ?? 0,
             }));
@@ -957,6 +962,7 @@ const AddStorePO = () => {
                 expiryDate: r.date,
                 qty: r.qty,
                 availableQty: r.availableQty,
+                stockTypeId: r.stockTypeId ?? null,
                 unit: r.unit,
                 unitId: r.unitId,
               })),
@@ -1092,6 +1098,7 @@ const AddStorePO = () => {
           qty: batch.qty ?? batch.availableQty ?? "",
           availableQty: batch.availableQty ?? batch.qty ?? "",
           rate: batch.rate ?? batch.price ?? null,
+          stockTypeId: batch.stockTypeId ?? null,
           unit: batch.unitName || batch.unit || "",
           unitId: batch.unitId || 0,
         }))
@@ -1246,38 +1253,62 @@ const AddStorePO = () => {
     );
   }, []);
 
-  const addBatchRows = useCallback((index, selectedBatchNos = []) => {
-    if (!Array.isArray(selectedBatchNos) || selectedBatchNos.length === 0) return;
+  const getFilteredBatchOptions = useCallback(
+    (item) => {
+      const opts = Array.isArray(item?.batchOptions) ? item.batchOptions : [];
+      if (!isBatchNoMode) return opts;
+      if (!selectedGodownType) return [];
+      return opts.filter(
+        (b) =>
+          b.stockTypeId == null ||
+          Number(b.stockTypeId) === Number(selectedGodownType),
+      );
+    },
+    [isBatchNoMode, selectedGodownType],
+  );
 
-    setItems((prev) =>
-      prev.map((it, i) => {
-        if (i !== index) return it;
+  const addBatchRows = useCallback(
+    (index, selectedBatchNos = []) => {
+      if (!Array.isArray(selectedBatchNos) || selectedBatchNos.length === 0) return;
 
-        const rows = Array.isArray(it.detailRows) ? it.detailRows : [];
-        const options = Array.isArray(it.batchOptions) ? it.batchOptions : [];
-        const already = new Set(rows.map((r) => r.batchNo));
+      setItems((prev) =>
+        prev.map((it, i) => {
+          if (i !== index) return it;
 
-        const newRows = selectedBatchNos
-          .filter((no) => !already.has(no))
-          .map((no) => {
-            const src = options.find((b) => b.batchNo === no) || {};
-            return {
-              batchNo: no,
-              date: src.expiryDate || "",
-              qty: "",
-              rate: src.rate ?? null,
-              unit: src.unit || it.unit || "",
-              unitId: src.unitId || it.unitId || 0,
-            };
-          });
+          const rows = Array.isArray(it.detailRows) ? it.detailRows : [];
+          const options = getFilteredBatchOptions(it);
+          const already = new Set(rows.map((r) => r.batchNo));
 
-        const nextRows = [...rows, ...newRows];
-        return { ...it, detailRows: nextRows, qty: sumRowsQty(nextRows, it.unit) };
-      }),
-    );
+          const newRows = selectedBatchNos
+            .filter((no) => !already.has(no))
+            .map((no) => {
+              const src =
+                options.find(
+                  (b) =>
+                    b.batchNo === no &&
+                    (b.stockTypeId == null ||
+                      Number(b.stockTypeId) === Number(selectedGodownType)),
+                ) || {};
+              return {
+                batchNo: no,
+                date: src.expiryDate || "",
+                qty: "",
+                rate: src.rate ?? null,
+                stockTypeId: src.stockTypeId ?? selectedGodownType ?? null,
+                unit: src.unit || it.unit || "",
+                unitId: src.unitId || it.unitId || 0,
+              };
+            });
 
-    setBatchAddSelection((prev) => ({ ...prev, [index]: [] }));
-  }, []);
+          const nextRows = [...rows, ...newRows];
+          return { ...it, detailRows: nextRows, qty: sumRowsQty(nextRows, it.unit) };
+        }),
+      );
+
+      setBatchAddSelection((prev) => ({ ...prev, [index]: [] }));
+    },
+    [getFilteredBatchOptions, selectedGodownType],
+  );
 
   const addKitchenRows = useCallback(
     (index, selectedKitchenIds = []) => {
@@ -1339,7 +1370,15 @@ const AddStorePO = () => {
         const rows = Array.isArray(item.detailRows) ? item.detailRows : [];
         const batchList = rows
           .map((row) => {
-            const src = (item.batchOptions || []).find((b) => b.batchNo === row.batchNo);
+            const filteredOpts = getFilteredBatchOptions(item);
+            const src =
+              filteredOpts.find(
+                (b) =>
+                  b.batchNo === row.batchNo &&
+                  (b.stockTypeId == null ||
+                    row.stockTypeId == null ||
+                    Number(b.stockTypeId) === Number(row.stockTypeId)),
+              ) || filteredOpts.find((b) => b.batchNo === row.batchNo);
             return {
               batchNo: row.batchNo || "",
               qty: Number(row.qty || 0),
@@ -1878,7 +1917,15 @@ const AddStorePO = () => {
                     placeholder="Select Godown Type"
                     style={{ width: "100%", height: "38px" }}
                     value={selectedGodownType}
-                    onChange={(value) => setSelectedGodownType(value)}
+                    onChange={(value) => {
+                      setSelectedGodownType(value);
+                      setBatchAddSelection({});
+                      if (isBatchNoMode) {
+                        setItems((prev) =>
+                          prev.map((it) => ({ ...it, detailRows: [], qty: "" })),
+                        );
+                      }
+                    }}
                     options={godownTypes.map((t) => ({
                       label: t.nameEnglish,
                       value: t.id,
@@ -2404,7 +2451,7 @@ const AddStorePO = () => {
                                         setBatchAddSelection((p) => ({ ...p, [i]: vals }))
                                       }
                                       style={{ width: 360 }}
-                                      options={(item.batchOptions || []).map((b) => {
+                                      options={getFilteredBatchOptions(item).map((b) => {
                                         const used = detailRows.some((r) => r.batchNo === b.batchNo);
                                         const text = `${b.batchNo}${b.expiryDate ? ` (${b.expiryDate})` : ""} • Stock: ${b.qty ?? 0}`;
                                         return {
@@ -2453,8 +2500,16 @@ const AddStorePO = () => {
                                   )}
 
                                   {detailRows.map((row, rowIdx) => {
-                                    // unit and available come from this item's batch list
-                                    const src = (item.batchOptions || []).find((b) => b.batchNo === row.batchNo);
+                                    // unit and available come from this item's batch list matching batchNo + stockTypeId
+                                    const filteredOpts = getFilteredBatchOptions(item);
+                                    const src =
+                                      filteredOpts.find(
+                                        (b) =>
+                                          b.batchNo === row.batchNo &&
+                                          (b.stockTypeId == null ||
+                                            row.stockTypeId == null ||
+                                            Number(b.stockTypeId) === Number(row.stockTypeId)),
+                                      ) || filteredOpts.find((b) => b.batchNo === row.batchNo);
                                     const unit = src?.unit || row.unit || item.unit || "—";
                                     const available = src?.availableQty ?? null;
                                     const batchRate = row.rate ?? src?.rate ?? null;

@@ -2038,7 +2038,7 @@ const AddStorePOReturn = () => {
                                         </div>
 
                                         {/* Return Qty (input) */}
-                                        {/* <div className="rounded-xl border border-blue-200 bg-white px-2 py-1.5 shadow-sm">
+                                        <div className="rounded-xl border border-blue-200 bg-white px-2 py-1.5 shadow-sm">
                                           <input
                                             type="text"
                                             inputMode="decimal"
@@ -2047,7 +2047,7 @@ const AddStorePOReturn = () => {
                                             placeholder="Qty"
                                             className="w-full bg-transparent text-xs text-slate-700 focus:outline-none"
                                           />
-                                        </div> */}
+                                        </div>
 
                                         {/* Delete */}
                                         <button
@@ -2145,7 +2145,7 @@ const AddStorePOReturn = () => {
                                     <div className="px-2">Kitchen Name</div>
                                     <div className="px-2">Unit</div>
                                     <div className="px-2">Issued</div>
-                                    {/* <div className="px-2">Return Qty</div> */}
+                                    <div className="px-2">Return Qty</div>
                                     <div />
                                   </div>
 

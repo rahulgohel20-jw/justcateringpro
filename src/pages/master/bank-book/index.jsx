@@ -81,6 +81,7 @@ const mapApiRow = (item) => ({
     ? `${item.date.split("/")[0]} ${months[parseInt(item.date.split("/")[1], 10) - 1]}`
     : "—",
   dateMonth: item.date ? item.date.split("/")[2] : "—",
+  clearingDate: item.clearingDate || "—",
   referenceUtr: item.voucherNo || "—",
   particulars: item.particular ?? "—",
   description: "",

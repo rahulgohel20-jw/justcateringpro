@@ -344,9 +344,17 @@ export const GetQuotationReport = (
   });
 };
 
-export const GetAllQuotationByFilter = (enddate, startdate, userid, id, isVenue) => {
+export const GetAllQuotationByFilter = (
+  enddate = "",
+  startdate = "",
+  userid,
+  id = "",
+  isVenue = "",
+  status = 1,
+  isDecore = false,
+) => {
   return GET(
-    `/quotation/getallbyfilter?endDate=${enddate}&startDate=${startdate}&userid=${userid}&id=${id}&isVenue=${isVenue}`,
+    `/quotation/getallbyfilter?endDate=${enddate}&startDate=${startdate}&userid=${userid}&id=${id}&isVenue=${isVenue}&status=${status}&isDecore=${isDecore}`,
   );
 };
 
@@ -2380,6 +2388,10 @@ export const getautomanualpurchsaseid = (sotPoId) => {
 
 export const GetAllPurchase = (userId, page = 0, size = 100, searchName) => {
   return GET(`/purchaseorder/getbyuser?userId=${userId}&page=${page}&size=${size}&searchName=${searchName}`);
+};
+
+export const GetAllPurchaseHeaders = (userId) => {
+  return GET(`/purchaseorder/getallheaders?userId=${userId}`);
 };
 
 export const AddStorePO = (data) => {

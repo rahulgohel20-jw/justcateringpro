@@ -236,6 +236,7 @@ import VendorSignup from "../vendorsignup/VendorSignup";
 import StockType from "../pages/stockmanagement/stocktype/StockType";
 import Purchase from "../pages/stockmanagement/purchase/Purchase";
 import AddPurchase from "../pages/stockmanagement/purchase/AddPurchase";
+import PurchaseCalendar from "../pages/stockmanagement/purchase/PurchaseCalendar";
 import PurchaseReturn from "../pages/stockmanagement/purchasereturn/PurchaseReturn";
 import AddPurchaseReturn from "../pages/stockmanagement/purchasereturn/AddPurchaseReturn";
 import StorePo from "../pages/stockmanagement/storepo/StorePo";
@@ -709,6 +710,10 @@ const AppRoutingSetup = () => {
                 <Route
                   path="/stock-management/purchase/add"
                   element={<AddPurchase />}
+                />
+                <Route
+                  path="/stock-management/purchase-calendar"
+                  element={<PurchaseCalendar />}
                 />
                 <Route path="/stock-management/normal-po" element={<NormalPO />} />
                 <Route

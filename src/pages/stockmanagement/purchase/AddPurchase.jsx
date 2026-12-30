@@ -189,6 +189,7 @@ const AddPurchase = () => {
   const [form, setForm] = useState({
     voucher_no: "",
     date: "",
+    due_date: "",
     bill_no: "",
     supplier_id: "",
     account_name: "",
@@ -305,6 +306,9 @@ const AddPurchase = () => {
       voucher_no: editData.voucher || "",
       date: editData.podate
         ? editData.podate.split("/").reverse().join("-")
+        : "",
+      due_date: editData.dueDate
+        ? editData.dueDate.split("/").reverse().join("-")
         : "",
       bill_no: editData.billno || "",
       grn_number: editData.grnNumber || "",
@@ -563,9 +567,21 @@ const AddPurchase = () => {
       }),
     );
   }, []);
+  const getFilteredBatches = useCallback(
+    (item) => {
+      const allBatches = item?.batches || [];
+      if (!form.isBatchWise) return allBatches;
+      if (!form.stock_type_id) return [];
+      return allBatches.filter(
+        (b) => Number(b.stockTypeId) === Number(form.stock_type_id),
+      );
+    },
+    [form.isBatchWise, form.stock_type_id],
+  );
+
   const isExistingBatch = (item) =>
     !!item.batchNo &&
-    (item.batches || []).some((b) => b.batchNo === item.batchNo);
+    getFilteredBatches(item).some((b) => b.batchNo === item.batchNo);
   const handleDeleteItem = useCallback((index) => {
     setItems((prev) => prev.filter((_, i) => i !== index));
   }, []);
@@ -602,8 +618,18 @@ const AddPurchase = () => {
       return;
     }
 
-    // 2. Batch-wise: batch no. and expiry are required for every item
+    // 2. Batch-wise: stock type, batch no. and expiry are required
     if (form.isBatchWise) {
+      if (!form.stock_type_id) {
+        Swal.fire({
+          icon: "warning",
+          title: "Validation",
+          text: "Please select a stock type.",
+          confirmButtonColor: "#3085d6",
+        });
+        return;
+      }
+
       const bad = items.find((it) => !it.batchNo?.trim() || !it.expiryDate);
       if (bad) {
         Swal.fire({
@@ -716,6 +742,7 @@ const AddPurchase = () => {
           sotPoId: poData.id,
           billno: form.bill_no,
           podate: form.date ? form.date.split("-").reverse().join("/") : "",
+          dueDate: form.due_date ? form.due_date.split("-").reverse().join("/") : "",
           invoicetype: form.invoice_type,
           remarks: form.remark,
           subamount: totalAmount,
@@ -741,6 +768,7 @@ const AddPurchase = () => {
           userId: parseInt(userId),
           voucher: form.voucher_no,
           podate: form.date ? form.date.split("-").reverse().join("/") : "",
+          dueDate: form.due_date ? form.due_date.split("-").reverse().join("/") : "",
           billno: form.bill_no,
           grnNumber: form.grn_number,
           isBatchWise: form.isBatchWise,
@@ -955,6 +983,21 @@ const AddPurchase = () => {
                 className={fieldClass}
               />
             </div>
+            <div>
+              <label className={labelClass}>
+                <Calendar size={16} />{" "}
+                <FormattedMessage id="COMMON.DUE_DATE" defaultMessage="Due Date" />
+              </label>
+              <input
+                name="due_date"
+                type="date"
+                value={form.due_date}
+                onChange={(e) =>
+                  setForm((p) => ({ ...p, due_date: e.target.value }))
+                }
+                className={fieldClass}
+              />
+            </div>
 
 
             <div className="col-span-2">
@@ -1041,7 +1084,8 @@ const AddPurchase = () => {
             </div>
             <div className="col-span-2">
               <label className={labelClass}>
-                <Tag size={16} /> Stock Type
+                <Tag size={16} /> Stock Type{" "}
+                {form.isBatchWise && <span className="text-red-500">*</span>}
               </label>
               <Select
                 showSearch
@@ -1049,7 +1093,18 @@ const AddPurchase = () => {
                 placeholder="Select stock type..."
                 style={{ width: "100%", height: "38px" }}
                 value={form.stock_type_id || undefined}
-                onChange={(value) => setForm((p) => ({ ...p, stock_type_id: value }))}
+                onChange={(value) => {
+                  setForm((p) => ({ ...p, stock_type_id: value }));
+                  if (form.isBatchWise) {
+                    setItems((prev) =>
+                      prev.map((it) =>
+                        it.isBatchLocked
+                          ? it
+                          : { ...it, batchNo: "", expiryDate: "" },
+                      ),
+                    );
+                  }
+                }}
                 filterOption={(input, option) =>
                   (option?.label ?? "").toLowerCase().includes(input.toLowerCase())
                 }
@@ -1447,7 +1502,7 @@ const AddPurchase = () => {
                                 status={!isEdit && !item.batchNo ? "error" : undefined}
                                 popupMatchSelectWidth={false}
                                 filterOption={false}
-                                options={(item.batches || []).map((b) => ({
+                                options={getFilteredBatches(item).map((b) => ({
                                   value: b.batchNo,
                                   label: (
                                     <div className="flex items-center justify-between gap-4">
@@ -1457,7 +1512,7 @@ const AddPurchase = () => {
                                   ),
                                 }))}
                                 onSelect={(val) => {
-                                  const picked = (item.batches || []).find((b) => b.batchNo === val);
+                                  const picked = getFilteredBatches(item).find((b) => b.batchNo === val);
                                   updateItem(i, "batchNo", val);
                                   updateItem(i, "expiryDate", picked ? fromApiDate(picked.expiryDate) : "");
                                 }}

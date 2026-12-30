@@ -19,7 +19,6 @@ import {
   GettemplatebyuserId,
   GetAllCustomThemeByUserIdAndModuleId,
   GetAllfunctioneventbyid,
-  GetEventMasterById,
 } from "@/services/apiServices";
 import { successMsgPopup, errorMsgPopup } from "../../../underConstruction";
 import { Worker, Viewer } from "@react-pdf-viewer/core";
@@ -487,34 +486,7 @@ const MenuReport = ({
   descriptionFontColors,
   contentFontColors,
 }) => {
-  const [eventDateLabel, setEventDateLabel] = useState("");
-  const extractDateLabel = (dateStr) => {
-    if (!dateStr) return "";
-    const datePart = String(dateStr).trim().split(" ")[0];
-    return datePart ? datePart.replace(/\//g, "-") : "";
-  };
-  const sanitizeFileName = (str) =>
-    String(str || "")
-      .trim()
-      .replace(/[<>:"/\\|?*]+/g, "")
-      .replace(/\s+/g, "_");
-  const todayFallback = (() => {
-    const d = new Date();
-    return `${String(d.getDate()).padStart(2, "0")}-${String(d.getMonth() + 1).padStart(2, "0")}-${d.getFullYear()}`;
-  })();
-  const menuDateLabel =
-    extractDateLabel(functionDateTime) || eventDateLabel || todayFallback;
-  const menuDownloadFileName = `${sanitizeFileName(selectedTemplateName || eventName || "Menu_Report")}_${menuDateLabel}.pdf`;
-  const menuDownloadFileNameRef = useRef(menuDownloadFileName);
-  menuDownloadFileNameRef.current = menuDownloadFileName;
-
-  const pdfPlugin = defaultLayoutPlugin({
-    toolbarPlugin: {
-      getFilePlugin: {
-        fileNameGenerator: () => menuDownloadFileNameRef.current,
-      },
-    },
-  });
+  const pdfPlugin = defaultLayoutPlugin();
   const userId = localStorage.getItem("userId");
   const canShowRoomDetails = String(userId) === "757";
   const defaultHalfPaxOnUserIds = ["298", "299"];
@@ -1100,58 +1072,6 @@ const MenuReport = ({
     isAdminModuleReport,
     preSelectedAgencyId,
   ]);
-  useEffect(() => {
-    if (!isModalOpen) {
-      setEventDateLabel("");
-      return;
-    }
-    const numericEventId = Number(eventId);
-    if (!eventId || Number.isNaN(numericEventId) || numericEventId <= 0) {
-      setEventDateLabel(extractDateLabel(startDate));
-      return;
-    }
-    let cancelled = false;
-    const fetchEventDate = async () => {
-      try {
-        const masterRes = await GetEventMasterById(numericEventId);
-        if (cancelled) return;
-        const masterEvent = masterRes?.data?.data?.["Event Details"]?.[0];
-        const masterDate =
-          masterEvent?.eventStartDateTime ||
-          masterRes?.data?.data?.eventStartDateTime ||
-          "";
-        const formattedMaster = extractDateLabel(masterDate);
-        if (formattedMaster) {
-          setEventDateLabel(formattedMaster);
-          return;
-        }
-      } catch {
-        // Fallback to function details below
-      }
-
-      try {
-        const res = await GetAllfunctioneventbyid(numericEventId);
-        if (cancelled) return;
-        const list = res?.data?.data?.["Event Function Details"] || [];
-        const first = list[0];
-        const rawDate =
-          first?.event?.eventStartDateTime ||
-          first?.functionStartDateTime ||
-          first?.eventStartDateTime ||
-          res?.data?.data?.eventStartDateTime ||
-          "";
-        setEventDateLabel(extractDateLabel(rawDate) || extractDateLabel(startDate));
-      } catch {
-        if (!cancelled) setEventDateLabel(extractDateLabel(startDate));
-      }
-    };
-
-    fetchEventDate();
-    return () => {
-      cancelled = true;
-    };
-  }, [isModalOpen, eventId, startDate]);
-
   useEffect(() => {
     if (!isModalOpen || !showFunctionDropdown || !eventId) return;
     let cancelled = false;

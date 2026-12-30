@@ -29,7 +29,7 @@ import {
   Getmostsellingitems,
 } from "@/services/apiServices";
 import dayjs from "dayjs";
-import { DatePicker, Switch } from "antd";
+import { DatePicker, Modal, Switch } from "antd";
 import EventStatusDropdown from "../../components/dropdowns/EventStatusDropdown";
 import * as XLSX from "xlsx";
 
@@ -148,24 +148,72 @@ const ClientDashboard = () => {
   };
 
 
+  const [isExportModalOpen, setIsExportModalOpen] = useState(false);
+  const [exportFields, setExportFields] = useState({
+    clientName: true,
+    eventDate: true,
+    eventEndDate: true,
+    bookingCode: true,
+    eventName: true,
+    functionName: true,
+    pax: true,
+    venue: true,
+    functionVenue: true,
+    partyContact: true,
+    managerName: true,
+    status: true,
+  });
+
   const exportEventsToExcel = () => {
     if (!eventData.length) return;
 
     try {
-      const excelData = eventData.map((item, index) => ({
-        "Sr. No.": index + 1,
-        "Customer Name": item.CustomerName || "",
-        "Event Name": item.Eventname || "",
-        "Event Start Date": formatEventDate(item.eventStartDateTime),
-        "Event End Date": formatEventDate(item.eventEndDateTime),
-        Venue: item.Venue || "",
-        Status: STATUS_MAP?.[item.status] ?? "Inquiry",
-      }));
+      const excelData = eventData.map((item, index) => {
+        const row = { "Sr. No.": index + 1 };
+        if (exportFields.clientName) {
+          row["Client Name"] = item.CustomerName || "";
+        }
+        if (exportFields.bookingCode) {
+          row["Booking Code"] = item.bookingCode || "";
+        }
+        if (exportFields.eventName) {
+          row["Event Name"] = item.Eventname || "";
+        }
+        if (exportFields.eventDate) {
+          row["Event Start Date"] = formatEventDate(item.eventStartDateTime);
+        }
+        if (exportFields.eventEndDate) {
+          row["Event End Date"] = formatEventDate(item.eventEndDateTime);
+        }
+        if (exportFields.functionName) {
+          row["Function Name"] = item.functionName || "";
+        }
+        if (exportFields.pax) {
+          row["Pax"] = item.pax ?? "";
+        }
+        if (exportFields.venue) {
+          row["Venue"] = item.Venue || "";
+        }
+        if (exportFields.functionVenue) {
+          row["Function Venue"] = item.functionVenue || item.Venue || "";
+        }
+        if (exportFields.partyContact) {
+          row["Party Contact"] = item.partyContact || "";
+        }
+        if (exportFields.managerName) {
+          row["Manager Name"] = item.managerName || "";
+        }
+        if (exportFields.status) {
+          row["Status"] = STATUS_MAP?.[item.status] ?? "Inquiry";
+        }
+        return row;
+      });
 
       const worksheet = XLSX.utils.json_to_sheet(excelData);
       const workbook = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(workbook, worksheet, "Events");
       XLSX.writeFile(workbook, `Events_${dayjs().format("DD-MM-YYYY")}.xlsx`);
+      setIsExportModalOpen(false);
     } catch (err) {
       console.error("Excel export failed:", err);
       // optionally: Swal.fire("Error", "Could not export events", "error");
@@ -248,27 +296,65 @@ const ClientDashboard = () => {
         ];
 
     setEventData(
-      list.map((cust, i) => ({
-        Invoice: i + 1,
+      list.map((cust, i) => {
+        const funcs = Array.isArray(cust.eventFunctions)
+          ? cust.eventFunctions
+          : [];
+        const functionName = funcs
+          .map((f) => f.function?.nameEnglish || f.functionName || "")
+          .filter(Boolean)
+          .join(", ");
+        const pax =
+          funcs.length > 0
+            ? funcs.map((f) => f.pax ?? 0).join(", ")
+            : "";
+        const functionVenue =
+          funcs
+            .map((f) => f.function_venue || f.banquetHallName || "")
+            .filter(Boolean)
+            .join(", ") ||
+          cust.venue?.nameEnglish ||
+          cust.banquetHallName ||
+          "";
 
-        CustomerName: cust.party?.nameEnglish || "",
+        return {
+          Invoice: i + 1,
 
-        Eventname: cust.eventType?.nameEnglish || "",
+          bookingCode: cust.eventNo || "",
 
-        // Keep start date
-        eventStartDateTime: cust.eventStartDateTime || "",
+          CustomerName: cust.party?.nameEnglish || "",
 
-        // Add end date
-        eventEndDateTime: cust.eventEndDateTime || "",
+          partyContact:
+            cust.party?.mobileno ||
+            cust.mobileno ||
+            cust.partyMobileNo ||
+            "",
 
-        // Keep this as ID for filtering/table logic
-        status: cust.status,
+          managerName: cust.managerName || "",
 
-        Venue:
-          cust.venue?.nameEnglish ??
-          cust.banquetHallName ??
-          "",
-      }))
+          Eventname: cust.eventType?.nameEnglish || "",
+
+          functionName,
+
+          pax,
+
+          functionVenue,
+
+          // Keep start date
+          eventStartDateTime: cust.eventStartDateTime || "",
+
+          // Add end date
+          eventEndDateTime: cust.eventEndDateTime || "",
+
+          // Keep this as ID for filtering/table logic
+          status: cust.status,
+
+          Venue:
+            cust.venue?.nameEnglish ??
+            cust.banquetHallName ??
+            "",
+        };
+      })
     );
 
     setIsLoadingEvents(false);
@@ -782,13 +868,75 @@ const ClientDashboard = () => {
 
               <button
                 type="button"
-                onClick={exportEventsToExcel}
+                onClick={() => setIsExportModalOpen(true)}
                 disabled={!eventData?.length}
                 className="bg-success  text-white px-4 py-2 rounded-md text-sm font-medium
                    hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 Export Excel
               </button>
+
+              <Modal
+                title="Select Fields to Export"
+                open={isExportModalOpen}
+                onCancel={() => setIsExportModalOpen(false)}
+                footer={[
+                  <button
+                    key="cancel"
+                    type="button"
+                    onClick={() => setIsExportModalOpen(false)}
+                    className="btn btn-light mr-2"
+                  >
+                    Cancel
+                  </button>,
+                  <button
+                    key="export"
+                    type="button"
+                    onClick={exportEventsToExcel}
+                    disabled={!Object.values(exportFields).some(Boolean)}
+                    className="bg-success text-white px-4 py-2 rounded-md text-sm font-medium hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    Export Excel
+                  </button>,
+                ]}
+                width={380}
+                centered
+              >
+                <div className="space-y-3 py-2">
+                  {[
+                    { key: "clientName", label: "Client Name" },
+                    { key: "bookingCode", label: "Booking Code" },
+                    { key: "eventName", label: "Event Name" },
+                    { key: "eventDate", label: "Event Start Date" },
+                    { key: "eventEndDate", label: "Event End Date" },
+                    { key: "functionName", label: "Function Name" },
+                    { key: "pax", label: "Pax" },
+                    { key: "venue", label: "Venue" },
+                    { key: "functionVenue", label: "Function Venue" },
+                    { key: "partyContact", label: "Party Contact" },
+                    { key: "managerName", label: "Manager Name" },
+                    { key: "status", label: "Status" },
+                  ].map((field) => (
+                    <div
+                      key={field.key}
+                      className="flex items-center justify-between"
+                    >
+                      <span className="text-sm font-medium text-gray-700">
+                        {field.label}
+                      </span>
+                      <Switch
+                        checked={exportFields[field.key]}
+                        onChange={(checked) =>
+                          setExportFields((prev) => ({
+                            ...prev,
+                            [field.key]: checked,
+                          }))
+                        }
+                      />
+                    </div>
+                  ))}
+                </div>
+              </Modal>
             </div>
             <div className="flex flex-col md:flex-row md:items-center gap-3 w-full">
               <input
