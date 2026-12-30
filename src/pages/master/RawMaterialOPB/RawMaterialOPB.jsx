@@ -142,7 +142,10 @@ const BatchList = ({
   canAdd,
   canDelete,
   deletingId,
-  onDelete,
+  onDeleteStockType,
+  onChangeBatch,
+  onChangeBatchGodowns,
+  onChangeBatchGodownQty,
   onAddRow,
   onChangeRow,
   onChangeRowGodowns,
@@ -158,6 +161,173 @@ const BatchList = ({
     fallback ||
     `Godown #${stockTypeId}`;
 
+  const renderEditableBatchRow = ({
+    rowKey,
+    item,
+    isSaved,
+    onFieldChange,
+    onGodownsChange,
+    onGodownQtyChange,
+    onRemove,
+  }) => (
+    <Fragment key={rowKey}>
+      <tr className="border-t border-slate-100 align-middle">
+        <td className="px-3 py-2">
+          <input
+            type="text"
+            aria-label="Batch No."
+            placeholder="Batch No."
+            value={item.batchNo || ""}
+            onChange={(e) => onFieldChange("batchNo", e.target.value)}
+            className={inputClass}
+          />
+        </td>
+        <td className="px-3 py-2">
+          <DatePicker
+            format="DD/MM/YYYY"
+            placeholder="DD/MM/YYYY"
+            value={parseDateValue(item.expiryDate)}
+            onChange={(date) =>
+              onFieldChange(
+                "expiryDate",
+                date ? date.format("YYYY-MM-DD") : "",
+              )
+            }
+            className="w-full rounded-lg border border-slate-200 text-sm"
+          />
+        </td>
+        <td className="px-3 py-2 min-w-[230px]">
+          <Select
+            mode="multiple"
+            allowClear={!isSaved}
+            showSearch
+            optionFilterProp="label"
+            maxTagCount="responsive"
+            placeholder="Select Godowns"
+            value={(item.stockTypes || []).map((st) => Number(st.stockTypeId))}
+            onChange={(vals) => onGodownsChange(vals)}
+            options={godowns}
+            className="w-full"
+          />
+        </td>
+        <td className="px-3 py-2 text-right whitespace-nowrap">
+          <span className="inline-flex items-center rounded-md bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700 border border-blue-100">
+            {item.opbStock || 0} {unit !== "-" ? unit : ""}
+          </span>
+        </td>
+        <td className="px-3 py-2">
+          <input
+            type="number"
+            min={0}
+            aria-label="Price"
+            placeholder="Price"
+            value={item.price ?? ""}
+            onChange={(e) => onFieldChange("price", e.target.value)}
+            className={inputClass}
+          />
+        </td>
+        {showAction && (
+          <td className="px-3 py-2 text-center">
+            {!isSaved ? (
+              <button
+                type="button"
+                aria-label="Remove row"
+                onClick={onRemove}
+                className="rounded-md p-1.5 text-red-600 hover:bg-red-50"
+              >
+                <Trash2 size={16} />
+              </button>
+            ) : (
+              <span className="text-xs text-slate-300">—</span>
+            )}
+          </td>
+        )}
+      </tr>
+
+      {Array.isArray(item.stockTypes) && item.stockTypes.length > 0 && (
+        <tr className="bg-slate-50/70">
+          <td colSpan={showAction ? 6 : 5} className="px-3 pb-3 pt-1">
+            <div className="rounded-lg border border-blue-100 bg-blue-50/40 p-2.5">
+              <div className="mb-2 flex items-center justify-between">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-blue-700">
+                  Godown Opening Balance
+                </span>
+                <span className="text-xs font-semibold text-blue-700">
+                  Batch Total: {item.opbStock || 0} {unit !== "-" ? unit : ""}
+                </span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2.5">
+                {item.stockTypes.map((st) => {
+                  const isSavedStockType = Number(st.id) > 0;
+                  return (
+                    <div
+                      key={st.id || st.stockTypeId}
+                      className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 shadow-xs"
+                    >
+                      <span
+                        className="text-xs font-medium text-slate-700 truncate"
+                        title={getGodownLabel(st.stockTypeId, st.stockTypeName)}
+                      >
+                        {getGodownLabel(st.stockTypeId, st.stockTypeName)}
+                      </span>
+                      <div className="flex items-center gap-1.5 flex-shrink-0">
+                        <input
+                          type="number"
+                          min={0}
+                          placeholder="0"
+                          value={st.opbStock ?? ""}
+                          onChange={(e) =>
+                            onGodownQtyChange(st.stockTypeId, e.target.value)
+                          }
+                          className="w-20 rounded-md border border-slate-200 px-2 py-1 text-right text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-300"
+                        />
+                        {unit !== "-" && (
+                          <span className="text-[11px] text-slate-400">
+                            {unit}
+                          </span>
+                        )}
+                        {(!isSavedStockType || canDelete) && (
+                          <button
+                            type="button"
+                            aria-label="Delete godown stock"
+                            disabled={isSavedStockType && deletingId !== null}
+                            onClick={() => {
+                              if (isSavedStockType) {
+                                onDeleteStockType(item, st);
+                              } else {
+                                onGodownsChange(
+                                  (item.stockTypes || [])
+                                    .filter(
+                                      (s) =>
+                                        Number(s.stockTypeId) !==
+                                        Number(st.stockTypeId),
+                                    )
+                                    .map((s) => Number(s.stockTypeId)),
+                                );
+                              }
+                            }}
+                            className="rounded p-1 text-red-500 hover:bg-red-50 disabled:opacity-40"
+                            title={
+                              isSavedStockType
+                                ? "Delete saved godown stock"
+                                : "Remove godown"
+                            }
+                          >
+                            <Trash2 size={14} />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </td>
+        </tr>
+      )}
+    </Fragment>
+  );
+
   return (
     <div className="m-2 overflow-hidden rounded-lg border border-slate-200 bg-white">
       <table className="w-full text-sm">
@@ -172,176 +342,29 @@ const BatchList = ({
           </tr>
         </thead>
         <tbody>
-          {batches.map((batch, index) => (
-            <tr key={batch.id ?? index} className="border-t border-slate-100">
-              <td className="px-3 py-2 font-medium">{batch.batchNo || "-"}</td>
-              <td className="px-3 py-2">{batch.expiryDate || "-"}</td>
-              <td className="px-3 py-2">
-                {Array.isArray(batch.stockTypes) && batch.stockTypes.length > 0 ? (
-                  <div className="flex flex-wrap gap-1.5">
-                    {batch.stockTypes.map((st, sIdx) => (
-                      <span
-                        key={st.id || st.stockTypeId || sIdx}
-                        className="inline-flex items-center gap-1 rounded-md bg-blue-50 px-2 py-0.5 text-xs font-medium text-blue-700"
-                      >
-                        {getGodownLabel(st.stockTypeId, st.stockTypeName)}: {st.opbStock ?? 0}
-                      </span>
-                    ))}
-                  </div>
-                ) : (
-                  <span className="text-gray-400">-</span>
-                )}
-              </td>
-              <td className="px-3 py-2 text-right">
-                {batch.opbStock ?? "-"} {unit !== "-" ? unit : ""}
-              </td>
-              <td className="px-3 py-2 text-right">{batch.price ?? "-"}</td>
-              {showAction && (
-                <td className="px-3 py-2 text-center">
-                  {canDelete && (
-                    <button
-                      type="button"
-                      aria-label="Delete batch"
-                      disabled={deletingId !== null}
-                      onClick={() => onDelete(batch)}
-                      className="rounded-md p-1.5 text-red-600 hover:bg-red-50 disabled:opacity-40"
-                    >
-                      <Trash2 size={16} />
-                    </button>
-                  )}
-                </td>
-              )}
-            </tr>
-          ))}
-          {newRows.map((item) => (
-            <Fragment key={item.key}>
-              <tr className="border-t border-slate-100 align-middle">
-                <td className="px-3 py-2">
-                  <input
-                    type="text"
-                    aria-label="Batch No."
-                    placeholder="Batch No."
-                    value={item.batchNo}
-                    onChange={(e) =>
-                      onChangeRow(item.key, "batchNo", e.target.value)
-                    }
-                    className={inputClass}
-                  />
-                </td>
-                <td className="px-3 py-2">
-                  <DatePicker
-                    format="DD/MM/YYYY"
-                    placeholder="DD/MM/YYYY"
-                    value={parseDateValue(item.expiryDate)}
-                    onChange={(date) =>
-                      onChangeRow(
-                        item.key,
-                        "expiryDate",
-                        date ? date.format("YYYY-MM-DD") : "",
-                      )
-                    }
-                    className="w-full rounded-lg border border-slate-200 text-sm"
-                  />
-                </td>
-                <td className="px-3 py-2 min-w-[230px]">
-                  <Select
-                    mode="multiple"
-                    allowClear
-                    showSearch
-                    optionFilterProp="label"
-                    maxTagCount="responsive"
-                    placeholder="Select Godowns"
-                    value={(item.stockTypes || []).map((st) => st.stockTypeId)}
-                    onChange={(vals) => onChangeRowGodowns(item.key, vals)}
-                    options={godowns}
-                    className="w-full"
-                  />
-                </td>
-                <td className="px-3 py-2 text-right whitespace-nowrap">
-                  <span className="inline-flex items-center rounded-md bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700 border border-blue-100">
-                    {item.opbStock || 0} {unit !== "-" ? unit : ""}
-                  </span>
-                </td>
-                <td className="px-3 py-2">
-                  <input
-                    type="number"
-                    min={0}
-                    aria-label="Price"
-                    placeholder="Price"
-                    value={item.price}
-                    onChange={(e) =>
-                      onChangeRow(item.key, "price", e.target.value)
-                    }
-                    className={inputClass}
-                  />
-                </td>
-                <td className="px-3 py-2 text-center">
-                  <button
-                    type="button"
-                    aria-label="Remove row"
-                    onClick={() => onRemoveRow(item.key)}
-                    className="rounded-md p-1.5 text-red-600 hover:bg-red-50"
-                  >
-                    <Trash2 size={16} />
-                  </button>
-                </td>
-              </tr>
-
-              {Array.isArray(item.stockTypes) && item.stockTypes.length > 0 && (
-                <tr className="bg-slate-50/70">
-                  <td colSpan={showAction ? 6 : 5} className="px-3 pb-3 pt-1">
-                    <div className="rounded-lg border border-blue-100 bg-blue-50/40 p-2.5">
-                      <div className="mb-2 flex items-center justify-between">
-                        <span className="text-[11px] font-semibold uppercase tracking-wider text-blue-700">
-                          Godown Opening Balance
-                        </span>
-                        <span className="text-xs font-semibold text-blue-700">
-                          Batch Total: {item.opbStock || 0}{" "}
-                          {unit !== "-" ? unit : ""}
-                        </span>
-                      </div>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2.5">
-                        {item.stockTypes.map((st) => (
-                          <div
-                            key={st.stockTypeId}
-                            className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 shadow-xs"
-                          >
-                            <span
-                              className="text-xs font-medium text-slate-700 truncate"
-                              title={getGodownLabel(st.stockTypeId)}
-                            >
-                              {getGodownLabel(st.stockTypeId)}
-                            </span>
-                            <div className="flex items-center gap-1 flex-shrink-0">
-                              <input
-                                type="number"
-                                min={0}
-                                placeholder="0"
-                                value={st.opbStock}
-                                onChange={(e) =>
-                                  onChangeRowGodownQty(
-                                    item.key,
-                                    st.stockTypeId,
-                                    e.target.value,
-                                  )
-                                }
-                                className="w-20 rounded-md border border-slate-200 px-2 py-1 text-right text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-300"
-                              />
-                              {unit !== "-" && (
-                                <span className="text-[11px] text-slate-400">
-                                  {unit}
-                                </span>
-                              )}
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  </td>
-                </tr>
-              )}
-            </Fragment>
-          ))}
+          {batches.map((batch, index) =>
+            renderEditableBatchRow({
+              rowKey: `saved-${batch.id || batch.batchNo || index}`,
+              item: batch,
+              isSaved: true,
+              onFieldChange: (field, val) => onChangeBatch(index, field, val),
+              onGodownsChange: (vals) => onChangeBatchGodowns(index, vals),
+              onGodownQtyChange: (stockTypeId, qtyVal) =>
+                onChangeBatchGodownQty(index, stockTypeId, qtyVal),
+            }),
+          )}
+          {newRows.map((item) =>
+            renderEditableBatchRow({
+              rowKey: `new-${item.key}`,
+              item,
+              isSaved: false,
+              onFieldChange: (field, val) => onChangeRow(item.key, field, val),
+              onGodownsChange: (vals) => onChangeRowGodowns(item.key, vals),
+              onGodownQtyChange: (stockTypeId, qtyVal) =>
+                onChangeRowGodownQty(item.key, stockTypeId, qtyVal),
+              onRemove: () => onRemoveRow(item.key),
+            }),
+          )}
 
           {batches.length === 0 && newRows.length === 0 && (
             <tr>
@@ -408,6 +431,7 @@ const RawMaterialOPB = () => {
   // Batch wise view
   const [batchWise, setBatchWise] = useState(false);
   const [expandedId, setExpandedId] = useState(null);
+  const [editedBatches, setEditedBatches] = useState({});
   const [deletingBatchId, setDeletingBatchId] = useState(null);
 
   // New batch rows, grouped by raw material id
@@ -708,11 +732,16 @@ const RawMaterialOPB = () => {
     setExpandedId(null);
   };
 
-  const handleDeleteBatch = async (batch) => {
+  const handleDeleteStockType = async (rawMaterialId, batch, st) => {
+    const godownLabel =
+      godowns.find((g) => Number(g.value) === Number(st.stockTypeId))?.label ||
+      st.stockTypeName ||
+      `Godown #${st.stockTypeId}`;
+
     const { isConfirmed } = await Swal.fire({
       icon: "warning",
-      title: "Delete batch?",
-      text: `Batch ${batch.batchNo || "-"} will be deleted.`,
+      title: "Delete godown stock?",
+      text: `${godownLabel} from batch ${batch.batchNo || "-"} will be deleted.`,
       showCancelButton: true,
       confirmButtonText: "Delete",
       confirmButtonColor: "#d33",
@@ -720,24 +749,122 @@ const RawMaterialOPB = () => {
     if (!isConfirmed) return;
 
     try {
-      setDeletingBatchId(batch.id);
+      setDeletingBatchId(st.id);
 
-      const response = await DeleteOPBBatch(batch.id);
+      const response = await DeleteOPBBatch(st.id);
       if (response?.data?.success !== true && response?.success !== true) {
-        throw new Error(response?.data?.msg || "Failed to delete batch.");
+        throw new Error(response?.data?.msg || "Failed to delete godown stock.");
       }
+
+      setEditedBatches((prev) => {
+        if (!prev[rawMaterialId]) return prev;
+        const nextList = prev[rawMaterialId].map((b) => {
+          if (b.batchNo !== batch.batchNo) return b;
+          const nextStockTypes = (b.stockTypes || []).filter(
+            (s) => Number(s.id) !== Number(st.id),
+          );
+          const sumOpb = nextStockTypes.reduce(
+            (sum, s) => sum + (parseFloat(s.opbStock) || 0),
+            0,
+          );
+          return { ...b, stockTypes: nextStockTypes, opbStock: sumOpb };
+        });
+        return { ...prev, [rawMaterialId]: nextList };
+      });
 
       await FetchRawMaterial(currentPage, searchQuery, batchWise);
     } catch (error) {
       Swal.fire({
         icon: "error",
         title: "Error",
-        text: error.message || "Failed to delete batch.",
+        text: error.message || "Failed to delete godown stock.",
         confirmButtonColor: "#d33",
       });
     } finally {
       setDeletingBatchId(null);
     }
+  };
+
+  const updateSavedBatches = (rawMaterialId, fallbackBatches, updater) => {
+    dirtyIdsRef.current.add(rawMaterialId);
+    setEditedBatches((prev) => {
+      const current = prev[rawMaterialId] ?? fallbackBatches ?? [];
+      return { ...prev, [rawMaterialId]: updater(current) };
+    });
+  };
+
+  const handleChangeSavedBatch = (
+    rawMaterialId,
+    fallbackBatches,
+    batchIdx,
+    name,
+    value,
+  ) => {
+    updateSavedBatches(rawMaterialId, fallbackBatches, (list) =>
+      list.map((b, idx) => (idx === batchIdx ? { ...b, [name]: value } : b)),
+    );
+  };
+
+  const handleChangeSavedBatchGodowns = (
+    rawMaterialId,
+    fallbackBatches,
+    batchIdx,
+    selectedIds = [],
+  ) => {
+    updateSavedBatches(rawMaterialId, fallbackBatches, (list) =>
+      list.map((b, idx) => {
+        if (idx !== batchIdx) return b;
+        const prevMap = new Map(
+          (b.stockTypes || []).map((st) => [Number(st.stockTypeId), st]),
+        );
+        // Keep saved stockTypes (id > 0) intact unless deleted via DeleteOPBBatch
+        const savedKept = (b.stockTypes || []).filter(
+          (st) => Number(st.id) > 0 && !selectedIds.includes(Number(st.stockTypeId)),
+        );
+        const selectedMapped = selectedIds.map((gid) => {
+          const existing = prevMap.get(Number(gid));
+          return existing || { id: 0, stockTypeId: Number(gid), opbStock: "" };
+        });
+        const nextStockTypes = [...savedKept, ...selectedMapped];
+        const sumOpb = nextStockTypes.reduce(
+          (sum, st) => sum + (parseFloat(st.opbStock) || 0),
+          0,
+        );
+        return {
+          ...b,
+          stockTypes: nextStockTypes,
+          opbStock: sumOpb,
+        };
+      }),
+    );
+  };
+
+  const handleChangeSavedBatchGodownQty = (
+    rawMaterialId,
+    fallbackBatches,
+    batchIdx,
+    stockTypeId,
+    qtyValue,
+  ) => {
+    updateSavedBatches(rawMaterialId, fallbackBatches, (list) =>
+      list.map((b, idx) => {
+        if (idx !== batchIdx) return b;
+        const nextStockTypes = (b.stockTypes || []).map((st) =>
+          Number(st.stockTypeId) === Number(stockTypeId)
+            ? { ...st, opbStock: qtyValue }
+            : st,
+        );
+        const sumOpb = nextStockTypes.reduce(
+          (sum, st) => sum + (parseFloat(st.opbStock) || 0),
+          0,
+        );
+        return {
+          ...b,
+          stockTypes: nextStockTypes,
+          opbStock: sumOpb,
+        };
+      }),
+    );
   };
 
   const updateRows = (id, update) => {
@@ -848,9 +975,11 @@ const RawMaterialOPB = () => {
             (r) => Number(r.rawMaterialId) === Number(rawMaterialId),
           ) || rawMaterialsCacheRef.current[rawMaterialId];
         const fallbackUnitId = rawItem?.unitId || rawItem?.unit?.id || 0;
-        const existingBatches = (rawItem?.batches || []).map((b) => ({
+        const currentExisting =
+          editedBatches[rawMaterialId] ?? getBatches(rawItem);
+        const existingBatches = currentExisting.map((b) => ({
           batchNo: b.batchNo || "",
-          expiryDate: b.expiryDate || "",
+          expiryDate: formatDateToDMY(b.expiryDate),
           stockTypes: Array.isArray(b.stockTypes)
             ? b.stockTypes.map((st) => ({
               id: st.id || 0,
@@ -859,7 +988,7 @@ const RawMaterialOPB = () => {
               unitId: st.unitId || b.unitId || fallbackUnitId,
             }))
             : [],
-          supplierRate: parseFloat(b.supplierRate) || 0,
+          supplierRate: parseFloat(b.price) || 0,
         }));
         const addedBatches = (newBatchRows[rawMaterialId] || [])
           .filter(
@@ -884,7 +1013,7 @@ const RawMaterialOPB = () => {
         batches = [...existingBatches, ...addedBatches];
 
         const { totalOpb, avgPrice } = getBatchSummary(
-          getBatches(rawItem),
+          currentExisting,
           newBatchRows[rawMaterialId] || [],
         );
         opbStock = totalOpb;
@@ -932,6 +1061,7 @@ const RawMaterialOPB = () => {
 
         dirtyIdsRef.current.clear();
         setNewBatchRows({});
+        setEditedBatches({});
         FetchRawMaterial(currentPage, searchQuery, batchWise);
       } else {
         throw new Error(response?.data?.msg || "Save failed");
@@ -1151,9 +1281,11 @@ const RawMaterialOPB = () => {
                       const vals = opbValues[row.raw_material_id] || {};
                       const isOpen =
                         batchWise && expandedId === row.raw_material_id;
+                      const currentBatches =
+                        editedBatches[row.raw_material_id] ?? row.batches;
                       const { totalOpb, avgPrice } = batchWise
                         ? getBatchSummary(
-                          row.batches,
+                          currentBatches,
                           newBatchRows[row.raw_material_id] || [],
                         )
                         : { totalOpb: 0, avgPrice: 0 };
@@ -1282,13 +1414,43 @@ const RawMaterialOPB = () => {
                             <tr>
                               <td colSpan={columnCount} className="bg-slate-50">
                                 <BatchList
-                                  batches={row.batches}
+                                  batches={currentBatches}
                                   unit={row.unit}
                                   godowns={godowns}
                                   canDelete={permissions.delete}
                                   canAdd={permissions.add}
                                   newRows={
                                     newBatchRows[row.raw_material_id] || []
+                                  }
+                                  onChangeBatch={(batchIdx, name, value) =>
+                                    handleChangeSavedBatch(
+                                      row.raw_material_id,
+                                      row.batches,
+                                      batchIdx,
+                                      name,
+                                      value,
+                                    )
+                                  }
+                                  onChangeBatchGodowns={(batchIdx, vals) =>
+                                    handleChangeSavedBatchGodowns(
+                                      row.raw_material_id,
+                                      row.batches,
+                                      batchIdx,
+                                      vals,
+                                    )
+                                  }
+                                  onChangeBatchGodownQty={(
+                                    batchIdx,
+                                    stockTypeId,
+                                    qtyVal,
+                                  ) =>
+                                    handleChangeSavedBatchGodownQty(
+                                      row.raw_material_id,
+                                      row.batches,
+                                      batchIdx,
+                                      stockTypeId,
+                                      qtyVal,
+                                    )
                                   }
                                   onAddRow={() =>
                                     handleAddRow(row.raw_material_id)
@@ -1324,7 +1486,13 @@ const RawMaterialOPB = () => {
                                     handleRemoveRow(row.raw_material_id, key)
                                   }
                                   deletingId={deletingBatchId}
-                                  onDelete={handleDeleteBatch}
+                                  onDeleteStockType={(batch, st) =>
+                                    handleDeleteStockType(
+                                      row.raw_material_id,
+                                      batch,
+                                      st,
+                                    )
+                                  }
                                 />
                               </td>
                             </tr>

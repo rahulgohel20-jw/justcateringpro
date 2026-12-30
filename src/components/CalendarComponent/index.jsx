@@ -40,7 +40,7 @@ const fetchFestivalRange = async (start, end) => {
   return map;
 };
 
-const CalendarComponent = ({ data, openEvent, handleDateClick, handleMonthChange, loading, initialDate, extraFilters }) => {
+const CalendarComponent = ({ data, openEvent, handleDateClick, handleMonthChange, loading, initialDate, extraFilters, showFestivals = true }) => {
   const classes = useStyles();
   const intl = useIntl();
   const { isRTL } = useLanguage();
@@ -69,7 +69,7 @@ const CalendarComponent = ({ data, openEvent, handleDateClick, handleMonthChange
   const loadedRangesRef = useRef(new Set());
 
   const loadFestivals = async (start, end) => {
-    if (!GOOGLE_CAL_API_KEY) return;
+    if (!showFestivals || !GOOGLE_CAL_API_KEY) return;
     const rangeKey = `${start.toISOString()}_${end.toISOString()}`;
     if (loadedRangesRef.current.has(rangeKey)) return;
     loadedRangesRef.current.add(rangeKey);
@@ -345,7 +345,7 @@ const CalendarComponent = ({ data, openEvent, handleDateClick, handleMonthChange
         }
         dayCellContent={(arg) => {
           const key = toDateKey(arg.date);
-          const names = festivalMap[key] || [];
+          const names = showFestivals ? (festivalMap[key] || []) : [];
 
           return (
             <div className="fday">

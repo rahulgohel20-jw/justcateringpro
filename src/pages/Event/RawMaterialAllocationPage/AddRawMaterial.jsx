@@ -167,6 +167,11 @@ const AddRawMaterial = ({
     }
 
     const nativeUnitId = item.unit?.id || item.units?.id || unitId;
+    const catId = item.rawMaterialCat?.id || categoryId || 0;
+    const catObj =
+      item.rawMaterialCat ||
+      categories.find((c) => Number(c.id) === Number(catId)) ||
+      null;
 
     setSelectedMaterial({
       id: item.id,
@@ -175,6 +180,8 @@ const AddRawMaterial = ({
       unitName: item.unit?.nameEnglish || item.units?.nameEnglish || "",
       unitHierarchy: item.unitHierarchy || null,
       supplierRate: item.supplierRate || 0,
+      categoryId: catId,
+      categoryObj: catObj,
     });
     setSearchTerm(item.nameEnglish || item.name || "");
 
@@ -279,7 +286,7 @@ const AddRawMaterial = ({
     const newRowData = {
       rowKey: `new_${Date.now()}_${Math.random()}`,
       id: Date.now(),
-      rawMaterialId: null,
+      rawMaterialId: selectedMaterial.id || null,
       material: selectedMaterial.name,
       qty: parsedQty,
       finalQty: parsedQty,
@@ -299,6 +306,8 @@ const AddRawMaterial = ({
       placeId: 0,
       date: null,
       eventFunctionId,
+      rawMaterialCategoryId: selectedMaterial.categoryId || 0,
+      rawMaterialCategory: selectedMaterial.categoryObj || null,
       isNewRow: true,
       eventRawMaterialFunctions: [],
     };

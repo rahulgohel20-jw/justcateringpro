@@ -11,7 +11,8 @@ import {
 import SelectMenureport from "../../partials/modals/menu-report/SelectMenureport";
 import { createPortal } from "react-dom";
 import { WhatsAppPdf } from "../../services/apiServices";
-import { Tooltip } from "antd";
+import { Select, Tooltip } from "antd";
+import { useSummaryFunctionFilter } from "../../hooks/useSummaryFunctionFilter";
 import dayjs from "dayjs";
 import { errorMsgPopup } from "../../underConstruction";
 import WhatsAppShareModal from "../../partials/modals/menu-report/WhatsAppShareModal";
@@ -277,6 +278,19 @@ export default function SummaryItemModalchefoutside({
   const [apiData, setApiData] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+  const {
+    functionOptions,
+    selectedFunctionId,
+    handleFunctionChange,
+    effectiveFunctionId,
+    effectiveFunctionIds,
+    isMultiFunction,
+  } = useSummaryFunctionFilter({
+    open,
+    eventId,
+    eventFunctionId,
+    eventFunctionsFromParent,
+  });
   const isShowingAllFunctions = eventFunctionId === -1;
   const [selectedMobile, setSelectedMobile] = useState(null);
   const [selectedAgencyId, setSelectedAgencyId] = useState(null);
@@ -464,7 +478,7 @@ export default function SummaryItemModalchefoutside({
 
       let allItemIds = [];
       if (agencyId) {
-        const itemsRes = await GetSelectedItemsForReportFilter(eventFunctionId, eventId, [agencyId]);
+        const itemsRes = await GetSelectedItemsForReportFilter(effectiveFunctionId, eventId, [agencyId]);
         allItemIds = itemsRes?.data?.success && itemsRes?.data?.data
           ? itemsRes.data.data.map((i) => i.id)
           : [];
@@ -478,7 +492,7 @@ export default function SummaryItemModalchefoutside({
       const formData = new FormData();
       formData.append("eventId", eventId);
       formData.append("partyId", -1);
-      formData.append("eventFunctionId", eventFunctionId ?? -1);
+      formData.append("eventFunctionId", effectiveFunctionId ?? -1);
       formData.append("adminTemplateModuleId", 7);
       formData.append("type", "chef");
       formData.append("userId", userId);
@@ -509,7 +523,7 @@ export default function SummaryItemModalchefoutside({
       formData.append("is3Column", 0);
       formData.append("isFunctionNextPage", 0);
       formData.append("isShowFunctionNotes", 0);
-      formData.append("isShowMultiFunction", 0);
+      formData.append("isShowMultiFunction", isMultiFunction ? 1 : 0);
       formData.append("isAddDecoration", 0);
       formData.append("isOnePage", 0);
       formData.append("isShowEventRemarks", 0);
@@ -552,9 +566,9 @@ export default function SummaryItemModalchefoutside({
       allItemIds.forEach((id) => formData.append("itemId[]", id));
       allCategoryIds.forEach((id) => formData.append("rawMaterialCatIds[]", id));
 
-      if (eventFunctionId != null && eventFunctionId !== -1) {
-        formData.append("eventFunctionIds[]", eventFunctionId);
-      }
+      effectiveFunctionIds.forEach((id) => {
+        formData.append("eventFunctionIds[]", id);
+      });
 
       formData.append("catFontId", -1);
       formData.append("itemFontId", -1);
@@ -973,10 +987,26 @@ export default function SummaryItemModalchefoutside({
 
           {showLangSelect && (
             <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/40">
-              <div className="bg-white rounded-xl shadow-xl p-6 w-[300px]">
+              <div className="bg-white rounded-xl shadow-xl p-6 w-[320px]">
                 <h3 className="text-lg font-semibold mb-4 text-center">
                   Select Language
                 </h3>
+
+                <div className="mb-4">
+                  <label className="block text-xs font-semibold text-gray-600 mb-1.5 uppercase tracking-wide">
+                    Select Function
+                  </label>
+                  <Select
+                    showSearch
+                    placeholder="Select Function"
+                    value={selectedFunctionId}
+                    onChange={handleFunctionChange}
+                    options={functionOptions}
+                    optionFilterProp="label"
+                    className="w-full"
+                    getPopupContainer={(trigger) => trigger.parentNode}
+                  />
+                </div>
 
                 <div className="flex flex-col gap-3">
                   <button

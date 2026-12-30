@@ -869,7 +869,7 @@ const InvoiceTheme = ({ open, onClose, eventId, isinvoice, isDecor = false, mobi
       return datePart.replace(/\//g, "-");
     };
 
-    if (!open) {
+    if (!open && !isPdfModalVisible) {
       setEventDateLabel("");
       return;
     }
@@ -920,7 +920,8 @@ const InvoiceTheme = ({ open, onClose, eventId, isinvoice, isDecor = false, mobi
     return () => {
       cancelled = true;
     };
-  }, [open, eventId, startDate]);
+  }, [open, isPdfModalVisible, eventId, startDate]);
+
   const sanitizeFileName = (str) =>
     String(str || "")
       .trim()
@@ -929,18 +930,17 @@ const InvoiceTheme = ({ open, onClose, eventId, isinvoice, isDecor = false, mobi
 
   const docTypeLabel = isinvoice === 0 ? "Invoice" : "Quotation";
   const safeParty = sanitizeFileName(partyName);
-  const selectedModuleNames = modules
-    .filter((m) => selectedThemes[m.id] !== undefined)
-    .map((m) => sanitizeFileName(m.name))
-    .filter(Boolean);
-  const reportLabel =
-    selectedModuleNames.length > 0
-      ? selectedModuleNames.join("_+_")
-      : docTypeLabel;
   const today = new Date();
   const todayLabel = `${String(today.getDate()).padStart(2, "0")}-${String(today.getMonth() + 1).padStart(2, "0")}-${today.getFullYear()}`;
   const dateLabel = eventDateLabel || todayLabel;
-  const downloadFileName = `${reportLabel}${safeParty ? `_${safeParty}` : ""}_${dateLabel}.pdf`;
+  const mergedDownloadFileName = `${docTypeLabel}${safeParty ? `_${safeParty}` : ""}_${dateLabel}.pdf`;
+  const urlFileName =
+    pdfUrl && !pdfUrl.startsWith("blob:")
+      ? pdfUrl.split("?")[0].split("/").pop()
+      : "";
+  const downloadFileName = urlFileName
+    ? decodeURIComponent(urlFileName)
+    : mergedDownloadFileName;
   const downloadFileNameRef = React.useRef(downloadFileName);
   downloadFileNameRef.current = downloadFileName;
 
@@ -967,7 +967,7 @@ const InvoiceTheme = ({ open, onClose, eventId, isinvoice, isDecor = false, mobi
       }
       const a = document.createElement("a");
       a.href = href;
-      a.download = downloadFileName;
+      a.download = downloadFileNameRef.current;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);

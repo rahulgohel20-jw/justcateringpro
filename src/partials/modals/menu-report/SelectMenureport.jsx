@@ -776,8 +776,7 @@ export default function SelectMenureport({
                     if (template.type !== "Type 19" && template.type !== "Type 20") {
                       return false;
                     }
-                  }
-                  if (mode === "package" && PACKAGE_TYPE1_ONLY_USER_IDS.includes(String(userId))) {
+                  } else if (mode === "package") {
                     if (template.type !== "Type 1") {
                       return false;
                     }

@@ -78,6 +78,21 @@ export const columns = [
     ),
   },
   {
+    accessorKey: "partyContact",
+    header: ({ column }) => (
+      <DataGridColumnHeader
+        column={column}
+        title={
+          <FormattedMessage
+            id="TABLE.CONTACT_NUMBER"
+            defaultMessage="Contact Number"
+          />
+        }
+      />
+    ),
+    cell: ({ row }) => row.original.partyContact || "-",
+  },
+  {
     accessorKey: "Eventname",
     header: ({ column }) => (
       <DataGridColumnHeader

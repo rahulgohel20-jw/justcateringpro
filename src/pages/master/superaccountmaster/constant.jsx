@@ -34,16 +34,16 @@ export const columns = (onEdit, onDelete, permissions = {}) => [
     cell: ({ row }) => <span>{row.original.openingBalance}</span>,
   },
 
-  {
-    accessorKey: "currentBalance",
-    header: (
-      <FormattedMessage
-        id="COMMON.CURRENT_BALANCE"
-        defaultMessage="Current Balance"
-      />
-    ),
-    cell: ({ row }) => <span>{row.original.currentBalance}</span>,
-  },
+  // {
+  //   accessorKey: "currentBalance",
+  //   header: (
+  //     <FormattedMessage
+  //       id="COMMON.CURRENT_BALANCE"
+  //       defaultMessage="Current Balance"
+  //     />
+  //   ),
+  //   cell: ({ row }) => <span>{row.original.currentBalance}</span>,
+  // },
 
   {
     accessorKey: "openingDate",

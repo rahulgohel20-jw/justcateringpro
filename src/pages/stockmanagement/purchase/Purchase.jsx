@@ -6,7 +6,7 @@ import useStyle from "./style";
 import { FormattedMessage, useIntl } from "react-intl";
 import { useNavigate } from "react-router";
 import { useEffect } from "react";
-import { Info, Printer } from "lucide-react";
+import { Calendar, Info, Printer } from "lucide-react";
 import { Tooltip, Select } from "antd";
 import {
   GetAllPurchase,
@@ -65,56 +65,56 @@ const getCompanyAuthInfo = () => {
 const Purchase = () => {
   const classes = useStyle();
   const permissions = usePermission("Purchase");
-const [searchQuery, setSearchQuery] = useState("");
-const [debouncedSearch, setDebouncedSearch] = useState("");
-const [supplier, setSupplier] = useState([]);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [supplier, setSupplier] = useState([]);
   const [tableData, setTableData] = useState([]);
   const [originalData, setOriginalData] = useState([]);
   const [loading, setLoading] = useState(true);
   const [pagination, setPagination] = useState({
-  page: 0,
-  size: 10,
-  totalElements: 0,
-  totalPages: 0,
-});
+    page: 0,
+    size: 10,
+    totalElements: 0,
+    totalPages: 0,
+  });
   const [reportModal, setReportModal] = useState({
-  open: false,
-  startDate: null,
-  endDate: null,
-  supplierId: null,
-  isCompanyDetails: true,
-  isPrice: true,
-  submitting: false,
-});
-const [vendorModal, setVendorModal] = useState({
-  open: false,
-  startDate: null,
-  endDate: null,
-  submitting: false,
-});
+    open: false,
+    startDate: null,
+    endDate: null,
+    supplierId: null,
+    isCompanyDetails: true,
+    isPrice: true,
+    submitting: false,
+  });
+  const [vendorModal, setVendorModal] = useState({
+    open: false,
+    startDate: null,
+    endDate: null,
+    submitting: false,
+  });
   const navigate = useNavigate();
   const intl = useIntl();
 
- const handleSearch = (e) => {
-  setSearchQuery(e.target.value);
-};
+  const handleSearch = (e) => {
+    setSearchQuery(e.target.value);
+  };
 
   const userId = localStorage.getItem("userId");
   useEffect(() => {
-  const fetchSupplier = async () => {
-    try {
-      const data = await OutsideContactName(3, userId);
-      setSupplier(data?.data?.data?.["Party Details"] || []);
-    } catch (error) {
-      console.log(error);
-    }
-  };
-  fetchSupplier();
-}, [userId]);
-useEffect(() => {
-  const timer = setTimeout(() => setDebouncedSearch(searchQuery), 400);
-  return () => clearTimeout(timer);
-}, [searchQuery]);
+    const fetchSupplier = async () => {
+      try {
+        const data = await OutsideContactName(3, userId);
+        setSupplier(data?.data?.data?.["Party Details"] || []);
+      } catch (error) {
+        console.log(error);
+      }
+    };
+    fetchSupplier();
+  }, [userId]);
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedSearch(searchQuery), 400);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
   const sendLog = useCallback(
     async (status, item = {}) => {
       try {
@@ -127,7 +127,7 @@ useEffect(() => {
             status === "DELETE_SUCCESS"
               ? "Purchase_Delete"
               : "Purchase_Delete_Error",
-              eventId:0,
+          eventId: 0,
           id: 0,
           user: getUserEmail(),
         };
@@ -140,118 +140,118 @@ useEffect(() => {
   );
 
 
-useEffect(() => {
-  fetchPurchase();
-}, []);
+  useEffect(() => {
+    fetchPurchase();
+  }, []);
 
-const fetchPurchase = async () => {
-  try {
-    setLoading(true);
-    const res = await GetAllPurchase(userId, 0, 100); // covers current ~405 rows with headroom
-    const payload = res?.data;
-    const data = (payload?.data || []).map((item, index) => ({
-      ...item,
-      sr_no: index + 1,
-      purchaseid: item.id,
-      voucher: item.pocode,
-      podate: item.podate ? item.podate.split("-").reverse().join("/") : "",
-    }));
-    setTableData(data);
-    setOriginalData(data);
-  } catch (error) {
-    console.error(error);
-  } finally {
-    setLoading(false);
-  }
-};
-const handleFetchData = useCallback(
-  async ({ pageIndex, pageSize }) => {
-    const res = await GetAllPurchase(userId, pageIndex, pageSize, debouncedSearch);
-    const payload = res?.data;
-    const data = (payload?.data || []).map((item, index) => ({
-      ...item,
-      sr_no: pageIndex * pageSize + index + 1,
-      purchaseid: item.id,
-      voucher: item.pocode,
-      podate: item.podate ? item.podate.split("-").reverse().join("/") : "",
-    }));
-    return { data, totalCount: payload?.totalElements ?? 0 };
-  },
-  [userId, debouncedSearch],
-);
-const handlePageChange = (newPage, newSize) => {
-  setPagination((prev) => ({ ...prev, page: newPage, size: newSize ?? prev.size }));
-};
+  const fetchPurchase = async () => {
+    try {
+      setLoading(true);
+      const res = await GetAllPurchase(userId, 0, 100); // covers current ~405 rows with headroom
+      const payload = res?.data;
+      const data = (payload?.data || []).map((item, index) => ({
+        ...item,
+        sr_no: index + 1,
+        purchaseid: item.id,
+        voucher: item.pocode,
+        podate: item.podate ? item.podate.split("-").reverse().join("/") : "",
+      }));
+      setTableData(data);
+      setOriginalData(data);
+    } catch (error) {
+      console.error(error);
+    } finally {
+      setLoading(false);
+    }
+  };
+  const handleFetchData = useCallback(
+    async ({ pageIndex, pageSize }) => {
+      const res = await GetAllPurchase(userId, pageIndex, pageSize, debouncedSearch);
+      const payload = res?.data;
+      const data = (payload?.data || []).map((item, index) => ({
+        ...item,
+        sr_no: pageIndex * pageSize + index + 1,
+        purchaseid: item.id,
+        voucher: item.pocode,
+        podate: item.podate ? item.podate.split("-").reverse().join("/") : "",
+      }));
+      return { data, totalCount: payload?.totalElements ?? 0 };
+    },
+    [userId, debouncedSearch],
+  );
+  const handlePageChange = (newPage, newSize) => {
+    setPagination((prev) => ({ ...prev, page: newPage, size: newSize ?? prev.size }));
+  };
 
   const handleDelete = (purchaseid) => {
-  const targetItem = tableData.find((i) => i.purchaseid === purchaseid) || {};
+    const targetItem = tableData.find((i) => i.purchaseid === purchaseid) || {};
 
-  Swal.fire({
-    title: "Are you sure?",
-    text: "This purchase entry will be deleted.",
-    icon: "warning",
-    showCancelButton: true,
-    confirmButtonColor: "#d33",
-    cancelButtonColor: "#3085d6",
-    confirmButtonText: "Yes, delete it!",
-  }).then(async (result) => {
-    if (!result.isConfirmed) return;
+    Swal.fire({
+      title: "Are you sure?",
+      text: "This purchase entry will be deleted.",
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonColor: "#d33",
+      cancelButtonColor: "#3085d6",
+      confirmButtonText: "Yes, delete it!",
+    }).then(async (result) => {
+      if (!result.isConfirmed) return;
 
-    try {
-      const res = await DeletePurchase(purchaseid);
-      const data = res?.data;
+      try {
+        const res = await DeletePurchase(purchaseid);
+        const data = res?.data;
 
-      // Backend rejected the delete (e.g. Purchase Return / Store Issue exists)
-      if (data?.success === false) {
+        // Backend rejected the delete (e.g. Purchase Return / Store Issue exists)
+        if (data?.success === false) {
+          await sendLog("DELETE_ERROR", targetItem);
+          await Swal.fire({
+            icon: "error",
+            title: "Cannot Delete",
+            text: data?.msg || "Failed to delete purchase.",
+            confirmButtonColor: "#d33",
+          });
+          fetchPurchase(); // refresh list
+          return;
+        }
+
+        await sendLog("DELETE_SUCCESS", targetItem);
+
+        await Swal.fire({
+          icon: "success",
+          title: "Deleted!",
+          text: data?.msg || "Purchase entry deleted.",
+          confirmButtonColor: "#16a34a",
+        });
+        fetchPurchase(); // refresh list
+      } catch (error) {
+        console.error("Delete failed:", error);
         await sendLog("DELETE_ERROR", targetItem);
+
+        // If the API returns the message with a 4xx status, axios throws and it ends up here
         await Swal.fire({
           icon: "error",
           title: "Cannot Delete",
-          text: data?.msg || "Failed to delete purchase.",
+          text:
+            error?.response?.data?.msg ||
+            "Failed to delete purchase. Please try again.",
           confirmButtonColor: "#d33",
         });
         fetchPurchase(); // refresh list
-        return;
       }
-
-      await sendLog("DELETE_SUCCESS", targetItem);
-
-      await Swal.fire({
-        icon: "success",
-        title: "Deleted!",
-        text: data?.msg || "Purchase entry deleted.",
-        confirmButtonColor: "#16a34a",
-      });
-      fetchPurchase(); // refresh list
-    } catch (error) {
-      console.error("Delete failed:", error);
-      await sendLog("DELETE_ERROR", targetItem);
-
-      // If the API returns the message with a 4xx status, axios throws and it ends up here
-      await Swal.fire({
-        icon: "error",
-        title: "Cannot Delete",
-        text:
-          error?.response?.data?.msg ||
-          "Failed to delete purchase. Please try again.",
-        confirmButtonColor: "#d33",
-      });
-      fetchPurchase(); // refresh list
-    }
-  });
-};
+    });
+  };
 
   const handleEdit = (item) => {
     navigate("/stock-management/purchase/add", { state: { editData: item } });
   };
 
-const handlePrint = async (item) => {
-  // Track checkbox state live so it works for both Confirm and Deny buttons
-  const optionsValue = { isCompanyDetails: 1, isPrice: 1 };
+  const handlePrint = async (item) => {
+    // Track checkbox state live so it works for both Confirm and Deny buttons
+    const optionsValue = { isCompanyDetails: 1, isPrice: 1 };
 
-  const { isConfirmed, isDenied } = await Swal.fire({
-    title: "PDF Options",
-    html: `
+    const { isConfirmed, isDenied } = await Swal.fire({
+      title: "PDF Options",
+      html: `
       <div style="display:flex; flex-direction:column; gap:16px; margin-top:8px;">
         <label style="display:flex; align-items:center; justify-content:space-between; font-size:14px; font-weight:500; color:#374151;">
           With Company Details
@@ -265,69 +265,69 @@ const handlePrint = async (item) => {
         </label>
       </div>
     `,
-    showCancelButton: true,
-    showDenyButton: true,
-    confirmButtonText: "Generate PDF",
-    denyButtonText: "Generate & Send WhatsApp",
-    cancelButtonText: "Cancel",
-    confirmButtonColor: "#005BA8",
-    denyButtonColor: "#16a34a",
-    cancelButtonColor: "#6b7280",
-    didOpen: () => {
-      document
-        .getElementById("isCompanyDetails")
-        .addEventListener("change", (e) => {
-          optionsValue.isCompanyDetails = e.target.checked ? 1 : 0;
+      showCancelButton: true,
+      showDenyButton: true,
+      confirmButtonText: "Generate PDF",
+      denyButtonText: "Generate & Send WhatsApp",
+      cancelButtonText: "Cancel",
+      confirmButtonColor: "#005BA8",
+      denyButtonColor: "#16a34a",
+      cancelButtonColor: "#6b7280",
+      didOpen: () => {
+        document
+          .getElementById("isCompanyDetails")
+          .addEventListener("change", (e) => {
+            optionsValue.isCompanyDetails = e.target.checked ? 1 : 0;
+          });
+        document.getElementById("isPrice").addEventListener("change", (e) => {
+          optionsValue.isPrice = e.target.checked ? 1 : 0;
         });
-      document.getElementById("isPrice").addEventListener("change", (e) => {
-        optionsValue.isPrice = e.target.checked ? 1 : 0;
-      });
-    },
-  });
+      },
+    });
 
-  if (!isConfirmed && !isDenied) return; // user cancelled
+    if (!isConfirmed && !isDenied) return; // user cancelled
 
-  // ── Plain "Generate PDF" flow (unchanged) ──
-  if (isConfirmed) {
-    try {
-      const res = await GetPurchasePdfReport2(
-        userId,
-        item.id,
-        optionsValue.isCompanyDetails,
-        optionsValue.isPrice,
-      );
-      const fileUrl = res?.data?.fileUrl;
+    // ── Plain "Generate PDF" flow (unchanged) ──
+    if (isConfirmed) {
+      try {
+        const res = await GetPurchasePdfReport2(
+          userId,
+          item.id,
+          optionsValue.isCompanyDetails,
+          optionsValue.isPrice,
+        );
+        const fileUrl = res?.data?.fileUrl;
 
-      if (fileUrl) {
-        window.open(fileUrl, "_blank", "noopener,noreferrer");
-      } else {
+        if (fileUrl) {
+          window.open(fileUrl, "_blank", "noopener,noreferrer");
+        } else {
+          Swal.fire({
+            icon: "error",
+            title: "Error",
+            text: res?.data?.msg || "Failed to generate PDF.",
+            confirmButtonColor: "#d33",
+          });
+        }
+      } catch (err) {
+        console.error("Failed to generate PDF:", err);
         Swal.fire({
           icon: "error",
           title: "Error",
-          text: res?.data?.msg || "Failed to generate PDF.",
+          text:
+            err?.response?.data?.msg ||
+            "Something went wrong while generating the PDF.",
           confirmButtonColor: "#d33",
         });
       }
-    } catch (err) {
-      console.error("Failed to generate PDF:", err);
-      Swal.fire({
-        icon: "error",
-        title: "Error",
-        text:
-          err?.response?.data?.msg ||
-          "Something went wrong while generating the PDF.",
-        confirmButtonColor: "#d33",
-      });
+      return;
     }
-    return;
-  }
 
-  // ── "Generate & Send WhatsApp" flow ──
-  if (isDenied) {
-    // Ask for the recipient's WhatsApp number (prefill from item if available)
-    const { value: waInput, isConfirmed: waConfirmed } = await Swal.fire({
-      title: "Send via WhatsApp",
-      html: `
+    // ── "Generate & Send WhatsApp" flow ──
+    if (isDenied) {
+      // Ask for the recipient's WhatsApp number (prefill from item if available)
+      const { value: waInput, isConfirmed: waConfirmed } = await Swal.fire({
+        title: "Send via WhatsApp",
+        html: `
         <div style="display:flex; flex-direction:column; gap:12px; margin-top:8px; text-align:left;">
           <div>
             <label style="font-size:12px; font-weight:600; color:#374151; display:block; margin-bottom:4px;">
@@ -346,90 +346,90 @@ const handlePrint = async (item) => {
           </div>
         </div>
       `,
-      showCancelButton: true,
-      confirmButtonText: "Send",
-      cancelButtonText: "Cancel",
-      confirmButtonColor: "#16a34a",
-      cancelButtonColor: "#6b7280",
-      preConfirm: () => {
-        const name = document.getElementById("waName").value.trim();
-        const mobile = document
-          .getElementById("waMobile")
-          .value.replace(/\D/g, "");
-        if (!mobile || mobile.length < 10) {
-          Swal.showValidationMessage("Please enter a valid 10 digit mobile number.");
-          return false;
-        }
-        return { name, mobile };
-      },
-    });
-
-    if (!waConfirmed || !waInput) return;
-
-    try {
-      Swal.fire({
-        title: "Generating & sending...",
-        allowOutsideClick: false,
-        didOpen: () => Swal.showLoading(),
+        showCancelButton: true,
+        confirmButtonText: "Send",
+        cancelButtonText: "Cancel",
+        confirmButtonColor: "#16a34a",
+        cancelButtonColor: "#6b7280",
+        preConfirm: () => {
+          const name = document.getElementById("waName").value.trim();
+          const mobile = document
+            .getElementById("waMobile")
+            .value.replace(/\D/g, "");
+          if (!mobile || mobile.length < 10) {
+            Swal.showValidationMessage("Please enter a valid 10 digit mobile number.");
+            return false;
+          }
+          return { name, mobile };
+        },
       });
 
-      const res = await GetPurchasePdfReport2(
-        userId,
-        item.id,
-        optionsValue.isCompanyDetails,
-        optionsValue.isPrice,
-      );
-      const fileUrl = res?.data?.fileUrl;
+      if (!waConfirmed || !waInput) return;
 
-      if (!fileUrl) {
+      try {
+        Swal.fire({
+          title: "Generating & sending...",
+          allowOutsideClick: false,
+          didOpen: () => Swal.showLoading(),
+        });
+
+        const res = await GetPurchasePdfReport2(
+          userId,
+          item.id,
+          optionsValue.isCompanyDetails,
+          optionsValue.isPrice,
+        );
+        const fileUrl = res?.data?.fileUrl;
+
+        if (!fileUrl) {
+          Swal.fire({
+            icon: "error",
+            title: "Error",
+            text: res?.data?.msg || "Failed to generate PDF.",
+            confirmButtonColor: "#d33",
+          });
+          return;
+        }
+
+        const { companyMobileNo, companyName } = getCompanyAuthInfo();
+
+        const wres = await WhatsAppPdf({
+          companyMobileNo,
+          companyName,
+          mobileNo: waInput.mobile,
+          moduleName: "Purchase Report",
+          partyName: waInput.name || "",
+          url: fileUrl,
+          userId: Number(userId) || 0,
+        });
+
+        if (wres?.data?.success) {
+          Swal.fire({
+            icon: "success",
+            title: "Sent!",
+            text: "Report sent successfully via WhatsApp.",
+            timer: 1800,
+            showConfirmButton: false,
+          });
+        } else {
+          // WhatsApp send failed, but the PDF was generated successfully —
+          // open it instead of showing an error/warning.
+          window.open(fileUrl, "_blank", "noopener,noreferrer");
+          Swal.close();
+        }
+      } catch (err) {
+        console.error("Generate & send WhatsApp failed:", err);
         Swal.fire({
           icon: "error",
           title: "Error",
-          text: res?.data?.msg || "Failed to generate PDF.",
+          text:
+            err?.response?.data?.msg ||
+            "Something went wrong while generating/sending the report.",
           confirmButtonColor: "#d33",
         });
-        return;
       }
-
-      const { companyMobileNo, companyName } = getCompanyAuthInfo();
-
-      const wres = await WhatsAppPdf({
-        companyMobileNo,
-        companyName,
-        mobileNo: waInput.mobile,
-        moduleName: "Purchase Report",
-        partyName: waInput.name || "",
-        url: fileUrl,
-        userId: Number(userId) || 0,
-      });
-
-      if (wres?.data?.success) {
-        Swal.fire({
-          icon: "success",
-          title: "Sent!",
-          text: "Report sent successfully via WhatsApp.",
-          timer: 1800,
-          showConfirmButton: false,
-        });
-      } else {
-        // WhatsApp send failed, but the PDF was generated successfully —
-        // open it instead of showing an error/warning.
-        window.open(fileUrl, "_blank", "noopener,noreferrer");
-        Swal.close();
-      }
-    } catch (err) {
-      console.error("Generate & send WhatsApp failed:", err);
-      Swal.fire({
-        icon: "error",
-        title: "Error",
-        text:
-          err?.response?.data?.msg ||
-          "Something went wrong while generating/sending the report.",
-        confirmButtonColor: "#d33",
-      });
     }
-  }
-};
+  };
 
   const handleExcel = async (item) => {
     try {
@@ -486,15 +486,15 @@ const handlePrint = async (item) => {
 
   const openReportModal = () => {
     const today = new Date();
-   setReportModal({
-  open: true,
-  startDate: today,
-  endDate: today,
-  supplierId: null,
-  isCompanyDetails: true,
-  isPrice: true,
-  submitting: false,
-});
+    setReportModal({
+      open: true,
+      startDate: today,
+      endDate: today,
+      supplierId: null,
+      isCompanyDetails: true,
+      isPrice: true,
+      submitting: false,
+    });
   };
 
   const closeReportModal = () => {
@@ -511,7 +511,7 @@ const handlePrint = async (item) => {
   };
 
   const handleGenerateReport = async () => {
-    const { startDate, endDate, isCompanyDetails, isPrice ,supplierId } = reportModal;
+    const { startDate, endDate, isCompanyDetails, isPrice, supplierId } = reportModal;
 
     if (!startDate || !endDate) {
       Swal.fire({
@@ -541,7 +541,7 @@ const handlePrint = async (item) => {
         isCompanyDetails ? 1 : 0,
         isPrice ? 1 : 0,
         userId,
-         supplierId || -1,
+        supplierId || -1,
       );
       const fileUrl = res?.data?.report_path;
 
@@ -572,55 +572,55 @@ const handlePrint = async (item) => {
   };
 
   const openVendorModal = () => {
-  const today = new Date();
-  setVendorModal({ open: true, startDate: today, endDate: today, submitting: false });
-};
+    const today = new Date();
+    setVendorModal({ open: true, startDate: today, endDate: today, submitting: false });
+  };
 
-const closeVendorModal = () =>
-  setVendorModal((prev) => ({ ...prev, open: false }));
+  const closeVendorModal = () =>
+    setVendorModal((prev) => ({ ...prev, open: false }));
 
-const handleGenerateVendorReport = async () => {
-  const { startDate, endDate } = vendorModal;
+  const handleGenerateVendorReport = async () => {
+    const { startDate, endDate } = vendorModal;
 
-  if (!startDate || !endDate || endDate < startDate) {
-    Swal.fire({
-      icon: "warning",
-      title: "Invalid dates",
-      text: "Please select a valid date range.",
-      confirmButtonColor: "#005BA8",
-    });
-    return;
-  }
-
-  const reportWindow = window.open("", "_blank");
-  setVendorModal((prev) => ({ ...prev, submitting: true }));
-
-  try {
-    const res = await purchasereportvendorwise(
-      formatDMY(startDate),
-      formatDMY(endDate),
-      userId,
-    );
-    const url = res?.data?.report_path || res?.data?.fileUrl || res?.data?.data;
-    if (!url || typeof url !== "string") {
-      throw new Error(res?.data?.msg || "Report URL not received");
+    if (!startDate || !endDate || endDate < startDate) {
+      Swal.fire({
+        icon: "warning",
+        title: "Invalid dates",
+        text: "Please select a valid date range.",
+        confirmButtonColor: "#005BA8",
+      });
+      return;
     }
 
-    if (reportWindow) reportWindow.location.href = url;
-    else window.open(url, "_blank", "noopener,noreferrer");
-    closeVendorModal();
-  } catch (err) {
-    reportWindow?.close();
-    Swal.fire({
-      icon: "error",
-      title: "Error",
-      text: err?.response?.data?.msg || err?.message || "Failed to generate vendor report.",
-      confirmButtonColor: "#d33",
-    });
-  } finally {
-    setVendorModal((prev) => ({ ...prev, submitting: false }));
-  }
-};
+    const reportWindow = window.open("", "_blank");
+    setVendorModal((prev) => ({ ...prev, submitting: true }));
+
+    try {
+      const res = await purchasereportvendorwise(
+        formatDMY(startDate),
+        formatDMY(endDate),
+        userId,
+      );
+      const url = res?.data?.report_path || res?.data?.fileUrl || res?.data?.data;
+      if (!url || typeof url !== "string") {
+        throw new Error(res?.data?.msg || "Report URL not received");
+      }
+
+      if (reportWindow) reportWindow.location.href = url;
+      else window.open(url, "_blank", "noopener,noreferrer");
+      closeVendorModal();
+    } catch (err) {
+      reportWindow?.close();
+      Swal.fire({
+        icon: "error",
+        title: "Error",
+        text: err?.response?.data?.msg || err?.message || "Failed to generate vendor report.",
+        confirmButtonColor: "#d33",
+      });
+    } finally {
+      setVendorModal((prev) => ({ ...prev, submitting: false }));
+    }
+  };
 
   return (
     <Fragment>
@@ -655,32 +655,41 @@ const handleGenerateVendorReport = async () => {
 
           <div className="flex flex-wrap items-center gap-2">
             <Tooltip
-    title={
-      <div className="text-xs leading-relaxed">
-        <div className="flex items-center gap-2 mb-1">
-          <span className="w-3 h-3 rounded-sm bg-blue-200 inline-block" />
-          Bill No. present — will update in Account Ledger
-        </div>
-        <div className="flex items-center gap-2">
-          <span className="w-3 h-3 rounded-sm bg-green-200 inline-block" />
-          Bill No. missing — will not update in Account Ledger
-        </div>
-      </div>
-    }
-  >
-    <button
-      type="button"
-      className="w-8 h-8 flex items-center justify-center rounded-full border border-slate-200 text-slate-500 hover:bg-slate-50 transition-colors"
-    >
-      <Info size={16} />
-    </button>
-  </Tooltip>
+              title={
+                <div className="text-xs leading-relaxed">
+                  <div className="flex items-center gap-2 mb-1">
+                    <span className="w-3 h-3 rounded-sm bg-blue-200 inline-block" />
+                    Bill No. present — will update in Account Ledger
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="w-3 h-3 rounded-sm bg-green-200 inline-block" />
+                    Bill No. missing — will not update in Account Ledger
+                  </div>
+                </div>
+              }
+            >
+              <button
+                type="button"
+                className="w-8 h-8 flex items-center justify-center rounded-full border border-slate-200 text-slate-500 hover:bg-slate-50 transition-colors"
+              >
+                <Info size={16} />
+              </button>
+            </Tooltip>
 
-  <Tooltip title="Print vendor-wise purchase report">
-  <button className="btn btn-light" onClick={openVendorModal}>
-    <Printer size={16} /> Vendor Report
-  </button>
-</Tooltip>
+            <Tooltip title="View purchase calendar">
+              <button
+                className="btn btn-light"
+                onClick={() => navigate("/stock-management/purchase-calendar")}
+              >
+                <Calendar size={16} /> Purchase Due Date Calendar
+              </button>
+            </Tooltip>
+
+            <Tooltip title="Print vendor-wise purchase report">
+              <button className="btn btn-light" onClick={openVendorModal}>
+                <Printer size={16} /> Vendor Report
+              </button>
+            </Tooltip>
             <button
               className="btn btn-light"
               onClick={openReportModal}
@@ -712,19 +721,19 @@ const handleGenerateVendorReport = async () => {
             </p>
           </div>
         ) : (
-<TableComponent
-  key={debouncedSearch}
-  columns={columns(
-    permissions.edit ? handleEdit : null,
-    permissions.delete ? handleDelete : null,
-    handlePrint,
-    handleExcel,
-  )}
-  getRowClassName={getRowClassName}
-  serverSide
-  onFetchData={handleFetchData}
-  paginationSize={10}
-/>
+          <TableComponent
+            key={debouncedSearch}
+            columns={columns(
+              permissions.edit ? handleEdit : null,
+              permissions.delete ? handleDelete : null,
+              handlePrint,
+              handleExcel,
+            )}
+            getRowClassName={getRowClassName}
+            serverSide
+            onFetchData={handleFetchData}
+            paginationSize={10}
+          />
         )}
       </Container>
 
@@ -795,29 +804,29 @@ const handleGenerateVendorReport = async () => {
                 />
               </label>
             </div>
-<div className="flex flex-col mt-4 gap-1">
-  <label className="text-sm font-medium text-gray-700">
-    Supplier <span className="text-gray-400 font-normal">(optional)</span>
-  </label>
-  <Select
-    showSearch
-    allowClear
-    placeholder="All suppliers"
-    style={{ width: "100%", height: "38px" }}
-    value={reportModal.supplierId || undefined}
-    onChange={(val) =>
-      setReportModal((prev) => ({ ...prev, supplierId: val || null }))
-    }
-    getPopupContainer={(trigger) => trigger.parentElement}
-    filterOption={(input, option) =>
-      (option?.label ?? "").toLowerCase().includes(input.toLowerCase())
-    }
-    options={supplier.map((s) => ({
-      value: s.id,
-      label: s.nameEnglish,
-    }))}
-  />
-</div>
+            <div className="flex flex-col mt-4 gap-1">
+              <label className="text-sm font-medium text-gray-700">
+                Supplier <span className="text-gray-400 font-normal">(optional)</span>
+              </label>
+              <Select
+                showSearch
+                allowClear
+                placeholder="All suppliers"
+                style={{ width: "100%", height: "38px" }}
+                value={reportModal.supplierId || undefined}
+                onChange={(val) =>
+                  setReportModal((prev) => ({ ...prev, supplierId: val || null }))
+                }
+                getPopupContainer={(trigger) => trigger.parentElement}
+                filterOption={(input, option) =>
+                  (option?.label ?? "").toLowerCase().includes(input.toLowerCase())
+                }
+                options={supplier.map((s) => ({
+                  value: s.id,
+                  label: s.nameEnglish,
+                }))}
+              />
+            </div>
             <div className="flex justify-end gap-2 mt-6">
               <button
                 type="button"
@@ -842,63 +851,63 @@ const handleGenerateVendorReport = async () => {
       )}
 
       {vendorModal.open && (
-  <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4">
-    <div className="bg-white rounded-xl shadow-lg w-full max-w-sm p-5">
-      <h2 className="text-lg font-semibold text-gray-900 mb-4">Vendor Wise Report</h2>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4">
+          <div className="bg-white rounded-xl shadow-lg w-full max-w-sm p-5">
+            <h2 className="text-lg font-semibold text-gray-900 mb-4">Vendor Wise Report</h2>
 
-      <div className="flex flex-col gap-4">
-        <div className="flex flex-col gap-1">
-          <label className="text-sm font-medium text-gray-700">Start Date</label>
-          <DatePicker
-            selected={vendorModal.startDate}
-            onChange={(date) =>
-              setVendorModal((p) => ({
-                ...p,
-                startDate: date,
-                endDate: p.endDate && date && p.endDate < date ? date : p.endDate,
-              }))
-            }
-            dateFormat="dd/MM/yyyy"
-            className="input w-full"
-            placeholderText="dd/mm/yyyy"
-          />
+            <div className="flex flex-col gap-4">
+              <div className="flex flex-col gap-1">
+                <label className="text-sm font-medium text-gray-700">Start Date</label>
+                <DatePicker
+                  selected={vendorModal.startDate}
+                  onChange={(date) =>
+                    setVendorModal((p) => ({
+                      ...p,
+                      startDate: date,
+                      endDate: p.endDate && date && p.endDate < date ? date : p.endDate,
+                    }))
+                  }
+                  dateFormat="dd/MM/yyyy"
+                  className="input w-full"
+                  placeholderText="dd/mm/yyyy"
+                />
+              </div>
+
+              <div className="flex flex-col gap-1">
+                <label className="text-sm font-medium text-gray-700">End Date</label>
+                <DatePicker
+                  selected={vendorModal.endDate}
+                  onChange={(date) => setVendorModal((p) => ({ ...p, endDate: date }))}
+                  dateFormat="dd/MM/yyyy"
+                  minDate={vendorModal.startDate}
+                  className="input w-full"
+                  placeholderText="dd/mm/yyyy"
+                />
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-2 mt-6">
+              <button
+                type="button"
+                className="btn"
+                style={{ backgroundColor: "#6b7280", color: "#fff" }}
+                onClick={closeVendorModal}
+                disabled={vendorModal.submitting}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={handleGenerateVendorReport}
+                disabled={vendorModal.submitting}
+              >
+                {vendorModal.submitting ? "Generating..." : "Print"}
+              </button>
+            </div>
+          </div>
         </div>
-
-        <div className="flex flex-col gap-1">
-          <label className="text-sm font-medium text-gray-700">End Date</label>
-          <DatePicker
-            selected={vendorModal.endDate}
-            onChange={(date) => setVendorModal((p) => ({ ...p, endDate: date }))}
-            dateFormat="dd/MM/yyyy"
-            minDate={vendorModal.startDate}
-            className="input w-full"
-            placeholderText="dd/mm/yyyy"
-          />
-        </div>
-      </div>
-
-      <div className="flex justify-end gap-2 mt-6">
-        <button
-          type="button"
-          className="btn"
-          style={{ backgroundColor: "#6b7280", color: "#fff" }}
-          onClick={closeVendorModal}
-          disabled={vendorModal.submitting}
-        >
-          Cancel
-        </button>
-        <button
-          type="button"
-          className="btn btn-primary"
-          onClick={handleGenerateVendorReport}
-          disabled={vendorModal.submitting}
-        >
-          {vendorModal.submitting ? "Generating..." : "Print"}
-        </button>
-      </div>
-    </div>
-  </div>
-)}
+      )}
     </Fragment>
   );
 };

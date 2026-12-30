@@ -10,6 +10,270 @@
 
 ---
 
+## 2026-12-30 — Add Contact Number column to ClientDashboard Events table
+- **Date:** 2026-12-30
+- **Title:** Add Contact Number column to ClientDashboard Events table
+- **File:** `src/pages/clientdashboard/constant.jsx`
+- **What changed:** Added `Contact Number` (`accessorKey: "partyContact"`) column after `Client Name` in `columns`.
+- **Why:** Display the client's contact number directly in the Events table on ClientDashboard.
+- **Status:** Applied
+
+## 2026-12-30 — Pass clearingDate into editData in CashRecipet
+- **Date:** 2026-12-30
+- **Title:** Pass clearingDate into editData in CashRecipet
+- **File:** `src/pages/payments/CashRecipet.jsx`
+- **What changed:** Included `clearingDate: item.clearingDate || ""` when mapping `payments` in `fetchPayment`.
+- **Why:** `CreateCashRecipet` reads `editData.clearingDate` to populate the Clearing Date picker in edit mode, which was missing from the mapped row object.
+- **Status:** Applied
+
+## 2026-12-30 — Use Clearing Date column in Bank Book
+- **Date:** 2026-12-30
+- **Title:** Use Clearing Date column in Bank Book
+- **File:** `src/pages/master/bank-book/index.jsx`, `src/pages/master/bank-book/constant.jsx`
+- **What changed:** Replaced `dueDate` / `Due Date` with `clearingDate` (`item.clearingDate || "—"`) / `Clearing Date` in Bank Book.
+- **Why:** Bank Book API returns `clearingDate` on `transactions` rather than `dueDate`.
+- **Status:** Applied
+
+## 2026-12-30 — Add Clearing Date for Cheque mode and isPurchase in vendorEventsPayment in Receipts
+- **Date:** 2026-12-30
+- **Title:** Add Clearing Date for Cheque mode and isPurchase in vendorEventsPayment in Receipts
+- **File:** `src/pages/payments/CreateCashRecipet.jsx`
+- **What changed:** Added `clearingDate` state, edit-mode hydration, and conditional `Clearing Date` DatePicker when `paymentMode === "Cheque"` (only in Receipts, not Payment), sent `clearingDate` in add/update payloads, and included `isPurchase` on `vendorEventsPayment` items.
+- **Why:** Cheque receipts require capturing and saving `clearingDate`, and `vendorEventsPayment` expects `isPurchase` per item.
+- **Status:** Applied
+
+## 2026-12-30 — Show read-only billno and billAddedDate for Purchase items in Payment & Receipt modals
+- **Date:** 2026-12-30
+- **Title:** Show read-only billno and billAddedDate for Purchase items in Payment & Receipt modals
+- **File:** `src/pages/payments/CreateBankPayment.jsx`, `src/pages/payments/CreateCashRecipet.jsx`
+- **What changed:** When a selected `partyWiseEvents` row has `isPurchase: true`, displayed non-editable `Bill No.` (`billno`) and `Bill Added Date` (`billAddedDate`) fields beneath the row and appended `billno` to the dropdown option label.
+- **Why:** Users selecting a Purchase Order in Payment/Receipt need to see its `billno` and `billAddedDate` as read-only reference fields.
+- **Status:** Applied
+
+## 2026-12-30 — Hide festivals and show billAddedDate & createdAt in DD/MM/YYYY on PurchaseCalendar
+- **Date:** 2026-12-30
+- **Title:** Hide festivals and show billAddedDate & createdAt in DD/MM/YYYY on PurchaseCalendar
+- **File:** `src/components/CalendarComponent/index.jsx`, `src/pages/stockmanagement/purchase/PurchaseCalendar.jsx`
+- **What changed:** Added `showFestivals = true` prop to `CalendarComponent` and passed `showFestivals={false}` in `PurchaseCalendar.jsx`; added `billAddedDate` and `createdAt` formatted as `DD/MM/YYYY` in the Purchase Calendar tooltip.
+- **Why:** Hide holiday/festival labels (e.g. Christmas) on Purchase Calendar and display Bill Added and Created dates in `DD/MM/YYYY`.
+- **Status:** Applied
+
+## 2026-12-30 — Handle DD/MM/YYYY dueDate parsing and display in PurchaseCalendar
+- **Date:** 2026-12-30
+- **Title:** Handle DD/MM/YYYY dueDate parsing and display in PurchaseCalendar
+- **File:** `src/pages/stockmanagement/purchase/PurchaseCalendar.jsx`
+- **What changed:** Added `toIsoDate` and `toDmyDate` helpers so `DD/MM/YYYY` or `YYYY-MM-DD` `dueDate` values are normalized to `YYYY-MM-DD` for FullCalendar `start` and formatted as `DD/MM/YYYY` in the tooltip.
+- **Why:** Support `DD/MM/YYYY` date format from the API and display dates in `DD/MM/YYYY`.
+- **Status:** Applied
+
+## 2026-12-30 — Show Purchase Calendar events by dueDate only
+- **Date:** 2026-12-30
+- **Title:** Show Purchase Calendar events by dueDate only
+- **File:** `src/pages/stockmanagement/purchase/PurchaseCalendar.jsx`
+- **What changed:** Changed `PurchaseCalendar.jsx` to use `item.dueDate` as the calendar event date and skip items without a `dueDate`.
+- **Why:** Purchase Calendar is for tracking purchase due dates only.
+- **Status:** Applied
+
+## 2026-12-30 — Make saved batches editable and delete per stockTypes.id in RawMaterialOPB
+- **Date:** 2026-12-30
+- **Title:** Make saved batches editable and delete per stockTypes.id in RawMaterialOPB
+- **File:** `src/pages/master/RawMaterialOPB/RawMaterialOPB.jsx`
+- **What changed:** Unified `BatchList` row rendering so saved batches are editable (Batch No., Expiry Date, Godown selection, per-godown OPB, and Price) with `editedBatches` state preserved on save (`stockTypes[].id` kept), and moved deletion to each godown card in `Godown Opening Balance` calling `DeleteOPBBatch(st.id)` instead of deleting the entire batch.
+- **Why:** Backend batch deletion now deletes a specific `stockTypes[].id` entry, and existing batches should be editable in the same UI as new rows.
+- **Status:** Applied
+
+## 2026-12-30 — Add Due Date column to General Account Ledger table
+- **Date:** 2026-12-30
+- **Title:** Add Due Date column to General Account Ledger table
+- **File:** `src/pages/payments/AccountLedger.jsx`
+- **What changed:** Added a `Due Date` column header and cell (`row.dueDate || "-"`) right after `Date` in `AccountLedger.jsx`.
+- **Why:** Display `dueDate` from `ledgerList` in the General Account Ledger table.
+- **Status:** Applied
+
+## 2026-12-30 — Add Due Date column to Bank Book table
+- **Date:** 2026-12-30
+- **Title:** Add Due Date column to Bank Book table
+- **File:** `src/pages/master/bank-book/index.jsx`, `src/pages/master/bank-book/constant.jsx`
+- **What changed:** Mapped `item.dueDate` in `mapApiRow` and added a `Due Date` column to `bankBookColumns`.
+- **Why:** Display transaction `dueDate` from the Account Ledger API in the Bank Book table.
+- **Status:** Applied
+
+## 2026-12-30 — Connect Purchase Calendar to purchaseorder/getallheaders and remove Breadcrumbs/+ Create New
+- **Date:** 2026-12-30
+- **Title:** Connect Purchase Calendar to purchaseorder/getallheaders and remove Breadcrumbs/+ Create New
+- **File:** `src/services/apiServices.js`, `src/pages/stockmanagement/purchase/PurchaseCalendar.jsx`
+- **What changed:** Added `GetAllPurchaseHeaders` (`/purchaseorder/getallheaders?userId=...`) in `apiServices.js`, replaced `Breadcrumbs` (which rendered `Dashboard > Purchase Calendar` and `+ Create New`) with a plain heading in `PurchaseCalendar.jsx`, and mapped the API headers to FullCalendar events.
+- **Why:** Display purchase orders on the Purchase Calendar using the new `purchaseorder/getallheaders` endpoint and remove the unwanted breadcrumb and `+ Create New` button.
+- **Status:** Applied
+
+## 2026-12-30 — Add dueDate field to Add Purchase form and payload
+- **Date:** 2026-12-30
+- **Title:** Add dueDate field to Add Purchase form and payload
+- **File:** `src/pages/stockmanagement/purchase/AddPurchase.jsx`
+- **What changed:** Added `due_date` to `form` state, populated `due_date` from `editData.dueDate` in edit mode, added a `Due Date` date input in the Purchase header form, and sent `dueDate` (`DD/MM/YYYY`) in the save/update/generate payloads.
+- **Why:** Support entering, editing, and saving `dueDate` on Purchase invoices.
+- **Status:** Applied
+
+## 2026-12-30 — Include existing table columns in ClientDashboard Excel export modal
+- **Date:** 2026-12-30
+- **Title:** Include existing table columns in ClientDashboard Excel export modal
+- **File:** `src/pages/clientdashboard/ClientDashboard.jsx`
+- **What changed:** Added `clientName` (`Client Name`), `eventEndDate` (`Event End Date`), and `venue` (`Venue`) toggles (default ON) to `exportFields`, the export modal, and `exportEventsToExcel`.
+- **Why:** Ensure all columns shown in the Events table are also included alongside the additional event/function details in the Excel export.
+- **Status:** Applied
+
+## 2026-12-30 — Add field-selection modal (all toggles ON) for Events Excel export in ClientDashboard
+- **Date:** 2026-12-30
+- **Title:** Add field-selection modal (all toggles ON) for Events Excel export in ClientDashboard
+- **File:** `src/pages/clientdashboard/ClientDashboard.jsx`
+- **What changed:** Mapped `bookingCode`, `functionName`, `pax`, `functionVenue`, `partyContact`, and `managerName` in `eventData`, added a field-selection `Modal` with `Switch` toggles (all ON by default) for Event Date, Booking Code, Event Name, Function Name, Pax, Function Venue, Party Contact, Manager Name, and Status, and updated `exportEventsToExcel` to export only the toggled-on columns.
+- **Why:** Allow users to choose which event fields to include when exporting Events to Excel, with all requested fields enabled by default.
+- **Status:** Applied
+
+## 2026-12-30 — Move Function selector into Language modal (default All Functions)
+- **Date:** 2026-12-30
+- **Title:** Move Function selector into Language modal (default All Functions)
+- **File:** `src/hooks/useSummaryFunctionFilter.js`, `src/components/sidebarchefoutsidemodal/SummaryItemModalchefoutside.jsx`, `src/components/sidebarOutSideAgency/SummaryItemModalOutSideAgency.jsx`, `src/components/sidebarmodalinhousecook/SummaryItemModalInHousecook.jsx`
+- **What changed:** Removed the Function dropdown from the Summary Item modal headers, defaulted `useSummaryFunctionFilter` to `-1` (`All Functions`), and placed the `Select Function` dropdown inside the `Select Language` modal right above English / Hindi / Gujarati in Chef Labour and Outside Agency modals.
+- **Why:** Function selection should be prompted inside the Language modal before choosing the language, with `All Functions` selected by default.
+- **Status:** Applied
+
+## 2026-12-30 — Change Summary Item Function dropdown to single-select
+- **Date:** 2026-12-30
+- **Title:** Change Summary Item Function dropdown to single-select
+- **File:** `src/hooks/useSummaryFunctionFilter.js`, `src/components/sidebarchefoutsidemodal/SummaryItemModalchefoutside.jsx`, `src/components/sidebarOutSideAgency/SummaryItemModalOutSideAgency.jsx`, `src/components/sidebarmodalinhousecook/SummaryItemModalInHousecook.jsx`
+- **What changed:** Changed `useSummaryFunctionFilter` and the `<Select>` in all three Summary Item modals from multi-select to single-select (`All Functions` or one function).
+- **Why:** User requested single-selection only for the Function dropdown.
+- **Status:** Applied
+
+## 2026-12-30 — Add Function multi-select dropdown (with All Functions) to Summary Item modals for Direct WhatsApp
+- **Date:** 2026-12-30
+- **Title:** Add Function multi-select dropdown (with All Functions) to Summary Item modals for Direct WhatsApp
+- **File:** `src/hooks/useSummaryFunctionFilter.js`, `src/components/sidebarchefoutsidemodal/SummaryItemModalchefoutside.jsx`, `src/components/sidebarOutSideAgency/SummaryItemModalOutSideAgency.jsx`, `src/components/sidebarmodalinhousecook/SummaryItemModalInHousecook.jsx`
+- **What changed:** Created shared `useSummaryFunctionFilter` hook and added a multi-select Functions dropdown (including `"All Functions"` and the event's functions list) in Chef Labour, Outside Agency, and InHouse Cook Summary Item modals, passing `eventFunctionId`, `isShowMultiFunction`, and `eventFunctionIds[]` into `AddExclusiveReport` for Direct WhatsApp / Share / PDF.
+- **Why:** Users need to select "All Functions" or specific functions in Summary Item modals before sending reports via Direct WhatsApp.
+- **Status:** Applied
+
+## 2026-12-30 — Keep eventDateLabel when PDF viewer modal opens in InvoiceTheme
+- **Date:** 2026-12-30
+- **Title:** Keep eventDateLabel when PDF viewer modal opens in InvoiceTheme
+- **File:** `src/pages/Event/AddInvoicePage/InvoiceTheme.jsx`
+- **What changed:** Guarded `setEventDateLabel("")` with `if (!open && !isPdfModalVisible)` and added `isPdfModalVisible` to the `useEffect` dependency array.
+- **Why:** Generating a preview calls `onClose()` (`open = false`) right as `setIsPdfModalVisible(true)` opens the PDF viewer, which cleared `eventDateLabel` and caused merged PDFs to fall back to today's date.
+- **Status:** Applied
+
+## 2026-12-30 — Use Quotation/Invoice + Event Date filename for merged blob PDFs in InvoiceTheme
+- **Date:** 2026-12-30
+- **Title:** Use Quotation/Invoice + Event Date filename for merged blob PDFs in InvoiceTheme
+- **File:** `src/pages/Event/AddInvoicePage/InvoiceTheme.jsx`
+- **What changed:** Preserved the backend URL filename when `pdfUrl` is an HTTP URL, and used `Quotation/Invoice[_PartyName]_<EventDate>.pdf` (resolved via `GetEventMasterById`, `GetAllfunctioneventbyid`, and `startDate`) when `pdfUrl` is a merged `blob:` URL.
+- **Why:** Selecting multiple themes merges PDFs into a `blob:` URL whose default download filename was a UUID instead of Quotation/Invoice with the event date.
+- **Status:** Applied
+
+## 2026-12-30 — Preserve backend PDF filename on download in InvoiceTheme
+- **Date:** 2026-12-30
+- **Title:** Preserve backend PDF filename on download in InvoiceTheme
+- **File:** `src/pages/Event/AddInvoicePage/InvoiceTheme.jsx`
+- **What changed:** Restored `defaultLayoutPlugin({ sidebarTabs: () => [] })` without custom `fileNameGenerator`, updated `handleDownloadPdf` to extract the filename from `pdfUrl`, and removed the `eventDateLabel` / `downloadFileNameRef` override.
+- **Why:** Backend already provides the desired filename in the PDF URL (e.g. `LOKESH_KOCHREKAR-11_11_2026__QUOTATION_.pdf`), and downloading should preserve that filename.
+- **Status:** Applied
+
+## 2026-12-30 — Preserve backend PDF filename on download in MenuReport
+- **Date:** 2026-12-30
+- **Title:** Preserve backend PDF filename on download in MenuReport
+- **File:** `src/partials/modals/menu-report/MenuReport.jsx`
+- **What changed:** Restored `defaultLayoutPlugin()` without custom `fileNameGenerator` and removed the `eventDateLabel` / `menuDownloadFileNameRef` override in `MenuReport.jsx`.
+- **Why:** Backend already provides the desired filename in the PDF URL (e.g. `LOKESH_KOCHREKAR11_11_2026__EXCUSIVE_REPORT_.pdf`), and downloading should keep that filename unchanged.
+- **Status:** Applied
+
+## 2026-12-30 — Add Purchase Calendar page, route, and button on Purchase page
+- **Date:** 2026-12-30
+- **Title:** Add Purchase Calendar page, route, and button on Purchase page
+- **File:** `src/pages/stockmanagement/purchase/PurchaseCalendar.jsx`, `src/pages/stockmanagement/purchase/Purchase.jsx`, `src/routing/AppRoutingSetup.jsx`
+- **What changed:** Created `PurchaseCalendar.jsx` using `CalendarComponent` with Back to Purchase and `+ Add Purchase` buttons, registered `/stock-management/purchase-calendar` in `AppRoutingSetup.jsx`, and added a `Purchase Calendar` button in `Purchase.jsx`.
+- **Why:** Provide a Purchase Calendar view matching the Event Calendar layout, ready for Purchase Calendar API integration.
+- **Status:** Applied
+
+## 2026-12-29 — Add status and isDecore filters to Quotation Overview
+- **Date:** 2026-12-29
+- **Title:** Add status and isDecore filters to Quotation Overview
+- **File:** `src/services/apiServices.js`, `src/pages/sales/quotaion/QuotationDashboard/QuotaionDashboard.jsx`
+- **What changed:** Updated `GetAllQuotationByFilter` to pass `status` (integer, default `1`) and `isDecore` (boolean, default `false`), added Calendar-matching integer status dropdown (`0` Inquiry, `1` Confirm, `3` Tentative, `2` Cancel) and `Decor` checkbox in `QuotationDashboard`, and wired them into `fetchQuotations`, `Apply`, and `Reset`.
+- **Why:** Filter `/quotation/getallbyfilter` by `status` and `isDecore` alongside date range, venue/banquet, and userId.
+- **Status:** Applied
+
+## 2026-12-29 — Fix ReferenceError for stId in handleCrCodeSelect in AddStorePO
+- **Date:** 2026-12-29
+- **Title:** Fix ReferenceError for stId in handleCrCodeSelect in AddStorePO
+- **File:** `src/pages/stockmanagement/storepo/AddStorePO.jsx`
+- **What changed:** Replaced out-of-scope `stId` with `data?.stockTypeId ?? selectedGodownType ?? null` when mapping CR `batchOptions`.
+- **Why:** `stId` was block-scoped inside `if (cr)`, causing `ReferenceError: stId is not defined` and triggering `"Failed to load materials for selected CR code."`.
+- **Status:** Applied
+
+## 2026-12-29 — Restore Return Qty input in Batch Details and header in Kitchen Details
+- **Date:** 2026-12-29
+- **Title:** Restore Return Qty input in Batch Details and header in Kitchen Details
+- **File:** `src/pages/stockmanagement/storeporeturn/AddStorePOReturn.jsx`
+- **What changed:** Uncommented the `Return Qty` input in the `Batch Details` sub-table (which also fixes the grid alignment with the delete button) and uncommented the `Return Qty` column header in `Kitchen Details`.
+- **Why:** `Return Qty` was commented out in `Batch Details`, making batch return quantity uneditable and shifting the delete button under the `Return Qty` header.
+- **Status:** Applied
+
+## 2026-12-29 — Filter batch options by selected Godown (stockTypeId) and batchNo in Store Issue
+- **Date:** 2026-12-29
+- **Title:** Filter batch options by selected Godown (stockTypeId) and batchNo in Store Issue
+- **File:** `src/pages/stockmanagement/storepo/AddStorePO.jsx`
+- **What changed:** Preserved `stockTypeId` on `batchOptions`, added `getFilteredBatchOptions(item)` to filter batches by `selectedGodownType`, matched both `batchNo` and `stockTypeId` when adding/rendering/saving batch rows, and cleared batch selections when changing Godown in batch mode.
+- **Why:** Batches with the same `batchNo` can exist under different `stockTypeId`s (godowns), so batch selection and stock lookup must match both Godown (`stockTypeId`) and `batchNo`.
+- **Status:** Applied
+
+## 2026-12-29 — Filter batch options by selected Stock Type in Add Purchase
+- **Date:** 2026-12-29
+- **Title:** Filter batch options by selected Stock Type in Add Purchase
+- **File:** `src/pages/stockmanagement/purchase/AddPurchase.jsx`
+- **What changed:** Added `getFilteredBatches(item)` to filter `item.batches` by `Number(b.stockTypeId) === Number(form.stock_type_id)` when `form.isBatchWise` is true (returning `[]` when no stock type is selected), used it in `AutoComplete` options/select and `isExistingBatch`, and cleared unlocked batch/expiry values when changing Stock Type in batch-wise mode.
+- **Why:** In batch-wise purchase, only batches belonging to the selected Stock Type should be shown.
+- **Status:** Applied
+
+## 2026-12-29 — Require Stock Type when Batch Wise is enabled in Add Purchase
+- **Date:** 2026-12-29
+- **Title:** Require Stock Type when Batch Wise is enabled in Add Purchase
+- **File:** `src/pages/stockmanagement/purchase/AddPurchase.jsx`
+- **What changed:** Added validation in `handleSave` requiring `form.stock_type_id` when `form.isBatchWise` is true, and displayed a red `*` indicator on the Stock Type label when `form.isBatchWise` is enabled.
+- **Why:** Batch-wise purchases must have a Stock Type selected before saving.
+- **Status:** Applied
+
+## 2026-12-29 — Send isExtraRawMaterial and rawMaterialCatId in Raw Material Distribution save payload
+- **Date:** 2026-12-29
+- **Title:** Send isExtraRawMaterial and rawMaterialCatId in Raw Material Distribution save payload
+- **File:** `src/pages/Event/RawMaterialAllocationPage/index.jsx`
+- **What changed:** Added `isExtraRawMaterial` (`true` for extra/newly added items or categories, `false` otherwise) and `rawMaterialCatId` to each `eventRawMaterial` item in the save payload, and preserved `isExtraRawMaterial` / `rawMaterialCatId` when mapping fetched items.
+- **Why:** Backend save API now expects `isExtraRawMaterial` and `rawMaterialCatId` on `eventRawMaterial` entries.
+- **Status:** Applied
+
+## 2026-12-29 — Show only Type 1 template in Custom Package mode for all clients (except userId 359)
+- **Date:** 2026-12-29
+- **Title:** Show only Type 1 template in Custom Package mode for all clients (except userId 359)
+- **File:** `src/partials/modals/menu-report/SelectMenureport.jsx`
+- **What changed:** Updated the `mode === "package"` template filter so all clients see only `Type 1` templates, while preserving the existing `Type 19` / `Type 20` rule for `userId === "359"`.
+- **Why:** Restrict Custom Package report selection to `Type 1` for all clients while keeping Aroma Caterers (`359`) unchanged.
+- **Status:** Applied
+
+## 2026-12-29 — Auto-add category tab when adding extra item from missing category
+- **Date:** 2026-12-29
+- **Title:** Auto-add category tab when adding extra item from missing category
+- **File:** `src/pages/Event/RawMaterialAllocationPage/AddRawMaterial.jsx`, `src/pages/Event/RawMaterialAllocationPage/index.jsx`
+- **What changed:** Included `rawMaterialCategoryId` and `rawMaterialCategory` in `AddRawMaterial.jsx` row data, and updated `handleSaveNewMaterial` in `RawMaterialAllocationPage/index.jsx` to create and switch to a new category tab if the added item's category does not have a tab yet (or switch to its existing tab).
+- **Why:** Users adding an extra raw material from a category not yet in the event's category tabs need that category tab added automatically.
+- **Status:** Applied
+
+## 2026-12-29 — Pass rawMaterialId for newly added items in Raw Material Distribution
+- **Date:** 2026-12-29
+- **Title:** Pass rawMaterialId for newly added items in Raw Material Distribution
+- **File:** `src/pages/Event/RawMaterialAllocationPage/AddRawMaterial.jsx`, `src/pages/Event/RawMaterialAllocationPage/index.jsx`
+- **What changed:** Set `rawMaterialId: selectedMaterial.id || null` in `AddRawMaterial.jsx` when creating a new row, and updated `RawMaterialAllocationPage/index.jsx` save payload to send `item.rawMaterialId || null` instead of forcing `null` when `isNewRow` is true.
+- **Why:** Newly added extra items selected from the raw material dropdown were sending `rawMaterialId: null` in the save payload.
+- **Status:** Applied
+
 ## 2026-12-28 — Add isShowCashAmount, isShowChequeAmount, isAdvance toggles for Lock Report
 - **Date:** 2026-12-28
 - **Title:** Add isShowCashAmount, isShowChequeAmount, isAdvance toggles for Lock Report

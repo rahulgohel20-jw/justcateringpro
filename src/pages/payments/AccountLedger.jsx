@@ -559,6 +559,12 @@ const AccountLedger = () => {
                     defaultMessage="Date"
                   />
                 </th>
+                <th className="px-4 py-3 text-center text-xs font-medium text-gray-600 uppercase tracking-wider min-w-[110px]">
+                  <FormattedMessage
+                    id="COMMON.DUE_DATE"
+                    defaultMessage="Due Date"
+                  />
+                </th>
                 <th className="px-4 py-3 text-center text-xs font-medium text-gray-600 uppercase tracking-wider min-w-[80px]">
                   <FormattedMessage
                     id="COMMON.TYPE"
@@ -620,6 +626,7 @@ const AccountLedger = () => {
                     <td className="px-4 py-4 text-center text-sm text-gray-900">{row.invoiceNo}</td>
                     <td className="px-4 py-4 text-center text-sm text-gray-900">{row.accountName}</td>
                     <td className="px-4 py-4 text-center text-sm text-gray-900">{row.date ?? "-"}</td>
+                    <td className="px-4 py-4 text-center text-sm text-gray-900">{row.dueDate || "-"}</td>
                     <td className="px-4 py-4 text-center text-sm">
                       <span className={`inline-flex px-3 py-1 text-xs font-medium rounded-full ${row.type === "CP" ? "bg-blue-100 text-blue-700" : "bg-teal-100 text-teal-700"
                         }`}>

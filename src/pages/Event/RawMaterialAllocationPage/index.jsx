@@ -54,7 +54,9 @@ const formatItems = (items, lang) =>
     return {
       id: index + 1,
       rawMaterialId: item.rawMaterialId || item.id || 0,
+      rawMaterialCatId: item.rawMaterialCatId || item.rawMaterialCategoryId || 0,
       isExtraItem: !!item.extraItemName,
+      isExtraRawMaterial: Boolean(item.isExtraRawMaterial || item.extraItemName),
       material:
         (lang === "gu"
           ? item.rawMaterialNameGuj
@@ -501,7 +503,47 @@ const checkSotStatus = async () => {
     setIsAddMaterialModal(true);
   };
 
-  const handleSaveNewMaterial = (newRowData) => {
+  const handleSaveNewMaterial = async (newRowData) => {
+    const itemCatId = Number(newRowData.rawMaterialCategoryId);
+    const activeCatId = Number(activeTab);
+
+    if (itemCatId && itemCatId !== activeCatId) {
+      if (hasUnsavedChanges && data.length > 0) {
+        await autoSave(false);
+      }
+
+      const existingTab = tabs.find((t) => Number(t.categoryId) === itemCatId);
+      if (existingTab) {
+        setActiveTab(existingTab.value);
+        await fetchRawMaterialItems(existingTab.categoryId);
+        setData((prev) => [...prev, { ...newRowData, id: prev.length + 1 }]);
+        setOriginalData((prev) => [
+          ...prev,
+          { ...newRowData, id: prev.length + 1 },
+        ]);
+        setHasUnsavedChanges(true);
+        return;
+      }
+
+      const catObj = newRowData.rawMaterialCategory || {
+        id: itemCatId,
+        nameEnglish: "Category",
+      };
+      if (
+        !rawCategoriesRef.current.some((c) => Number(c.id) === itemCatId)
+      ) {
+        rawCategoriesRef.current = [...rawCategoriesRef.current, catObj];
+      }
+      const newTab = formatTabs([catObj], currentLanguage)[0];
+      setTabs((prev) => [...prev, newTab]);
+      setActiveTab(newTab.value);
+      const newRow = { ...newRowData, id: 1 };
+      setData([newRow]);
+      setOriginalData([newRow]);
+      setHasUnsavedChanges(true);
+      return;
+    }
+
     const newRow = { ...newRowData, id: data.length + 1 };
     setData((prev) => [...prev, newRow]);
     setOriginalData((prev) => [...prev, newRow]);
@@ -985,10 +1027,16 @@ const payload = {
     return {
       eventRawMatFunctions,
       extraItem: (item.isNewRow || item.isExtraItem) ? item.material : "",
-      finalQty: parseFloat(item.finalQty) || 0,  
+      finalQty: parseFloat(item.finalQty) || 0,
+      isExtraRawMaterial: Boolean(
+        item.isNewRow || item.isExtraItem || item.isExtraRawMaterial,
+      ),
       place: item.place || "",
       qty: parseFloat(item.qty) || 0,
-      rawMaterialId: (item.isNewRow || item.isExtraItem) ? null : (item.rawMaterialId || null),
+      rawMaterialCatId: Number(
+        item.rawMaterialCategoryId || item.rawMaterialCatId || activeTab || 0,
+      ),
+      rawMaterialId: item.rawMaterialId || null,
       supplierId,
       totalprice: parseFloat(item.total) || 0,
       unitId: item.unitId || 0,

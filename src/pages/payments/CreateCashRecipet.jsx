@@ -50,6 +50,7 @@ const CreateCashRecipet = ({ isOpen, onClose, onSaveSuccess, editData }) => {
     cashId: "",
     partyId: "",
     paymentDate: "",
+    clearingDate: null,
     paymentMode: "",
     depositTo: "",
     referenceId: "",
@@ -286,11 +287,19 @@ const CreateCashRecipet = ({ isOpen, onClose, onSaveSuccess, editData }) => {
           const [day, month, year] = editData.voucherdate.split("/");
           parsedDate = new Date(`${year}-${month}-${day}`);
         }
+        let parsedClearingDate = null;
+        if (editData.clearingDate) {
+          const [cDay, cMonth, cYear] = String(editData.clearingDate).split("/");
+          if (cDay && cMonth && cYear) {
+            parsedClearingDate = new Date(`${cYear}-${cMonth}-${cDay}`);
+          }
+        }
 
         setFormData({
           accountname: editData.accountname ?? "",
           partyId: String(editData.vendorId ?? ""),
           paymentDate: parsedDate,
+          clearingDate: parsedClearingDate,
           paymentMode: editData.modeofpayment ?? "Bank Transfer",
           depositTo:
             editData.modeofpayment !== "Cash"
@@ -341,6 +350,7 @@ const CreateCashRecipet = ({ isOpen, onClose, onSaveSuccess, editData }) => {
           accountname: "",
           partyId: "",
           paymentDate: "",
+          clearingDate: null,
           paymentMode: "",
           depositTo: "",
           referenceId: "",
@@ -432,6 +442,10 @@ const CreateCashRecipet = ({ isOpen, onClose, onSaveSuccess, editData }) => {
               ? Number(formData.cashId)
               : null,
           cgst: cgstAmt,
+          clearingDate:
+            formData.paymentMode === "Cheque" && formData.clearingDate
+              ? formatDate(formData.clearingDate)
+              : "",
           eventId: Number(firstRow?.eventname) || null,
           id: editData.paymentId,
           igst: igstAmt,
@@ -499,6 +513,10 @@ const CreateCashRecipet = ({ isOpen, onClose, onSaveSuccess, editData }) => {
               ? Number(formData.cashId)
               : null,
           cgst: cgstAmt,
+          clearingDate:
+            formData.paymentMode === "Cheque" && formData.clearingDate
+              ? formatDate(formData.clearingDate)
+              : "",
           igst: igstAmt,
           includeGST,
           isPurchase: resolvedIsPurchase,
@@ -519,12 +537,18 @@ const CreateCashRecipet = ({ isOpen, onClose, onSaveSuccess, editData }) => {
             ),
           userId: Number(userId),
           vendorCat: formData.vendorCat,
-          vendorEventsPayment: selectedEventRows.map((row) => ({
-            eventId: Number(row.eventname) || null,
-            payAmount: 0,
-            receivedAmount: Number(row.payAmount) || 0,
-            settlementAmount: Number(row.settlementAmount) || 0,
-          })),
+          vendorEventsPayment: selectedEventRows.map((row) => {
+            const matched = eventData.find(
+              (e) => Number(e.eventId) === Number(row.eventname),
+            );
+            return {
+              eventId: Number(row.eventname) || null,
+              isPurchase: Boolean(matched?.isPurchase ?? row.isPurchase),
+              payAmount: 0,
+              receivedAmount: Number(row.payAmount) || 0,
+              settlementAmount: Number(row.settlementAmount) || 0,
+            };
+          }),
           vendorId: Number(formData.partyId) || 0,
         };
 
@@ -724,6 +748,10 @@ const CreateCashRecipet = ({ isOpen, onClose, onSaveSuccess, editData }) => {
                               paymentMode: e.target.value,
                               depositTo: "",
                               cashId: "",
+                              clearingDate:
+                                e.target.value === "Cheque"
+                                  ? formData.clearingDate
+                                  : null,
                             });
                             if (errors.paymentMode)
                               setErrors((prev) => ({
@@ -840,6 +868,26 @@ const CreateCashRecipet = ({ isOpen, onClose, onSaveSuccess, editData }) => {
                       />
                     </div>
                   </div>
+
+                  {formData.paymentMode === "Cheque" && (
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4">
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                          Clearing Date
+                        </label>
+                        <DatePicker
+                          selected={formData.clearingDate}
+                          onChange={(date) =>
+                            setFormData({ ...formData, clearingDate: date })
+                          }
+                          dateFormat="dd/MM/yyyy"
+                          placeholderText="Select clearing date"
+                          className="w-full px-4 py-2.5 border border-gray-300 rounded-lg text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                          wrapperClassName="w-full"
+                        />
+                      </div>
+                    </div>
+                  )}
 
                   {/* Row 3 — Remarks, Total Pay Amount, Settlement Amount */}
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
@@ -968,7 +1016,7 @@ const CreateCashRecipet = ({ isOpen, onClose, onSaveSuccess, editData }) => {
                                 }
                                 options={(eventData || []).map((event) => ({
                                   value: event.eventId,
-                                  label: `${event.eventName} (${event.eventDate})`,
+                                  label: `${event.eventName} (${event.eventDate})${event.isPurchase && event.billno ? ` - ${event.billno}` : ""}`,
                                 }))}
                                 style={{ width: "100%" }}
                                 status={
@@ -1021,6 +1069,41 @@ const CreateCashRecipet = ({ isOpen, onClose, onSaveSuccess, editData }) => {
                                 <div className="w-8 h-8" />
                               )}
                             </div>
+
+                            {(() => {
+                              const selectedItem = (eventData || []).find(
+                                (e) => Number(e.eventId) === Number(row.eventname),
+                              );
+                              if (!selectedItem?.isPurchase) return null;
+                              return (
+                                <div className="col-span-3 grid grid-cols-2 gap-3 mt-1 mb-1">
+                                  <div>
+                                    <label className="block text-[11px] font-semibold text-gray-500 uppercase tracking-wide mb-1">
+                                      Bill No.
+                                    </label>
+                                    <input
+                                      type="text"
+                                      readOnly
+                                      disabled
+                                      value={selectedItem.billno || "-"}
+                                      className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm bg-gray-100 text-gray-600 cursor-not-allowed"
+                                    />
+                                  </div>
+                                  <div>
+                                    <label className="block text-[11px] font-semibold text-gray-500 uppercase tracking-wide mb-1">
+                                      Bill Added Date
+                                    </label>
+                                    <input
+                                      type="text"
+                                      readOnly
+                                      disabled
+                                      value={selectedItem.billAddedDate || "-"}
+                                      className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm bg-gray-100 text-gray-600 cursor-not-allowed"
+                                    />
+                                  </div>
+                                </div>
+                              );
+                            })()}
 
                             <div className="flex items-center justify-center pt-0.5"></div>
                           </div>
