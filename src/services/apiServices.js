@@ -2670,6 +2670,12 @@ export const DeleteStoreReq = (crId) => {
 export const GenerateAutoManualPoFromStoreReq = (srId, userId) => {
   return POST(`/storerequisition/generate-auto-manual-po?srId=${srId}&userId=${userId}`);
 };
+export const GetAllSrCodes = (userId) => {
+  return GET(`/storerequisition/getallsrcodes?userId=${userId}`);
+};
+export const GetStoreReqById = (crId) => {
+  return GET(`/storerequisition/getbycrid?crId=${crId}`);
+};
 
 export const GenerateSOT = (data) => {
   return POST(`/sot/generate`, data);

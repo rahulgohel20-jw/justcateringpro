@@ -1,7 +1,7 @@
 import { Fragment, useState, useEffect, useRef } from "react";
 import { Container } from "@/components/container";
 import { useParams, useNavigate } from "react-router-dom";
-import { Spin } from "antd";
+import { Spin, Switch } from "antd";
 import Swal from "sweetalert2";
 import {
   GetDailyStockManage,
@@ -12,8 +12,9 @@ import {
   GetStockTypeByUserId,
   SearchRawMaterial,
 } from "@/services/apiServices";
-import { Save } from "lucide-react";
+import { Save, ChevronDown, ChevronRight } from "lucide-react";
 import { useStockTypePermission } from "../../../hooks/useStockTypePermission";
+import { useModuleAccess } from "../../../hooks/useModuleAccess";
 
 const todayISO = () => new Date().toISOString().split("T")[0];
 
@@ -48,8 +49,12 @@ const AddDailyStock = () => {
 
   const [isSaving, setIsSaving] = useState(false);
   const [manageDate, setManageDate] = useState(todayISO());
-const [storeTypes, setStoreTypes] = useState([]);
-const [storeTypeId, setStoreTypeId] = useState("");
+  const [storeTypes, setStoreTypes] = useState([]);
+  const [storeTypeId, setStoreTypeId] = useState("");
+  const { hasModuleAccess } = useModuleAccess();
+  const canAccessBatchWise = hasModuleAccess("BatchWise Purchase");
+  const [batchWise, setBatchWise] = useState(false);
+  const [expandedRowId, setExpandedRowId] = useState(null);
   // True total item count per category, as reported by the server
   // (`totalElements`) — NOT the number of rows loaded on the client so far.
   const [categoryTotals, setCategoryTotals] = useState({});
@@ -59,21 +64,21 @@ const [storeTypeId, setStoreTypeId] = useState("");
   const loadingRef = useRef(false);
   const { filterStockTypes } = useStockTypePermission();
 
-useEffect(() => {
-  if (isViewMode || !userId) return;
+  useEffect(() => {
+    if (isViewMode || !userId) return;
 
-  GetStockTypeByUserId(JSON.parse(userId), 0)
-    .then((res) => {
-      const list = Array.isArray(res?.data?.data)
-        ? res.data.data
-        : [];
+    GetStockTypeByUserId(JSON.parse(userId), 0)
+      .then((res) => {
+        const list = Array.isArray(res?.data?.data)
+          ? res.data.data
+          : [];
 
-      setStoreTypes(filterStockTypes(list)); 
+        setStoreTypes(filterStockTypes(list));
 
-      setStoreTypeId("");
-    })
-    .catch((err) => console.error(err));
-}, []);
+        setStoreTypeId("");
+      })
+      .catch((err) => console.error(err));
+  }, []);
 
 
   // ── Fetch the view record ──
@@ -105,10 +110,20 @@ useEffect(() => {
     if (viewData.manageDate) {
       setManageDate(viewData.manageDate.split("/").reverse().join("-"));
     }
-if (viewData.storeTypeId != null) {
-  setStoreTypeId(viewData.storeTypeId);
-}
+    if (viewData.stockTypeId != null || viewData.storeTypeId != null) {
+      setStoreTypeId(String(viewData.stockTypeId ?? viewData.storeTypeId));
+    }
     const categories = viewData.categories || [];
+    const hasAnyBatchDetails =
+      Boolean(viewData.isBatchWise) ||
+      categories.some((cat) =>
+        (cat.items || []).some(
+          (item) =>
+            (Array.isArray(item.batchDetails) && item.batchDetails.length > 0) ||
+            (Array.isArray(item.batchList) && item.batchList.length > 0),
+        ),
+      );
+    setBatchWise(hasAnyBatchDetails);
 
     // Build tabs from categories
     const tabList = categories.map((cat) => ({
@@ -120,20 +135,43 @@ if (viewData.storeTypeId != null) {
     // Build rowsMap from all items across all categories
     const map = {};
     categories.forEach((cat) => {
-      const rows = (cat.items || []).map((item) => ({
-        _id: `${item.rawMaterialId}`,
-        rawMaterialId: item.rawMaterialId,
-        rawMaterialName: item.rawMaterialName,
-        catId: item.catId,
-        catName: item.catName,
-        unitId: item.unitId ?? 0,
-        unitName: item.unitName,
-        storeQty: item.storeQty ?? 0,
-        increaseQty: item.increaseQty ?? 0,
-        wastageQty: item.wastageQty ?? 0,
-        closingStock: item.closingStock ?? 0,
-        remarks: item.remarks ?? "",
-      }));
+      const rows = (cat.items || []).map((item, idx) => {
+        const rawBatches =
+          Array.isArray(item.batchDetails) && item.batchDetails.length > 0
+            ? item.batchDetails
+            : Array.isArray(item.batchList)
+              ? item.batchList
+              : [];
+        return {
+          _id: `${item.rawMaterialId}-${idx}`,
+          rawMaterialId: item.rawMaterialId,
+          rawMaterialName: item.rawMaterialName,
+          catId: item.catId,
+          catName: item.catName,
+          unitId: item.unitId ?? 0,
+          unitName: item.unitName,
+          storeQty: item.storeQty ?? 0,
+          increaseQty: item.increaseQty ?? 0,
+          wastageQty: item.wastageQty ?? 0,
+          closingStock: item.closingStock ?? 0,
+          remarks: item.remarks ?? "",
+          batchList: rawBatches.map((b, bIdx) => ({
+            _batchKey: `${item.rawMaterialId}-${b.batchNo || ""}-${b.stockTypeId ?? bIdx}`,
+            batchNo: b.batchNo || "",
+            expiryDate: b.expiryDate || "",
+            availableQty: b.availableQty ?? b.closingStock ?? 0,
+            rate: b.rate ?? null,
+            unitId: b.unitId ?? item.unitId ?? 0,
+            unitName: b.unitName || item.unitName || "",
+            stockTypeId: b.stockTypeId ?? null,
+            stockTypeName: b.stockTypeName || "",
+            storeQty: b.storeQty ?? b.availableQty ?? b.closingStock ?? 0,
+            increaseQty: b.increaseQty ?? 0,
+            wastageQty: b.wastageQty ?? 0,
+            remarks: b.remarks ?? "",
+          })),
+        };
+      });
       map[cat.catId] = {
         rows,
         page: 0,
@@ -206,64 +244,64 @@ if (viewData.storeTypeId != null) {
     }
   };
 
-const fetchSearchItems = async (catId, searchText, pageNum = 0) => {
-  if (loadingRef.current) return;
-  loadingRef.current = true;
-  setItemsLoading(true);
-  try {
-    // SearchRawMaterial is 1-based; this component's `page` is 0-based
-    const res = await SearchRawMaterial(
-      true,                      // isAsc
-      userId,
-      pageNum + 1,               // page
-      PAGE_SIZE,
-      encodeURIComponent(searchText),
-      undefined,                 // signal
-      false,                     // isPurchaseApproved
-      "",                        // purchaseApproveId
-      catId,                     // categoryId
-    );
+  const fetchSearchItems = async (catId, searchText, pageNum = 0) => {
+    if (loadingRef.current) return;
+    loadingRef.current = true;
+    setItemsLoading(true);
+    try {
+      // SearchRawMaterial is 1-based; this component's `page` is 0-based
+      const res = await SearchRawMaterial(
+        true,                      // isAsc
+        userId,
+        pageNum + 1,               // page
+        PAGE_SIZE,
+        encodeURIComponent(searchText),
+        undefined,                 // signal
+        false,                     // isPurchaseApproved
+        "",                        // purchaseApproveId
+        catId,                     // categoryId
+      );
 
-    const data = res?.data?.data || {};
-    const items = data["Raw Material Details"] || [];
-    const totalItems = Number(data.totalItems) || 0;
+      const data = res?.data?.data || {};
+      const items = data["Raw Material Details"] || [];
+      const totalItems = Number(data.totalItems) || 0;
 
-    // Rows already loaded for this category (keeps closingStock + unsaved edits)
-    const masterById = new Map(
-      (rowsMap[catId]?.rows || []).map((r) => [String(r._id), r]),
-    );
+      // Rows already loaded for this category (keeps closingStock + unsaved edits)
+      const masterById = new Map(
+        (rowsMap[catId]?.rows || []).map((r) => [String(r._id), r]),
+      );
 
-    const newRows = items.map((item) => {
-      const rmId = item.id ?? item.rawMaterialId;
-      const existing = masterById.get(String(rmId));
-      if (existing) return existing;
+      const newRows = items.map((item) => {
+        const rmId = item.id ?? item.rawMaterialId;
+        const existing = masterById.get(String(rmId));
+        if (existing) return existing;
 
-      return {
-        _id: `${rmId}`,
-        rawMaterialId: rmId,
-        rawMaterialName: item.nameEnglish ?? item.rawMaterialName ?? "",
-        catId: item.rawMaterialCategoryId ?? item.rawMateriaCatlId ?? catId,
-        catName: item.categoryName ?? "",
-        unitId: item.unitId ?? item.unit?.id ?? 0,
-        unitName: item.unitName ?? item.unit?.nameEnglish ?? "",
-        storeQty: 0,
-        increaseQty: 0,
-        wastageQty: 0,
-        closingStock: 0, // not returned by this API
-        remarks: "",
-      };
-    });
+        return {
+          _id: `${rmId}`,
+          rawMaterialId: rmId,
+          rawMaterialName: item.nameEnglish ?? item.rawMaterialName ?? "",
+          catId: item.rawMaterialCategoryId ?? item.rawMateriaCatlId ?? catId,
+          catName: item.categoryName ?? "",
+          unitId: item.unitId ?? item.unit?.id ?? 0,
+          unitName: item.unitName ?? item.unit?.nameEnglish ?? "",
+          storeQty: 0,
+          increaseQty: 0,
+          wastageQty: 0,
+          closingStock: 0, // not returned by this API
+          remarks: "",
+        };
+      });
 
-    setRows((prev) => (pageNum === 0 ? newRows : [...prev, ...newRows]));
-    setPage(pageNum);
-    setHasMore((pageNum + 1) * PAGE_SIZE < totalItems);
-  } catch (error) {
-    console.error(error);
-  } finally {
-    loadingRef.current = false;
-    setItemsLoading(false);
-  }
-};
+      setRows((prev) => (pageNum === 0 ? newRows : [...prev, ...newRows]));
+      setPage(pageNum);
+      setHasMore((pageNum + 1) * PAGE_SIZE < totalItems);
+    } catch (error) {
+      console.error(error);
+    } finally {
+      loadingRef.current = false;
+      setItemsLoading(false);
+    }
+  };
 
   // NOTE: This effect previously re-ran (and force-refetched fresh data from
   // the server) every time `activeTab` changed, even when the search box was
@@ -274,45 +312,45 @@ const fetchSearchItems = async (catId, searchText, pageNum = 0) => {
   // hitting the server again. Only fetch fresh if this tab has never been
   // loaded before.
   useEffect(() => {
-  if (isViewMode) return;
-  if (!activeTab ) return;
+    if (isViewMode) return;
+    if (!activeTab) return;
 
-  setRows([]);
-  setRowsMap({});
-  setCategoryTotals({});
-  setPage(0);
-  setHasMore(true);
+    setRows([]);
+    setRowsMap({});
+    setCategoryTotals({});
+    setPage(0);
+    setHasMore(true);
 
-  fetchItems(activeTab, 0, []);
-}, [storeTypeId]);
+    fetchItems(activeTab, 0, []);
+  }, [storeTypeId]);
 
-useEffect(() => {
-  if (isViewMode) return;
-  const timer = setTimeout(() => {
-    if (!activeTab) return;                
-    const searchText = search.trim();
+  useEffect(() => {
+    if (isViewMode) return;
+    const timer = setTimeout(() => {
+      if (!activeTab) return;
+      const searchText = search.trim();
 
-    if (searchText.length >= 2) {
-      setRows([]);
-      setPage(0);
-      setHasMore(true);
-      fetchSearchItems(activeTab, searchText, 0);
-    } else if (searchText.length === 0) {
-      if (rowsMap[activeTab]) {
-        setRows(rowsMap[activeTab].rows);
-        setPage(rowsMap[activeTab].page);
-        setHasMore(rowsMap[activeTab].hasMore);
-      } else {
+      if (searchText.length >= 2) {
         setRows([]);
         setPage(0);
         setHasMore(true);
-        fetchItems(activeTab, 0, []);
+        fetchSearchItems(activeTab, searchText, 0);
+      } else if (searchText.length === 0) {
+        if (rowsMap[activeTab]) {
+          setRows(rowsMap[activeTab].rows);
+          setPage(rowsMap[activeTab].page);
+          setHasMore(rowsMap[activeTab].hasMore);
+        } else {
+          setRows([]);
+          setPage(0);
+          setHasMore(true);
+          fetchItems(activeTab, 0, []);
+        }
       }
-    }
-  }, 500);
-  return () => clearTimeout(timer);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-}, [search, activeTab]);
+    }, 500);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [search, activeTab]);
 
   const fetchItems = async (catId, pageNum, existingRows) => {
     if (loadingRef.current) return;
@@ -338,6 +376,23 @@ useEffect(() => {
         wastageQty: item.wastageQty ?? 0,
         closingStock: item.closingStock ?? 0,
         remarks: item.remarks ?? "",
+        batchList: Array.isArray(item.batchList)
+          ? item.batchList.map((b, bIdx) => ({
+            _batchKey: `${item.rawMaterialId}-${b.batchNo || ""}-${b.stockTypeId ?? bIdx}`,
+            batchNo: b.batchNo || "",
+            expiryDate: b.expiryDate || "",
+            availableQty: b.availableQty ?? 0,
+            rate: b.rate ?? null,
+            unitId: b.unitId ?? item.unitId ?? 0,
+            unitName: b.unitName || item.unitName || "",
+            stockTypeId: b.stockTypeId ?? null,
+            stockTypeName: b.stockTypeName || "",
+            storeQty: b.availableQty ?? 0,
+            increaseQty: 0,
+            wastageQty: 0,
+            remarks: "",
+          }))
+          : [],
       }));
 
       const merged = [...existingRows, ...newRows];
@@ -476,6 +531,60 @@ useEffect(() => {
     });
   };
 
+  const handleBatchChange = (rowId, batchKey, field, rawValue) => {
+    if (field !== "remarks" && !isValidDecimal2(rawValue)) return;
+
+    const applyBatchUpdate = (row) => {
+      if (row._id !== rowId) return row;
+      const nextBatches = (row.batchList || []).map((b) => {
+        if (b._batchKey !== batchKey) return b;
+        if (field === "remarks") return { ...b, remarks: rawValue };
+
+        const val = rawValue === "" ? 0 : Number(rawValue);
+        const actual = Number(b.availableQty) || 0;
+        let next = { ...b, [field]: rawValue };
+
+        if (field === "storeQty") {
+          const diff = round2(val - actual);
+          next.increaseQty = diff > 0 ? diff : 0;
+          next.wastageQty = diff < 0 ? Math.abs(diff) : 0;
+        } else if (field === "increaseQty") {
+          next.storeQty = round2(actual + val - (Number(b.wastageQty) || 0));
+        } else if (field === "wastageQty") {
+          next.storeQty = round2(actual + (Number(b.increaseQty) || 0) - val);
+        }
+        return next;
+      });
+
+      const sumStore = round2(
+        nextBatches.reduce((s, b) => s + (Number(b.storeQty) || 0), 0),
+      );
+      const sumInc = round2(
+        nextBatches.reduce((s, b) => s + (Number(b.increaseQty) || 0), 0),
+      );
+      const sumWastage = round2(
+        nextBatches.reduce((s, b) => s + (Number(b.wastageQty) || 0), 0),
+      );
+
+      return {
+        ...row,
+        batchList: nextBatches,
+        storeQty: sumStore,
+        increaseQty: sumInc,
+        wastageQty: sumWastage,
+      };
+    };
+
+    setRows((prev) => prev.map(applyBatchUpdate));
+    setRowsMap((m) => {
+      const master = m[activeTab]?.rows || [];
+      return {
+        ...m,
+        [activeTab]: { ...m[activeTab], rows: master.map(applyBatchUpdate) },
+      };
+    });
+  };
+
   const handleSave = async () => {
     setIsSaving(true);
     try {
@@ -487,17 +596,51 @@ useEffect(() => {
       const allRows = Object.values(snapshot).flatMap((v) => v.rows ?? []);
 
       const changedItems = allRows
-        .filter((r) => Number(r.storeQty) !== Number(r.closingStock))
-        .map((r) => ({
-          rawMaterialId: r.rawMaterialId,
-          rawCatId: Number(r.catId) || 0,
-          unitId: Number(r.unitId) || 0,
-          storeQty: round2(r.storeQty) || 0,
-          increaseQty: round2(r.increaseQty) || 0,
-          wastageQty: round2(r.wastageQty) || 0,
-          closingStock: Number(r.closingStock) || 0,
-          remarks: r.remarks || "",
-        }));
+        .filter((r) => {
+          if (Number(r.storeQty) !== Number(r.closingStock)) return true;
+          if (
+            batchWise &&
+            (r.batchList || []).some(
+              (b) =>
+                (!storeTypeId || Number(b.stockTypeId) === Number(storeTypeId)) &&
+                (Number(b.storeQty) !== Number(b.availableQty) ||
+                  (b.remarks || "").trim() !== ""),
+            )
+          ) {
+            return true;
+          }
+          return false;
+        })
+        .map((r) => {
+          const visibleBatches = batchWise
+            ? (r.batchList || []).filter(
+              (b) =>
+                !storeTypeId || Number(b.stockTypeId) === Number(storeTypeId),
+            )
+            : [];
+          return {
+            batchDetails: batchWise
+              ? visibleBatches.map((b) => ({
+                batchNo: b.batchNo || "",
+                closingStock: Number(b.availableQty) || 0,
+                increaseQty: round2(b.increaseQty) || 0,
+                remarks: b.remarks || "",
+                stockTypeId: Number(b.stockTypeId) || Number(storeTypeId) || 0,
+                storeQty: round2(b.storeQty) || 0,
+                unitId: Number(b.unitId) || Number(r.unitId) || 0,
+                wastageQty: round2(b.wastageQty) || 0,
+              }))
+              : [],
+            rawMaterialId: r.rawMaterialId,
+            rawCatId: Number(r.catId) || 0,
+            unitId: Number(r.unitId) || 0,
+            storeQty: round2(r.storeQty) || 0,
+            increaseQty: round2(r.increaseQty) || 0,
+            wastageQty: round2(r.wastageQty) || 0,
+            closingStock: Number(r.closingStock) || 0,
+            remarks: r.remarks || "",
+          };
+        });
 
       if (changedItems.length === 0) {
         Swal.fire({
@@ -515,12 +658,13 @@ useEffect(() => {
       };
 
       const payload = {
+        isBatchWise: batchWise,
         manageDate: formatDate(manageDate),
         userId: Number(userId) || 0,
-         stockTypeId: Number(storeTypeId) || null,
+        stockTypeId: Number(storeTypeId) || 0,
         items: changedItems,
       };
-console.log("storeTypeId:", storeTypeId);
+      console.log("storeTypeId:", storeTypeId);
       const res = await AddDailyStockManage(payload);
       if (res.data.success) {
         Swal.fire({
@@ -601,27 +745,47 @@ console.log("storeTypeId:", storeTypeId);
                 className="border border-gray-200 rounded-xl px-3 py-2 text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-[#005BA8]/20 focus:border-[#005BA8] transition"
               />
             </div>
-          <div className="flex flex-col gap-1">
-  <label className="text-xs text-gray-500 font-medium">Stock Type</label>
-{isViewMode ? (
-  <div className="border border-gray-100 bg-gray-50 rounded-xl px-3 py-2 text-sm text-gray-600 select-none">
-    {viewData?.stockTypeName || "—"}
-  </div>
-) : (
- <select
-  value={storeTypeId}
-  onChange={(e) => setStoreTypeId(e.target.value)}
->
-  <option value="">Select Stock Type</option>
+            <div className="flex flex-col gap-1">
+              <label className="text-xs text-gray-500 font-medium">Stock Type</label>
+              {isViewMode ? (
+                <div className="border border-gray-100 bg-gray-50 rounded-xl px-3 py-2 text-sm text-gray-600 select-none">
+                  {viewData?.stockTypeName || "—"}
+                </div>
+              ) : (
+                <select
+                  value={storeTypeId}
+                  onChange={(e) => setStoreTypeId(e.target.value)}
+                >
+                  <option value="">Select Stock Type</option>
 
-  {storeTypes.map((st) => (
-    <option key={st.id} value={st.id}>
-      {st.nameEnglish}
-    </option>
-  ))}
-</select>
-)}
-</div>
+                  {storeTypes.map((st) => (
+                    <option key={st.id} value={st.id}>
+                      {st.nameEnglish}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </div>
+            {canAccessBatchWise && !isViewMode && (
+              <div className="flex flex-col gap-1">
+                <label className="text-xs text-gray-500 font-medium">
+                  Batch Wise
+                </label>
+                <div className="flex items-center gap-2 border border-gray-200 rounded-xl px-3 py-2 bg-white">
+                  <Switch
+                    size="small"
+                    checked={batchWise}
+                    onChange={(checked) => {
+                      setBatchWise(checked);
+                      if (!checked) setExpandedRowId(null);
+                    }}
+                  />
+                  <span className="text-xs font-medium text-gray-700">
+                    {batchWise ? "On" : "Off"}
+                  </span>
+                </div>
+              </div>
+            )}
             <div className="flex items-center gap-3 flex-wrap">
               {!isViewMode && (
                 <div className="flex items-end gap-2 pb-0.5">
@@ -658,20 +822,18 @@ console.log("storeTypeId:", storeTypeId);
                 <button
                   key={tab.id}
                   onClick={() => setActiveTab(tab.id)}
-                  className={`flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-semibold transition-all ${
-                    activeTab === tab.id
-                      ? "bg-[#005BA8] text-white shadow-sm"
-                      : "bg-white border border-gray-200 text-gray-600 hover:border-[#005BA8] hover:text-[#005BA8]"
-                  }`}
+                  className={`flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-semibold transition-all ${activeTab === tab.id
+                    ? "bg-[#005BA8] text-white shadow-sm"
+                    : "bg-white border border-gray-200 text-gray-600 hover:border-[#005BA8] hover:text-[#005BA8]"
+                    }`}
                 >
                   {tab.nameEnglish}
                   {(categoryTotals[tab.id] !== undefined || rowsMap[tab.id]) && (
                     <span
-                      className={`text-xs px-1.5 py-0.5 rounded-full font-medium ${
-                        activeTab === tab.id
-                          ? "bg-white/20 text-white"
-                          : "bg-gray-100 text-gray-500"
-                      }`}
+                      className={`text-xs px-1.5 py-0.5 rounded-full font-medium ${activeTab === tab.id
+                        ? "bg-white/20 text-white"
+                        : "bg-gray-100 text-gray-500"
+                        }`}
                     >
                       {categoryTotals[tab.id] ?? rowsMap[tab.id].rows.length}
                     </span>
@@ -727,9 +889,10 @@ console.log("storeTypeId:", storeTypeId);
                   "Manage Qty",
                   "Wastage/Damage Qty",
                   "Remarks",
-                ].map((h) => (
+                  ...(batchWise ? [""] : []),
+                ].map((h, i) => (
                   <th
-                    key={h}
+                    key={h || `col-${i}`}
                     className="px-3 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide text-left"
                   >
                     {h}
@@ -741,97 +904,278 @@ console.log("storeTypeId:", storeTypeId);
             <tbody className="divide-y divide-gray-100">
               {filteredRows.length === 0 && !itemsLoading ? (
                 <tr>
-                  <td colSpan={8} className="text-center py-12 text-gray-400 text-sm">
+                  <td colSpan={batchWise ? 9 : 8} className="text-center py-12 text-gray-400 text-sm">
                     No items found.
                   </td>
                 </tr>
               ) : (
-                filteredRows.map((row, idx) => (
-                  <tr key={row._id} className="hover:bg-gray-50/60 transition-colors">
-                    <td className="px-3 py-2.5 text-center text-gray-400 font-medium text-xs">
-                      {idx + 1}
-                    </td>
-                    <td className="px-3 py-2.5 font-medium text-gray-800 text-sm">
-                      {row.rawMaterialName}
-                    </td>
-                    <td className="px-3 py-2.5 text-xs text-gray-500 font-medium">
-                      {row.unitName}
-                    </td>
-                    {/* Actual Stock (closingStock) */}
-                    <td className="px-3 py-2.5">
-                      <div className="w-full border border-gray-100 bg-gray-50 rounded-lg px-2.5 py-1.5 text-sm font-medium text-right text-gray-500 select-none">
-                        {row.closingStock}
-                      </div>
-                    </td>
-                    {/* Physical Stock Qty */}
-                    <td className="px-3 py-2.5">
-                      {isViewMode ? (
-                        <div className="w-full border border-gray-100 bg-gray-50 rounded-lg px-2.5 py-1.5 text-sm font-medium text-right text-gray-600 select-none">
-                          {row.storeQty}
-                        </div>
-                      ) : (
-                        <input
-                          type="tel"
-                          min={0}
-                          step="0.01"
-                          value={row.storeQty}
-                          onChange={(e) => handleChange(row._id, "storeQty", e.target.value)}
-                          className="w-full border border-gray-200 rounded-lg px-2.5 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#005BA8]/20 focus:border-[#005BA8] transition text-right text-gray-700"
-                        />
+                filteredRows.map((row, idx) => {
+                  const visibleBatches = (row.batchList || []).filter(
+                    (b) =>
+                      !storeTypeId ||
+                      Number(b.stockTypeId) === Number(storeTypeId),
+                  );
+                  const hasBatches = batchWise && visibleBatches.length > 0;
+                  const isExpanded = hasBatches && expandedRowId === row._id;
+
+                  return (
+                    <Fragment key={row._id}>
+                      <tr className="hover:bg-gray-50/60 transition-colors">
+                        <td className="px-3 py-2.5 text-center text-gray-400 font-medium text-xs">
+                          <div className="flex items-center justify-center gap-1">
+
+                            <span>{idx + 1}</span>
+                          </div>
+                        </td>
+                        <td className="px-3 py-2.5 font-medium text-gray-800 text-sm">
+                          <div className="flex items-center gap-2">
+                            <span>{row.rawMaterialName}</span>
+                            {hasBatches && (
+                              <span className="whitespace-nowrap text-[10px] font-semibold px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200">
+                                {visibleBatches.length} Batch{visibleBatches.length > 1 ? "es" : ""}
+                              </span>
+                            )}
+                          </div>
+                        </td>
+                        <td className="px-3 py-2.5 text-xs text-gray-500 font-medium">
+                          {row.unitName}
+                        </td>
+                        {/* Actual Stock (closingStock) */}
+                        <td className="px-3 py-2.5">
+                          <div className="w-full border border-gray-100 bg-gray-50 rounded-lg px-2.5 py-1.5 text-sm font-medium text-right text-gray-500 select-none">
+                            {row.closingStock}
+                          </div>
+                        </td>
+                        {/* Physical Stock Qty */}
+                        <td className="px-3 py-2.5">
+                          {isViewMode ? (
+                            <div className="w-full border border-gray-100 bg-gray-50 rounded-lg px-2.5 py-1.5 text-sm font-medium text-right text-gray-600 select-none">
+                              {row.storeQty}
+                            </div>
+                          ) : (
+                            <input
+                              type="tel"
+                              min={0}
+                              step="0.01"
+                              value={row.storeQty}
+                              onChange={(e) => handleChange(row._id, "storeQty", e.target.value)}
+                              className="w-full border border-gray-200 rounded-lg px-2.5 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#005BA8]/20 focus:border-[#005BA8] transition text-right text-gray-700"
+                            />
+                          )}
+                        </td>
+                        {/* Manage Qty (increaseQty) — max 2 decimal places */}
+                        <td className="px-3 py-2.5">
+                          {isViewMode ? (
+                            <div className="w-full border border-green-100 bg-green-50 rounded-lg px-2.5 py-1.5 text-sm font-medium text-right text-green-700 select-none">
+                              {row.increaseQty}
+                            </div>
+                          ) : (
+                            <input
+                              type="tel"
+                              min={0}
+                              step="0.01"
+                              value={row.increaseQty}
+                              onChange={(e) => handleChange(row._id, "increaseQty", e.target.value)}
+                              className="w-full border border-green-200 rounded-lg px-2.5 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-green-500/20 focus:border-green-500 transition text-right text-green-700"
+                            />
+                          )}
+                        </td>
+                        {/* Wastage Qty — max 2 decimal places */}
+                        <td className="px-3 py-2.5">
+                          {isViewMode ? (
+                            <div className="w-full border border-red-100 bg-red-50 rounded-lg px-2.5 py-1.5 text-sm font-medium text-right text-red-600 select-none">
+                              {row.wastageQty}
+                            </div>
+                          ) : (
+                            <input
+                              type="tel"
+                              min={0}
+                              step="0.01"
+                              value={row.wastageQty}
+                              onChange={(e) => handleChange(row._id, "wastageQty", e.target.value)}
+                              className="w-full border border-red-200 rounded-lg px-2.5 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-500 transition text-right text-red-600"
+                            />
+                          )}
+                        </td>
+                        {/* Remarks */}
+                        <td className="px-3 py-2.5">
+                          {isViewMode ? (
+                            <div className="w-full min-w-[140px] border border-gray-100 bg-gray-50 rounded-lg px-2.5 py-1.5 text-sm text-gray-600 select-none truncate">
+                              {row.remarks || "—"}
+                            </div>
+                          ) : (
+                            <input
+                              type="text"
+                              placeholder="Optional remark…"
+                              value={row.remarks}
+                              onChange={(e) => handleChange(row._id, "remarks", e.target.value)}
+                              className="w-full min-w-[140px] border border-gray-200 rounded-lg px-2.5 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#005BA8]/20 focus:border-[#005BA8] transition text-gray-700"
+                            />
+                          )}
+                        </td>
+                        {batchWise && (
+                          <td className="px-2 py-2.5 text-center w-10">
+                            {hasBatches && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setExpandedRowId((p) =>
+                                    p === row._id ? null : row._id,
+                                  )
+                                }
+                                className="p-1 rounded-md hover:bg-blue-50 text-blue-600 inline-flex items-center justify-center"
+                                title={isExpanded ? "Collapse batches" : "Expand batches"}
+                              >
+                                {isExpanded ? (
+                                  <ChevronDown size={16} />
+                                ) : (
+                                  <ChevronRight size={16} />
+                                )}
+                              </button>
+                            )}
+                          </td>
+                        )}
+                      </tr>
+
+                      {isExpanded && (
+                        <tr className="bg-blue-50/30">
+                          <td colSpan={9} className="px-6 py-3">
+                            <div className="rounded-xl border border-blue-200 bg-white overflow-hidden shadow-xs">
+                              <div className="px-3 py-2 bg-blue-50/70 border-b border-blue-100 flex items-center justify-between">
+                                <span className="text-xs font-semibold text-blue-800 uppercase tracking-wide">
+                                  Batch Wise Stock — {row.rawMaterialName}
+                                </span>
+                              </div>
+                              <table className="w-full text-xs">
+                                <thead className="bg-slate-50 text-slate-600 border-b border-slate-200">
+                                  <tr>
+                                    <th className="px-3 py-2 text-left">Batch No.</th>
+                                    <th className="px-3 py-2 text-left">Expiry Date</th>
+                                    <th className="px-3 py-2 text-left">Godown</th>
+                                    <th className="px-3 py-2 text-left">Unit</th>
+                                    <th className="px-3 py-2 text-right">Actual Stock</th>
+                                    <th className="px-3 py-2 text-right">Physical Stock Qty</th>
+                                    <th className="px-3 py-2 text-right">Manage Qty</th>
+                                    <th className="px-3 py-2 text-right">Wastage/Damage Qty</th>
+                                    <th className="px-3 py-2 text-left">Remarks</th>
+                                  </tr>
+                                </thead>
+                                <tbody className="divide-y divide-slate-100">
+                                  {visibleBatches.map((b) => (
+                                    <tr key={b._batchKey} className="hover:bg-slate-50/60">
+                                      <td className="px-3 py-2 font-semibold text-slate-800">
+                                        {b.batchNo || "—"}
+                                      </td>
+                                      <td className="px-3 py-2 text-slate-600">
+                                        {b.expiryDate || "—"}
+                                      </td>
+                                      <td className="px-3 py-2">
+                                        <span className="inline-flex items-center px-2 py-0.5 rounded bg-blue-50 text-blue-700 font-medium">
+                                          {b.stockTypeName || "—"}
+                                        </span>
+                                      </td>
+                                      <td className="px-3 py-2 text-slate-500">
+                                        {b.unitName || row.unitName}
+                                      </td>
+                                      <td className="px-3 py-2 text-right font-medium text-slate-600">
+                                        {b.availableQty}
+                                      </td>
+                                      <td className="px-3 py-2">
+                                        {isViewMode ? (
+                                          <div className="w-24 ml-auto border border-gray-100 bg-gray-50 rounded-md px-2 py-1 text-right text-gray-600">
+                                            {b.storeQty}
+                                          </div>
+                                        ) : (
+                                          <input
+                                            type="tel"
+                                            value={b.storeQty}
+                                            onChange={(e) =>
+                                              handleBatchChange(
+                                                row._id,
+                                                b._batchKey,
+                                                "storeQty",
+                                                e.target.value,
+                                              )
+                                            }
+                                            className="w-24 ml-auto block border border-gray-200 rounded-md px-2 py-1 text-right text-gray-700 focus:outline-none focus:ring-2 focus:ring-[#005BA8]/20"
+                                          />
+                                        )}
+                                      </td>
+                                      <td className="px-3 py-2">
+                                        {isViewMode ? (
+                                          <div className="w-24 ml-auto border border-green-100 bg-green-50 rounded-md px-2 py-1 text-right text-green-700">
+                                            {b.increaseQty}
+                                          </div>
+                                        ) : (
+                                          <input
+                                            type="tel"
+                                            value={b.increaseQty}
+                                            onChange={(e) =>
+                                              handleBatchChange(
+                                                row._id,
+                                                b._batchKey,
+                                                "increaseQty",
+                                                e.target.value,
+                                              )
+                                            }
+                                            className="w-24 ml-auto block border border-green-200 rounded-md px-2 py-1 text-right text-green-700 focus:outline-none focus:ring-2 focus:ring-green-500/20"
+                                          />
+                                        )}
+                                      </td>
+                                      <td className="px-3 py-2">
+                                        {isViewMode ? (
+                                          <div className="w-24 ml-auto border border-red-100 bg-red-50 rounded-md px-2 py-1 text-right text-red-600">
+                                            {b.wastageQty}
+                                          </div>
+                                        ) : (
+                                          <input
+                                            type="tel"
+                                            value={b.wastageQty}
+                                            onChange={(e) =>
+                                              handleBatchChange(
+                                                row._id,
+                                                b._batchKey,
+                                                "wastageQty",
+                                                e.target.value,
+                                              )
+                                            }
+                                            className="w-24 ml-auto block border border-red-200 rounded-md px-2 py-1 text-right text-red-600 focus:outline-none focus:ring-2 focus:ring-red-500/20"
+                                          />
+                                        )}
+                                      </td>
+                                      <td className="px-3 py-2">
+                                        {isViewMode ? (
+                                          <div className="w-full min-w-[120px] border border-gray-100 bg-gray-50 rounded-md px-2 py-1 text-gray-600">
+                                            {b.remarks || "—"}
+                                          </div>
+                                        ) : (
+                                          <input
+                                            type="text"
+                                            value={b.remarks}
+                                            onChange={(e) =>
+                                              handleBatchChange(
+                                                row._id,
+                                                b._batchKey,
+                                                "remarks",
+                                                e.target.value,
+                                              )
+                                            }
+                                            placeholder="Optional remark..."
+                                            className="w-full min-w-[120px] border border-gray-200 rounded-md px-2 py-1 text-gray-600 focus:outline-none focus:ring-2 focus:ring-[#005BA8]/20"
+                                          />
+                                        )}
+                                      </td>
+                                    </tr>
+                                  ))}
+                                </tbody>
+                              </table>
+                            </div>
+                          </td>
+                        </tr>
                       )}
-                    </td>
-                    {/* Manage Qty (increaseQty) — max 2 decimal places */}
-                    <td className="px-3 py-2.5">
-                      {isViewMode ? (
-                        <div className="w-full border border-green-100 bg-green-50 rounded-lg px-2.5 py-1.5 text-sm font-medium text-right text-green-700 select-none">
-                          {row.increaseQty}
-                        </div>
-                      ) : (
-                        <input
-                          type="tel"
-                          min={0}
-                          step="0.01"
-                          value={row.increaseQty}
-                          onChange={(e) => handleChange(row._id, "increaseQty", e.target.value)}
-                          className="w-full border border-green-200 rounded-lg px-2.5 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-green-500/20 focus:border-green-500 transition text-right text-green-700"
-                        />
-                      )}
-                    </td>
-                    {/* Wastage Qty — max 2 decimal places */}
-                    <td className="px-3 py-2.5">
-                      {isViewMode ? (
-                        <div className="w-full border border-red-100 bg-red-50 rounded-lg px-2.5 py-1.5 text-sm font-medium text-right text-red-600 select-none">
-                          {row.wastageQty}
-                        </div>
-                      ) : (
-                        <input
-                          type="tel"
-                          min={0}
-                          step="0.01"
-                          value={row.wastageQty}
-                          onChange={(e) => handleChange(row._id, "wastageQty", e.target.value)}
-                          className="w-full border border-red-200 rounded-lg px-2.5 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-500 transition text-right text-red-600"
-                        />
-                      )}
-                    </td>
-                    {/* Remarks */}
-                    <td className="px-3 py-2.5">
-                      {isViewMode ? (
-                        <div className="w-full min-w-[140px] border border-gray-100 bg-gray-50 rounded-lg px-2.5 py-1.5 text-sm text-gray-600 select-none truncate">
-                          {row.remarks || "—"}
-                        </div>
-                      ) : (
-                        <input
-                          type="text"
-                          placeholder="Optional remark…"
-                          value={row.remarks}
-                          onChange={(e) => handleChange(row._id, "remarks", e.target.value)}
-                          className="w-full min-w-[140px] border border-gray-200 rounded-lg px-2.5 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#005BA8]/20 focus:border-[#005BA8] transition text-gray-700"
-                        />
-                      )}
-                    </td>
-                  </tr>
-                ))
+                    </Fragment>
+                  );
+                })
               )}
             </tbody>
 
@@ -856,6 +1200,7 @@ console.log("storeTypeId:", storeTypeId);
                     {round2(tabWastage)}
                   </td>
                   <td className="px-3 py-3"></td>
+                  {batchWise && <td className="px-3 py-3"></td>}
                 </tr>
               </tfoot>
             )}
