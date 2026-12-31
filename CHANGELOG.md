@@ -10,6 +10,78 @@
 
 ---
 
+## 2026-12-31 — Make view-mode row _id unique per row in AddDailyStock
+- **Date:** 2026-12-31
+- **Title:** Make view-mode row _id unique per row in AddDailyStock
+- **File:** `src/pages/stockmanagement/daily-stock-manage/AddDailyStock.jsx`
+- **What changed:** Changed view-mode `_id` from `${item.rawMaterialId}` to `${item.rawMaterialId}-${idx}` so rows with the same `rawMaterialId` expand/collapse independently.
+- **Why:** Multiple rows sharing the same `rawMaterialId` had identical `_id`s, causing all of them to expand together when clicking one chevron.
+- **Status:** Applied
+
+## 2026-12-31 — Hydrate batchDetails in view/edit mode in AddDailyStock
+- **Date:** 2026-12-31
+- **Title:** Hydrate batchDetails in view/edit mode in AddDailyStock
+- **File:** `src/pages/stockmanagement/daily-stock-manage/AddDailyStock.jsx`
+- **What changed:** Updated `viewData` effect to read `batchDetails` (falling back to `batchList`), `stockTypeId`, and `isBatchWise`, automatically enabling `batchWise` when batch details are present and rendering read-only batch rows in view mode.
+- **Why:** `/store-manage/getbyid/{id}` returns batch-wise items under `batchDetails` and `stockTypeId`.
+- **Status:** Applied
+
+## 2026-12-31 — Send isBatchWise and batchDetails in AddDailyStock save payload
+- **Date:** 2026-12-31
+- **Title:** Send isBatchWise and batchDetails in AddDailyStock save payload
+- **File:** `src/pages/stockmanagement/daily-stock-manage/AddDailyStock.jsx`
+- **What changed:** Updated `handleSave` to include `isBatchWise: batchWise`, `stockTypeId: Number(storeTypeId) || 0`, and `batchDetails` per item (with `batchNo`, `closingStock`, `increaseQty`, `remarks`, `stockTypeId`, `storeQty`, `unitId`, `wastageQty`) when `batchWise` is enabled.
+- **Why:** Support saving batch-wise physical stock entries in `/store-manage/save`.
+- **Status:** Applied
+
+## 2026-12-31 — Move batch expand/collapse button to end column in AddDailyStock
+- **Date:** 2026-12-31
+- **Title:** Move batch expand/collapse button to end column in AddDailyStock
+- **File:** `src/pages/stockmanagement/daily-stock-manage/AddDailyStock.jsx`
+- **What changed:** Moved the batch expand/collapse chevron into a dedicated trailing `<td>` column after `Remarks` when `batchWise` is enabled, removed duplicate button markup, updated `colSpan` to `9`, and added `whitespace-nowrap` on the batch count badge.
+- **Why:** Keep the expand/collapse arrow cleanly aligned at the end of each row.
+- **Status:** Applied
+
+## 2026-12-31 — Add Batch Wise toggle and batch sub-table in Physical Stock (AddDailyStock)
+- **Date:** 2026-12-31
+- **Title:** Add Batch Wise toggle and batch sub-table in Physical Stock (AddDailyStock)
+- **File:** `src/pages/stockmanagement/daily-stock-manage/AddDailyStock.jsx`
+- **What changed:** Added a `Batch Wise` toggle gated by `hasModuleAccess("BatchWise Purchase")`, preserved `batchList` from `store-manage/load-today`, and rendered an expandable batch-wise sub-table (filtered by selected Stock Type if set) that updates parent row quantities when batch quantities are edited.
+- **Why:** Users with the BatchWise Purchase upgrade need to view and manage Physical Stock batch-wise when toggled on, while keeping normal behavior when toggled off.
+- **Status:** Applied
+
+## 2026-12-31 — Show Due Date (DD/MM/YYYY), Voucher, and Bill No. for Purchase items in Payments
+- **Date:** 2026-12-31
+- **Title:** Show Due Date (DD/MM/YYYY), Voucher, and Bill No. for Purchase items in Payments
+- **File:** `src/pages/payments/CreateBankPayment.jsx`
+- **What changed:** Replaced `Bill Added Date` with read-only `Due Date` (formatted `DD/MM/YYYY`), `Voucher`, and `Bill No.` fields when a `partyWiseEvents` item with `isPurchase: true` is selected in `CreateBankPayment.jsx`.
+- **Why:** Payments should display `dueDate` (`DD/MM/YYYY`), `voucher`, and `billno` instead of `billAddedDate`.
+- **Status:** Applied
+
+## 2026-12-31 — Merge duplicate raw materials by rawMaterialId across CR Code and SR Code in Auto Manual PO
+- **Date:** 2026-12-31
+- **Title:** Merge duplicate raw materials by rawMaterialId across CR Code and SR Code in Auto Manual PO
+- **File:** `src/pages/stockmanagement/auto-manual-po/AddAutoManualPO.jsx`
+- **What changed:** Added `mergeSourceItems` helper to combine matching `rawMaterialId` rows across CR Code and SR Code (summing `qty`, `extraQty`, `remainingChefRequestedQty`, and recalculating `total_price`) while cleanly reverting a source's contribution if cleared or changed.
+- **Why:** Selecting both CR Code and SR Code with overlapping raw materials should concat/combine them into a single row per raw material.
+- **Status:** Applied
+
+## 2026-12-31 — Preserve and combine items from both CR Code and SR Code in Auto Manual PO
+- **Date:** 2026-12-31
+- **Title:** Preserve and combine items from both CR Code and SR Code in Auto Manual PO
+- **File:** `src/pages/stockmanagement/auto-manual-po/AddAutoManualPO.jsx`
+- **What changed:** Tagged CR-loaded rows with `source: "cr"` and SR-loaded rows with `source: "sr"`, updating `handleCrCodeSelect` and `handleSrCodeSelect` to replace only their own source rows while preserving items from the other code and manual additions.
+- **Why:** Selecting both a CR code and an SR code should include items from both rather than overwriting each other.
+- **Status:** Applied
+
+## 2026-12-30 — Add Store Requisition (SR Code) dropdown and storeRequisitionId to Auto Manual PO
+- **Date:** 2026-12-30
+- **Title:** Add Store Requisition (SR Code) dropdown and storeRequisitionId to Auto Manual PO
+- **File:** `src/services/apiServices.js`, `src/pages/stockmanagement/auto-manual-po/AddAutoManualPO.jsx`
+- **What changed:** Added `GetAllSrCodes` (`/storerequisition/getallsrcodes`) and `GetStoreReqById` (`/storerequisition/getbycrid`) in `apiServices.js`, added a `Store Requisition` SR Code `Select` dropdown in `AddAutoManualPO.jsx` that loads raw material items via `GetStoreReqById`, and sent `storeRequisitionId` in the save/update payload.
+- **Why:** Allow creating an Auto Manual PO directly from a Store Requisition (`SR code`) and persisting `storeRequisitionId`.
+- **Status:** Applied
+
 ## 2026-12-30 — Add Contact Number column to ClientDashboard Events table
 - **Date:** 2026-12-30
 - **Title:** Add Contact Number column to ClientDashboard Events table

@@ -31,6 +31,8 @@ import {
   GetAllCrCodes,
   GetMaterialByCrcode,
   GetAllChefReq,
+  GetAllSrCodes,
+  GetStoreReqById,
 } from "@/services/apiServices";
 import AddContactName from "@/pages/master/MenuItemMaster/components/AddContactName";
 import Swal from "sweetalert2";
@@ -103,6 +105,10 @@ const AddAutoManualPO = () => {
   const [selectedCrCode, setSelectedCrCode] = useState(null);
   const [selectedCrId, setSelectedCrId] = useState(0);
   const [loadingCRItems, setLoadingCRItems] = useState(false);
+  const [srCodes, setSrCodes] = useState([]);
+  const [loadingSR, setLoadingSR] = useState(false);
+  const [selectedSrId, setSelectedSrId] = useState(null);
+  const [loadingSRItems, setLoadingSRItems] = useState(false);
 
   // Fetch full PO detail when editing
   useEffect(() => {
@@ -147,6 +153,7 @@ const AddAutoManualPO = () => {
     setIsPurchaseApproved(!!editData.isPurchaseApprove);
     setSelectedApprovedPurchaseId(editData.purchaseApproveRequestId || null);
     setSelectedCrId(editData.crId || 0);
+    setSelectedSrId(editData.storeRequisitionId || null);
     if (editData.crCode || editData.crcode) {
       setSelectedCrCode(editData.crCode || editData.crcode);
     }
@@ -214,7 +221,20 @@ const AddAutoManualPO = () => {
   useEffect(() => {
     fetchSupplier();
     fetchCrCodes();
+    fetchSrCodes();
   }, []);
+
+  const fetchSrCodes = async () => {
+    try {
+      setLoadingSR(true);
+      const res = await GetAllSrCodes(userId);
+      setSrCodes(res?.data?.data || []);
+    } catch (error) {
+      console.log("fetchSrCodes error:", error);
+    } finally {
+      setLoadingSR(false);
+    }
+  };
 
   const fetchCrCodes = async () => {
     try {
@@ -243,12 +263,125 @@ const AddAutoManualPO = () => {
 
 
 
+  const mergeSourceItems = (prevItems, sourceKey, incomingItems = []) => {
+    // 1. Remove previous contribution of sourceKey
+    const cleaned = [];
+    for (const item of prevItems) {
+      if (item.sources?.[sourceKey]) {
+        const nextSources = { ...item.sources };
+        delete nextSources[sourceKey];
+        const remainingKeys = Object.keys(nextSources);
+        if (remainingKeys.length === 0) continue;
+
+        const qty = remainingKeys.reduce(
+          (s, k) => s + (parseFloat(nextSources[k].qty) || 0),
+          0,
+        );
+        const extraQty = remainingKeys.reduce(
+          (s, k) => s + (parseFloat(nextSources[k].extraQty) || 0),
+          0,
+        );
+        const remainingChefRequestedQty = remainingKeys.reduce(
+          (s, k) => s + (parseFloat(nextSources[k].remainingChefRequestedQty) || 0),
+          0,
+        );
+        cleaned.push({
+          ...item,
+          source: remainingKeys[0],
+          sources: nextSources,
+          qty,
+          extraQty,
+          remainingChefRequestedQty,
+          originalQty: qty,
+          total_price: calcTotal(
+            qty,
+            item.price_per_unit,
+            item.other_charges,
+            item.cgst,
+            item.sgst,
+            item.igst,
+          ),
+        });
+      } else if (item.source === sourceKey) {
+        continue;
+      } else {
+        cleaned.push(item);
+      }
+    }
+
+    // 2. Merge incomingItems by rawMaterialId
+    const result = [...cleaned];
+    for (const inc of incomingItems) {
+      const incContrib = {
+        qty: parseFloat(inc.qty) || 0,
+        extraQty: parseFloat(inc.extraQty) || 0,
+        remainingChefRequestedQty:
+          parseFloat(inc.remainingChefRequestedQty) || 0,
+      };
+      const existingIdx =
+        inc.rawMaterialId > 0
+          ? result.findIndex(
+              (r) => Number(r.rawMaterialId) === Number(inc.rawMaterialId),
+            )
+          : -1;
+
+      if (existingIdx !== -1) {
+        const existing = result[existingIdx];
+        const nextQty = (parseFloat(existing.qty) || 0) + incContrib.qty;
+        const nextExtra =
+          (parseFloat(existing.extraQty) || 0) + incContrib.extraQty;
+        const nextRem =
+          (parseFloat(existing.remainingChefRequestedQty) || 0) +
+          incContrib.remainingChefRequestedQty;
+        const nextPrice = existing.price_per_unit || inc.price_per_unit;
+        result[existingIdx] = {
+          ...existing,
+          qty: nextQty,
+          extraQty: nextExtra,
+          remainingChefRequestedQty: nextRem,
+          originalQty: nextQty,
+          price_per_unit: nextPrice,
+          total_price: calcTotal(
+            nextQty,
+            nextPrice,
+            existing.other_charges,
+            existing.cgst,
+            existing.sgst,
+            existing.igst,
+          ),
+          sources: {
+            ...(existing.sources ||
+              (existing.source
+                ? {
+                    [existing.source]: {
+                      qty: parseFloat(existing.qty) || 0,
+                      extraQty: parseFloat(existing.extraQty) || 0,
+                      remainingChefRequestedQty:
+                        parseFloat(existing.remainingChefRequestedQty) || 0,
+                    },
+                  }
+                : {})),
+            [sourceKey]: incContrib,
+          },
+        };
+      } else {
+        result.push({
+          ...inc,
+          source: sourceKey,
+          sources: { [sourceKey]: incContrib },
+        });
+      }
+    }
+
+    return result;
+  };
+
   const handleCrCodeSelect = async (crcode) => {
     setSelectedCrCode(crcode || null);
 
     if (!crcode) {
       setSelectedCrId(0);
-      setItems([]);
+      setItems((prev) => mergeSourceItems(prev, "cr", []));
       return;
     }
 
@@ -279,6 +412,7 @@ const AddAutoManualPO = () => {
         const igst = d.igst ?? 0;
         return {
           id: 0,
+          source: "cr",
           rawMaterialId: d.rawMaterialId || d.materialId || 0,
           rawMaterialCatId: d.rawMaterialCatId || d.categoryId || 0,
           unitId: d.unitId || d.unit?.id || 0,
@@ -296,7 +430,7 @@ const AddAutoManualPO = () => {
         };
       });
 
-      setItems(mapped);
+      setItems((prev) => mergeSourceItems(prev, "cr", mapped));
     } catch (error) {
       console.log("handleCrCodeSelect error:", error);
       Swal.fire({
@@ -308,6 +442,77 @@ const AddAutoManualPO = () => {
       });
     } finally {
       setLoadingCRItems(false);
+    }
+  };
+
+  const handleSrCodeSelect = async (srId) => {
+    setSelectedSrId(srId || null);
+
+    if (!srId) {
+      setItems((prev) => mergeSourceItems(prev, "sr", []));
+      return;
+    }
+
+    try {
+      setLoadingSRItems(true);
+      const res = await GetStoreReqById(srId);
+      const data = res?.data?.data;
+      if (!data) return;
+
+      const sr = Array.isArray(data) ? null : data;
+      if (sr?.remarks) {
+        setForm((prev) => ({ ...prev, remark: sr.remarks }));
+      }
+      if (sr?.partyId) {
+        setForm((prev) => ({
+          ...prev,
+          supplier_id: sr.partyId,
+          account_name: sr.partyName || prev.account_name,
+        }));
+      }
+
+      const rawList = Array.isArray(data) ? data : data.details || [];
+      const mapped = rawList.map((d) => {
+        const qty = d.qty ?? "";
+        const price = d.price ?? d.supplierRate ?? "";
+        const cgst = d.cgst ?? 0;
+        const sgst = d.sgst ?? 0;
+        const igst = d.igst ?? 0;
+        return {
+          id: 0,
+          source: "sr",
+          rawMaterialId: d.rawMaterialId || d.materialId || 0,
+          rawMaterialCatId: d.rawMaterialCatId || d.categoryId || 0,
+          unitId: d.unitId || d.unit?.id || 0,
+          item_name: d.rawMaterialName || d.materialName || "",
+          hsc_sac: d.hsccode || d.hsc_sac || "",
+          cgst,
+          sgst,
+          igst,
+          qty,
+          extraQty: d.extraQty ?? 0,
+          remainingChefRequestedQty:
+            d.remainingChefReqQty ?? d.remainingChefRequestedQty ?? 0,
+          unit: d.unitName || d.unit?.nameEnglish || "",
+          price_per_unit: price,
+          other_charges: 0,
+          total_price: calcTotal(qty, price, 0, cgst, sgst, igst),
+          originalQty: d.qty ?? 0,
+        };
+      });
+
+      setItems((prev) => mergeSourceItems(prev, "sr", mapped));
+    } catch (error) {
+      console.log("handleSrCodeSelect error:", error);
+      Swal.fire({
+        icon: "error",
+        title: "Error",
+        text: "Failed to load materials for selected SR code.",
+        timer: 2000,
+        showConfirmButton: false,
+      });
+    } finally {
+      setLoadingSRItems(false);
     }
   };
 
@@ -588,6 +793,7 @@ const AddAutoManualPO = () => {
         isPurchaseApprove: isPurchaseApproved,
         isStoreGenerated,
         purchaseApproveRequestId: isPurchaseApproved ? selectedApprovedPurchaseId : 0,
+        storeRequisitionId: selectedSrId || 0,
         details: items.map((item) => ({
           id: item.id || 0,           // ← was hardcoded 0
           rawMaterialId: item.rawMaterialId || 0,
@@ -801,6 +1007,34 @@ const AddAutoManualPO = () => {
                 )}
                 {!isEdit && crCodes.length === 0 && !loadingCR && (
                   <p className="text-xs text-gray-400 mt-1">No CR Codes available</p>
+                )}
+              </div>
+              <div>
+                <label className={labelClass}>
+                  <Hash size={16} /> Store Requisition
+                </label>
+                <Select
+                  showSearch
+                  allowClear
+                  placeholder="Select SR code"
+                  style={{ width: "100%", height: "38px" }}
+                  value={selectedSrId || undefined}
+                  onChange={handleSrCodeSelect}
+                  disabled={isEdit}
+                  loading={loadingSR}
+                  filterOption={(input, option) =>
+                    option?.label?.toLowerCase().includes(input.toLowerCase())
+                  }
+                  options={srCodes.map((sr) => ({
+                    value: sr.id,
+                    label: sr.crcode,
+                  }))}
+                />
+                {loadingSRItems && (
+                  <p className="text-xs text-blue-500 mt-1 flex items-center gap-1">
+                    <span className="inline-block w-3 h-3 border-2 border-blue-400 border-t-transparent rounded-full animate-spin" />
+                    Loading materials…
+                  </p>
                 )}
               </div>
               <div>
