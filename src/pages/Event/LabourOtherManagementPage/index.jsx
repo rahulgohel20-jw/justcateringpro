@@ -50,6 +50,7 @@ import {
   GetCheckList,
   GETallGodown,
   saveEventLaborHelpers,
+  ChangeEventApprovalStatus,
 } from "@/services/apiServices";
 import AllCustomerToogle from "@/components/modal/AllCustomerToggle";
 import Checklist from "./Checklist";
@@ -374,6 +375,9 @@ const LabourOtherManagementPage = ({ mode }) => {
   const canAccessAccounting = hasModuleAccess("Account");
   const canAccesskyc = hasModuleAccess("kyc");
   const candirectsharewhatapp = hasModuleAccess("Direct Share on Whatsapp");
+  const canAccessVendorApprove = hasModuleAccess("Vendor Approve");
+  const [isApprovingVendor, setIsApprovingVendor] = useState(false);
+  const isLabourAgencyApproved = Boolean(eventData?.isLabourAgencyApprove);
 
   const permMenuExecution = usePermission("Menu Execution");
   const permRawMaterial = usePermission("Raw Material Distribution");
@@ -936,6 +940,45 @@ const LabourOtherManagementPage = ({ mode }) => {
 
     fetchEventData();
   }, [eventId]);
+
+  const handleVendorApprove = async () => {
+    if (!eventId || isApprovingVendor || isLabourAgencyApproved) return;
+    try {
+      setIsApprovingVendor(true);
+      const res = await ChangeEventApprovalStatus({
+        eventId,
+        isLabourAgencyApprove: true,
+        isMenuAllocationApprove: null,
+      });
+      if (res?.data?.success !== false) {
+        setEventData((prev) =>
+          prev ? { ...prev, isLabourAgencyApprove: true } : prev,
+        );
+        Swal.fire({
+          icon: "success",
+          title: "Approved",
+          text: res?.data?.msg || "Vendor approved successfully.",
+          timer: 1800,
+          showConfirmButton: false,
+        });
+      } else {
+        Swal.fire({
+          icon: "error",
+          title: "Approval Failed",
+          text: res?.data?.msg || "Failed to approve vendor.",
+        });
+      }
+    } catch (error) {
+      console.error("Vendor approve error:", error);
+      Swal.fire({
+        icon: "error",
+        title: "Approval Failed",
+        text: error?.response?.data?.msg || "Something went wrong.",
+      });
+    } finally {
+      setIsApprovingVendor(false);
+    }
+  };
 
   const allContactsRef = useRef(allContacts);
   useEffect(() => {
@@ -1973,6 +2016,25 @@ const LabourOtherManagementPage = ({ mode }) => {
               </div>
               {/* ROW 2 RIGHT — Buttons */}
               <div className="col-span-full flex justify-end gap-2 pt-3 border-t border-gray-200">              {" "}
+                {canAccessVendorApprove && (
+                  <button
+                    type="button"
+                    onClick={handleVendorApprove}
+                    disabled={loading || isApprovingVendor || isLabourAgencyApproved}
+                    className={`text-sm px-3 py-2 rounded-md text-white flex items-center gap-1.5 transition ${
+                      isLabourAgencyApproved
+                        ? "bg-emerald-700 cursor-default"
+                        : "bg-emerald-600 hover:bg-emerald-700"
+                    } disabled:opacity-70`}
+                  >
+                    <BadgeCheck size={16} />
+                    {isApprovingVendor
+                      ? "Approving..."
+                      : isLabourAgencyApproved
+                        ? "Vendor Approved"
+                        : "Vendor Approve"}
+                  </button>
+                )}
                 {/* Report Button */}
                 <button
                   onClick={handleSave}

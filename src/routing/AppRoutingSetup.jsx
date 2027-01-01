@@ -370,6 +370,8 @@ import ActiveUserGuard from "../auth/ActiveUserGuard";
 import ExhibitionQuotation from "../partials/modals/calendar-event/Exhibitionquotation/Exhibitionquotation.jsx";
 import NormalPO from "../pages/stockmanagement/normal-po/Normalpo.jsx";
 import AddNormalPO from "../pages/stockmanagement/normal-po/AddNormalPO.jsx";
+import VendorWiseBilling from "../pages/stockmanagement/vendor-wise-billing/VendorWiseBilling.jsx";
+import AddVendorWiseBilling from "../pages/stockmanagement/vendor-wise-billing/AddVendorWiseBilling.jsx";
 import DecorProfile from "../pages/master/decorprofile/index.jsx";
 import PreparationMaster from "../pages/master/preparation-master/index.jsx";
 import ModuleRouteGuard from "../auth/ModuleRouteGuard.jsx";
@@ -719,6 +721,14 @@ const AppRoutingSetup = () => {
                 <Route
                   path="/stock-management/normal-po/add"
                   element={<AddNormalPO />}
+                />
+                <Route
+                  path="/stock-management/vendor-wise-billing"
+                  element={<VendorWiseBilling />}
+                />
+                <Route
+                  path="/stock-management/vendor-wise-billing/add"
+                  element={<AddVendorWiseBilling />}
                 />
                 <Route
                   path="/stock-management/purchase-return"

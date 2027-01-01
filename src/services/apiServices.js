@@ -594,6 +594,24 @@ export const UpdateEventStatus = (Id, statusId) => {
   return PUT(`/eventmaster/updatestatus?id=${Id}&statusId=${statusId}`);
 };
 
+export const ChangeEventApprovalStatus = ({
+  eventId,
+  isLabourAgencyApprove = null,
+  isMenuAllocationApprove = null,
+}) => {
+  const params = new URLSearchParams({ eventId: String(eventId) });
+  if (isLabourAgencyApprove !== null && isLabourAgencyApprove !== undefined) {
+    params.append("isLabourAgencyApprove", String(isLabourAgencyApprove));
+  }
+  if (
+    isMenuAllocationApprove !== null &&
+    isMenuAllocationApprove !== undefined
+  ) {
+    params.append("isMenuAllocationApprove", String(isMenuAllocationApprove));
+  }
+  return PUT(`/eventmaster/change-approval-status?${params.toString()}`);
+};
+
 //get all manager and admin
 export const Fetchmanager = (Id) => {
   return GET(`/user/getmanagerandadminusersbyclient?clientUserId=${Id}`);
@@ -3155,6 +3173,10 @@ export const GetMaterialByCrcode = (crcode, userId) => {
   return GET(`/storepo/getbycrcode?crcode=${crcode}&userId=${userId}`);
 };
 
+export const ConvertStorePoQtyToParentUnit = (data) => {
+  return POST(`/storepo/convert-to-parent-unit`, data);
+};
+
 export const AddEventfunctionmanagerassign = (data) => {
   return POST(`/eventmaster/addfunctionmanagerassign`, data);
 };
@@ -4595,6 +4617,26 @@ export const DeleteNormalPO = (id) => {
 
 export const DeleteNormalPODetails = (detailsId) => {
   return DELETE(`/normalpo/deletedetails/${detailsId}`);
+};
+
+// ======================== Vendor Wise Billing ========================
+
+export const AddVendorWiseBilling = (data) => {
+  return POST(`/vendor-wise-billing/add-update`, data);
+};
+
+export const GetVendorWiseBillingById = (id) => {
+  return GET(`/vendor-wise-billing/getbyid?id=${id}`);
+};
+
+export const GetAllVendorWiseBilling = (id, size, page, searchName = "") => {
+  return GET(
+    `/vendor-wise-billing/getbyuser?userId=${id}&size=${size}&page=${page}&searchName=${encodeURIComponent(searchName)}`,
+  );
+};
+
+export const DeleteVendorWiseBilling = (id) => {
+  return DELETE(`/vendor-wise-billing/delete?id=${id}`);
 };
 
 
