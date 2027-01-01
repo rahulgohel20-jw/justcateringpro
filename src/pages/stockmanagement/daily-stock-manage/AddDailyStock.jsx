@@ -12,7 +12,7 @@ import {
   GetStockTypeByUserId,
   SearchRawMaterial,
 } from "@/services/apiServices";
-import { Save, ChevronDown, ChevronRight } from "lucide-react";
+import { Save, ChevronDown, ChevronRight, ArrowLeft } from "lucide-react";
 import { useStockTypePermission } from "../../../hooks/useStockTypePermission";
 import { useModuleAccess } from "../../../hooks/useModuleAccess";
 
@@ -556,14 +556,18 @@ const AddDailyStock = () => {
         return next;
       });
 
+      const relevantBatches = storeTypeId
+        ? nextBatches.filter((b) => Number(b.stockTypeId) === Number(storeTypeId))
+        : nextBatches;
+
       const sumStore = round2(
-        nextBatches.reduce((s, b) => s + (Number(b.storeQty) || 0), 0),
+        relevantBatches.reduce((s, b) => s + (Number(b.storeQty) || 0), 0),
       );
       const sumInc = round2(
-        nextBatches.reduce((s, b) => s + (Number(b.increaseQty) || 0), 0),
+        relevantBatches.reduce((s, b) => s + (Number(b.increaseQty) || 0), 0),
       );
       const sumWastage = round2(
-        nextBatches.reduce((s, b) => s + (Number(b.wastageQty) || 0), 0),
+        relevantBatches.reduce((s, b) => s + (Number(b.wastageQty) || 0), 0),
       );
 
       return {
@@ -787,7 +791,15 @@ const AddDailyStock = () => {
               </div>
             )}
             <div className="flex items-center gap-3 flex-wrap">
-              {!isViewMode && (
+              {isViewMode ? (
+                <button
+                  onClick={() => navigate(-1)}
+                  className="px-4 py-2 bg-gray-100 hover:bg-gray-200 rounded-lg text-sm font-medium text-gray-700 flex items-center gap-1.5 transition-colors"
+                >
+                  <ArrowLeft size={16} />
+                  Back
+                </button>
+              ) : (
                 <div className="flex items-end gap-2 pb-0.5">
                   <button
                     onClick={() => navigate(-1)}
@@ -948,7 +960,7 @@ const AddDailyStock = () => {
                         </td>
                         {/* Physical Stock Qty */}
                         <td className="px-3 py-2.5">
-                          {isViewMode ? (
+                          {isViewMode || hasBatches ? (
                             <div className="w-full border border-gray-100 bg-gray-50 rounded-lg px-2.5 py-1.5 text-sm font-medium text-right text-gray-600 select-none">
                               {row.storeQty}
                             </div>
@@ -965,7 +977,7 @@ const AddDailyStock = () => {
                         </td>
                         {/* Manage Qty (increaseQty) — max 2 decimal places */}
                         <td className="px-3 py-2.5">
-                          {isViewMode ? (
+                          {isViewMode || hasBatches ? (
                             <div className="w-full border border-green-100 bg-green-50 rounded-lg px-2.5 py-1.5 text-sm font-medium text-right text-green-700 select-none">
                               {row.increaseQty}
                             </div>
@@ -982,7 +994,7 @@ const AddDailyStock = () => {
                         </td>
                         {/* Wastage Qty — max 2 decimal places */}
                         <td className="px-3 py-2.5">
-                          {isViewMode ? (
+                          {isViewMode || hasBatches ? (
                             <div className="w-full border border-red-100 bg-red-50 rounded-lg px-2.5 py-1.5 text-sm font-medium text-right text-red-600 select-none">
                               {row.wastageQty}
                             </div>
@@ -999,7 +1011,7 @@ const AddDailyStock = () => {
                         </td>
                         {/* Remarks */}
                         <td className="px-3 py-2.5">
-                          {isViewMode ? (
+                          {isViewMode || hasBatches ? (
                             <div className="w-full min-w-[140px] border border-gray-100 bg-gray-50 rounded-lg px-2.5 py-1.5 text-sm text-gray-600 select-none truncate">
                               {row.remarks || "—"}
                             </div>

@@ -1,4 +1,14 @@
 import { FormattedMessage } from "react-intl";
+import { DatePicker } from "antd";
+import dayjs from "dayjs";
+
+const parseDmyToDayjs = (dmy) => {
+  if (!dmy || dmy === "—") return null;
+  const [day, month, year] = String(dmy).split("/");
+  if (!day || !month || !year) return null;
+  const parsed = dayjs(new Date(Number(year), Number(month) - 1, Number(day)));
+  return parsed.isValid() ? parsed : null;
+};
 
 export const bankBookColumns = (permissions = {}) => [
   {
@@ -22,12 +32,57 @@ export const bankBookColumns = (permissions = {}) => [
         defaultMessage="Clearing Date"
       />
     ),
-    cell: ({ row }) => (
-      <span className="text-sm text-gray-700">
-        {row.original.clearingDate || "—"}
-      </span>
-    ),
-    meta: { headerClassName: "w-[11%]", cellClassName: "w-[11%]" },
+    cell: ({ row }) => {
+      if (row.original.isVendorPayment && row.original.vendorPayId) {
+        const isEditing =
+          permissions.editingVendorPayId === row.original.vendorPayId;
+        const isSaving =
+          permissions.savingVendorPayId === row.original.vendorPayId;
+        if (isEditing) {
+          const currentValue = parseDmyToDayjs(row.original.clearingDate);
+          return (
+            <DatePicker
+              size="small"
+              open
+              value={currentValue}
+              defaultPickerValue={dayjs()}
+              format="DD/MM/YYYY"
+              placeholder="Select date"
+              allowClear={false}
+              disabled={isSaving}
+              onChange={(date) => {
+                if (date?.isValid()) {
+                  permissions.onUpdateClearingDate?.(row.original, date);
+                }
+              }}
+              onOpenChange={(open) => {
+                if (!open && !isSaving) {
+                  permissions.onCancelEditClearingDate?.();
+                }
+              }}
+              className="w-[120px]"
+            />
+          );
+        }
+        return (
+          <span
+            onDoubleClick={() =>
+              permissions.onStartEditClearingDate?.(row.original)
+            }
+            className="text-sm text-gray-700 cursor-pointer select-none"
+            title="Double-click to edit clearing date"
+          >
+            {row.original.clearingDate || "—"}
+          </span>
+        );
+      }
+      return (
+        <span className="text-sm text-gray-700">
+          {row.original.clearingDate || "—"}
+        </span>
+      );
+    },
+    meta: { headerClassName: "w-[13%]", cellClassName: "w-[13%]" },
   },
   {
     accessorKey: "referenceUtr",

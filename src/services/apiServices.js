@@ -2987,6 +2987,11 @@ export const getbankcashbook = (userId, startDate, paymentMode, endDate, cashAcc
   return GET(`account-ledger/?accountType=${accountType}&cashAccountId=${cashAccountId || ''}&endDate=${endDate}&paymentMode=${paymentMode}&startDate=${startDate}&userId=${userId}&bankAccountId=${bankAccountId || ''}`);
 };
 
+export const updateVendorPaymentClearingDate = (clearingDate, vendorPayId) => {
+  const params = new URLSearchParams({ clearingDate, vendorPayId: String(vendorPayId) });
+  return PUT(`/vendorpayment/update-clearing-date?${params.toString()}`);
+};
+
 export const AddLogs = (payload) => {
   return POST(`/user-logs/saveLog`, payload);
 };
