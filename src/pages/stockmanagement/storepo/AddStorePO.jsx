@@ -1120,10 +1120,10 @@ const AddStorePO = () => {
           qty: "",
           unit: fallbackUnit,
           unitId: rawItem.unitId ?? rawItem.unit?.id ?? 0,
-          // batch API returns total stock as `qty`; normal search API returns `closingStock`
+          // batch API returns total stock as `availableQty` or `qty`; normal search API returns `closingStock`
           closingStock: isBatchNoMode
-            ? (rawItem.qty ?? rawItem.closingStock ?? null)
-            : (rawItem.closingStock ?? null),
+            ? (rawItem.availableQty ?? rawItem.qty ?? rawItem.closingStock ?? null)
+            : (rawItem.closingStock ?? rawItem.availableQty ?? null),
           closingStockUnit:
             rawItem.closingStockUnit?.nameEnglish ||
             rawItem.closingStockUnit?.symbolEnglish ||

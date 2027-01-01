@@ -11,6 +11,7 @@ import {
   getbankcashbook,
   GetbankdetailsbyuserId,
   bankcashbookreport,
+  updateVendorPaymentClearingDate,
 } from "@/services/apiServices";
 import useCloseDate from "@/hooks/useCloseDate"; 
 import { FormattedMessage } from "react-intl";
@@ -76,29 +77,48 @@ const formatShort = (dmyStr) => {
   return `${d.getDate()} ${months[d.getMonth()]}`;
 };
 
-const mapApiRow = (item) => ({
-  dateDay: item.date
-    ? `${item.date.split("/")[0]} ${months[parseInt(item.date.split("/")[1], 10) - 1]}`
-    : "—",
-  dateMonth: item.date ? item.date.split("/")[2] : "—",
-  clearingDate: item.clearingDate || "—",
-  referenceUtr: item.voucherNo || "—",
-  particulars: item.particular ?? "—",
-  description: "",
-  bankIn:
-    item.debit > 0
-      ? item.debit.toLocaleString("en-IN", { minimumFractionDigits: 2 })
-      : null,
-  bankOut:
-    item.credit > 0
-      ? item.credit.toLocaleString("en-IN", { minimumFractionDigits: 2 })
-      : null,
-  balance:
-    item.balance != null
-      ? item.balance.toLocaleString("en-IN", { minimumFractionDigits: 2 })
-      : null,
-  type: item.debit > 0 ? "in" : item.credit > 0 ? "out" : "in",
-});
+const isVendorPaymentTransaction = (item) =>
+  [
+    item.transactionType,
+    item.paymentType,
+    item.entryType,
+    item.type,
+    item.voucherType,
+    item.sourceType,
+  ].some((value) => String(value ?? "").trim().toUpperCase() === "VENDOR_PAYMENT");
+
+const mapApiRow = (item) => {
+  const vendorPayId =
+    item.vendorPayId ??
+    item.vendorPaymentId ??
+    item.vendorPayment?.vendorPayId ??
+    item.id;
+  return {
+    dateDay: item.date
+      ? `${item.date.split("/")[0]} ${months[parseInt(item.date.split("/")[1], 10) - 1]}`
+      : "—",
+    dateMonth: item.date ? item.date.split("/")[2] : "—",
+    clearingDate: item.clearingDate || "—",
+    vendorPayId,
+    isVendorPayment: isVendorPaymentTransaction(item),
+    referenceUtr: item.voucherNo || "—",
+    particulars: item.particular ?? "—",
+    description: "",
+    bankIn:
+      item.debit > 0
+        ? item.debit.toLocaleString("en-IN", { minimumFractionDigits: 2 })
+        : null,
+    bankOut:
+      item.credit > 0
+        ? item.credit.toLocaleString("en-IN", { minimumFractionDigits: 2 })
+        : null,
+    balance:
+      item.balance != null
+        ? item.balance.toLocaleString("en-IN", { minimumFractionDigits: 2 })
+        : null,
+    type: item.debit > 0 ? "in" : item.credit > 0 ? "out" : "in",
+  };
+};
 
 // ── userId from localStorage ──────────────────────────────────────────────────
 const resolveUserId = () => {
@@ -144,6 +164,8 @@ const BankBook = () => {
   const [pdfUrl, setPdfUrl] = useState(null);
   const pdfPlugin = defaultLayoutPlugin();
   const [exportLoading, setExportLoading] = useState(false);
+  const [savingVendorPayId, setSavingVendorPayId] = useState(null);
+  const [editingVendorPayId, setEditingVendorPayId] = useState(null);
   const mountedRef = useRef(false);
   const initialLoadDoneRef = useRef(false);
   const { monthCloseDates, isLoading: closeDatesLoading } = useCloseDate(
@@ -159,6 +181,32 @@ const yyyymmddToDmy = (str) => {
   const [y, m, d] = str.split("-");
   return `${d}/${m}/${y}`;
 };
+
+  const handleUpdateClearingDate = async (row, dateValue) => {
+    if (!row?.vendorPayId || !dateValue?.isValid()) return;
+    setSavingVendorPayId(row.vendorPayId);
+    try {
+      const formattedDate = dateValue.format("DD/MM/YYYY");
+      const response = await updateVendorPaymentClearingDate(
+        formattedDate,
+        row.vendorPayId,
+      );
+      if (response?.data?.success === false) {
+        throw new Error(response?.data?.msg || "Failed to update clearing date.");
+      }
+      message.success(response?.data?.msg || "Clearing date updated.");
+      setEditingVendorPayId(null);
+      if (savedCloseStart && savedCloseEnd) {
+        await fetchLedger(savedCloseStart, savedCloseEnd, selectedAccount);
+      }
+    } catch (error) {
+      message.error(
+        error?.response?.data?.msg || error?.message || "Failed to update clearing date.",
+      );
+    } finally {
+      setSavingVendorPayId(null);
+    }
+  };
 
   const selectedAccountObj = bankAccountsList.find(
     (a) => a.id === selectedAccount,
@@ -698,7 +746,14 @@ const selectedAccountLabel = selectedAccountObj
 </div>
           ) : (
             <TableComponent
-              columns={bankBookColumns({ edit: true })}
+              columns={bankBookColumns({
+                editingVendorPayId,
+                onStartEditClearingDate: (row) =>
+                  setEditingVendorPayId(row.vendorPayId),
+                onCancelEditClearingDate: () => setEditingVendorPayId(null),
+                onUpdateClearingDate: handleUpdateClearingDate,
+                savingVendorPayId,
+              })}
               data={paginatedData}
             />
           )}
