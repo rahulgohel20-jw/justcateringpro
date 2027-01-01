@@ -24,6 +24,34 @@ const emptyEventRow = () => ({
   settlementAmount: "",
 });
 
+const autoAdjustEventRows = (amountStr, events) => {
+  let remaining = parseFloat(amountStr) || 0;
+  if (remaining <= 0 || !Array.isArray(events) || events.length === 0) {
+    return [emptyEventRow()];
+  }
+
+  const adjusted = [];
+  for (const ev of events) {
+    if (remaining <= 0) break;
+    const due = parseFloat(ev?.remaingAmnt);
+    if (!Number.isFinite(due) || due <= 0) continue;
+
+    const alloc = Math.round(Math.min(remaining, due) * 100) / 100;
+    if (alloc <= 0) continue;
+
+    adjusted.push({
+      id: Date.now() + Math.random(),
+      eventname: ev.eventId,
+      isPurchase: Boolean(ev.isPurchase),
+      payAmount: String(alloc),
+      settlementAmount: "",
+    });
+    remaining = Math.round((remaining - alloc) * 100) / 100;
+  }
+
+  return adjusted.length > 0 ? adjusted : [emptyEventRow()];
+};
+
 const CreateBankPayment = ({ isOpen, onClose, onSaveSuccess, editData }) => {
   const [accountData, setAccountData] = useState([]);
   const [eventData, setEventData] = useState([]);
@@ -239,6 +267,7 @@ const CreateBankPayment = ({ isOpen, onClose, onSaveSuccess, editData }) => {
     setAccountTotalAmnt("");
     setEventData([]);
     setEventRows([emptyEventRow()]);
+    setTotalPayAmount("");
     if (value) fetcheventname(value);
     if (value) fetchvendorpayment(value);
   };
@@ -269,14 +298,6 @@ const CreateBankPayment = ({ isOpen, onClose, onSaveSuccess, editData }) => {
   }, [accountTotalAmnt]);
 
   useEffect(() => {
-    const sum = eventRows.reduce(
-      (acc, row) => acc + (parseFloat(row.payAmount) || 0),
-      0,
-    );
-    setTotalPayAmount(sum > 0 ? String(sum) : "");
-  }, [eventRows]);
-
-  useEffect(() => {
     if (isOpb) {
       setTotalPayAmount(opbAmnt ? Number(opbAmnt) : 0);
     } else {
@@ -287,6 +308,18 @@ const CreateBankPayment = ({ isOpen, onClose, onSaveSuccess, editData }) => {
       setTotalPayAmount(sum > 0 ? String(sum) : "");
     }
   }, [isOpb, opbAmnt, eventRows]);
+
+  const handleAutoAdjust = () => {
+    const amount = parseFloat(totalPayAmount);
+    if (!Number.isFinite(amount) || amount <= 0) {
+      setErrors((prev) => ({
+        ...prev,
+        totalPayAmount: "Enter Total Pay Amount to auto adjust.",
+      }));
+      return;
+    }
+    setEventRows(autoAdjustEventRows(totalPayAmount, eventData));
+  };
 
   useEffect(() => {
     if (isOpen) {
@@ -885,6 +918,28 @@ const CreateBankPayment = ({ isOpen, onClose, onSaveSuccess, editData }) => {
                           className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform duration-200 ${isOpb ? "translate-x-6" : "translate-x-1"
                             }`}
                         />
+                      </button>
+                    </div>
+                  )}
+
+                  {/* Auto Adjust — hidden when isOpb or noEvents */}
+                  {!isOpb && !noEvents && (
+                    <div className="flex items-center gap-3 mb-4 justify-between">
+                      <div>
+                        <span className="text-sm font-medium text-gray-700">
+                          Auto Adjust
+                        </span>
+                        <p className="text-xs text-gray-400">
+                          Automatically adjust Total Pay Amount across pending events / purchase orders
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={handleAutoAdjust}
+                        disabled={!formData.partyId || eventData.length === 0}
+                        className="px-3.5 py-1.5 rounded-md text-sm font-medium bg-primary text-white hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed transition-opacity"
+                      >
+                        Auto Adjust
                       </button>
                     </div>
                   )}

@@ -1081,7 +1081,16 @@ export const allMenuItems = (navigate) => {
           path: "/Payments",
           pageName: "Payments",
         },
-
+        {
+          title: (
+            <FormattedMessage
+              id="COMMON.VENDOR_WISE_BILLING"
+              defaultMessage="Vendor Wise Billing"
+            />
+          ),
+          path: "/stock-management/vendor-wise-billing",
+          allowedUserIds: ["376"],
+        },
         {
           title: (
             <FormattedMessage
@@ -1277,6 +1286,7 @@ export const allMenuItems = (navigate) => {
           pageName: "Normal PO",
           allowedUserIds: ["376"],
         },
+
 
         {
           title: (

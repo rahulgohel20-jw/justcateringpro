@@ -35,6 +35,7 @@ import {
   Getunit,
   eventexcelforallocation,
   Translateapi,
+  ChangeEventApprovalStatus,
 } from "@/services/apiServices";
 import { useParams, useNavigate, useBlocker } from "react-router-dom";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -46,7 +47,7 @@ import AllVendor from "./components/AllVendor";
 import AllCustomerToogle from "@/components/modal/AllCustomerToggle";
 import { usePermission } from "../../../hooks/usePermission";
 import { AddLogs } from "../../../services/apiServices";
-import { AlertTriangle, Calendar, Globe, IndianRupee, Languages, RefreshCw } from "lucide-react";
+import { AlertTriangle, BadgeCheck, Calendar, Globe, IndianRupee, Languages, RefreshCw } from "lucide-react";
 import { useModuleAccess } from "../../../hooks/useModuleAccess";
 import TranslateInstructionModal from "./TranslateInstructionModal";
 import GuestSignModal from "./components/Guestsignmodal";
@@ -1614,6 +1615,9 @@ const EventMenuAllocationPage = ({ mode }) => {
   const { hasModuleAccess } = useModuleAccess();
   const canAccessAccounting = hasModuleAccess("Account");
   const canAccessGuestSignature = hasModuleAccess("Guest Signature");
+  const canAccessVendorApprove = hasModuleAccess("Vendor Approve");
+  const [isApprovingVendor, setIsApprovingVendor] = useState(false);
+  const isMenuAllocationApproved = Boolean(eventData?.isMenuAllocationApprove);
   const permRawMaterial = usePermission("Raw Material Distribution");
   const permAgencyDistribution = usePermission("Labour Agency Order");
   const permPerDishCosting = usePermission("Per Dish Costing");
@@ -1937,6 +1941,45 @@ const EventMenuAllocationPage = ({ mode }) => {
       FetchEventDetails();
     }
   }, [eventId]);
+
+  const handleVendorApprove = async () => {
+    if (!eventId || isApprovingVendor || isMenuAllocationApproved) return;
+    try {
+      setIsApprovingVendor(true);
+      const res = await ChangeEventApprovalStatus({
+        eventId,
+        isMenuAllocationApprove: true,
+        isLabourAgencyApprove: null,
+      });
+      if (res?.data?.success !== false) {
+        setEventData((prev) =>
+          prev ? { ...prev, isMenuAllocationApprove: true } : prev,
+        );
+        Swal.fire({
+          icon: "success",
+          title: "Approved",
+          text: res?.data?.msg || "Vendor approved successfully.",
+          timer: 1800,
+          showConfirmButton: false,
+        });
+      } else {
+        Swal.fire({
+          icon: "error",
+          title: "Approval Failed",
+          text: res?.data?.msg || "Failed to approve vendor.",
+        });
+      }
+    } catch (error) {
+      console.error("Vendor approve error:", error);
+      Swal.fire({
+        icon: "error",
+        title: "Approval Failed",
+        text: error?.response?.data?.msg || "Something went wrong.",
+      });
+    } finally {
+      setIsApprovingVendor(false);
+    }
+  };
 
   const handleOrderSummaryItemClick = async (
     item,
@@ -4156,20 +4199,41 @@ const EventMenuAllocationPage = ({ mode }) => {
       </button>
     )} */}
               </div>
-              {canAccessGuestSignature && (
-                <button
-                  className="btn btn-sm text-white"
-                  style={{ backgroundColor: "green" }}
-                  onClick={() => setIsGuestSignModalOpen(true)}
-                  disabled={loading || tableLoading || menuLoading || !activeFunction}
-                >
-                  <i className="ki-filled ki-pencil text-sm "></i>
-                  <FormattedMessage
-                    id="EVENT_MENU_ALLOCATION.GET_SIGNATURE"
-                    defaultMessage="Guest Signature"
-                  />
-                </button>
-              )}
+              <div className="flex items-center gap-2">
+                {canAccessVendorApprove && (
+                  <button
+                    type="button"
+                    className={`btn btn-sm text-white flex items-center gap-1.5 ${
+                      isMenuAllocationApproved
+                        ? "bg-emerald-700 cursor-default"
+                        : "bg-emerald-600 hover:bg-emerald-700"
+                    }`}
+                    onClick={handleVendorApprove}
+                    disabled={loading || isApprovingVendor || isMenuAllocationApproved}
+                  >
+                    <BadgeCheck size={16} />
+                    {isApprovingVendor
+                      ? "Approving..."
+                      : isMenuAllocationApproved
+                        ? "Vendor Approved"
+                        : "Vendor Approve"}
+                  </button>
+                )}
+                {canAccessGuestSignature && (
+                  <button
+                    className="btn btn-sm text-white"
+                    style={{ backgroundColor: "green" }}
+                    onClick={() => setIsGuestSignModalOpen(true)}
+                    disabled={loading || tableLoading || menuLoading || !activeFunction}
+                  >
+                    <i className="ki-filled ki-pencil text-sm "></i>
+                    <FormattedMessage
+                      id="EVENT_MENU_ALLOCATION.GET_SIGNATURE"
+                      defaultMessage="Guest Signature"
+                    />
+                  </button>
+                )}
+              </div>
             </div>
 
           </div>

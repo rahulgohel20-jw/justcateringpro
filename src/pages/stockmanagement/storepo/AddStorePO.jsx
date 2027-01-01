@@ -17,7 +17,7 @@ import {
   ChevronUp,
   ChevronDown,
 } from "lucide-react";
-import { Select, Switch } from "antd";
+import { Select, Switch, Spin } from "antd";
 import { useEffect, useState, useRef, useCallback, Fragment } from "react";
 import { FormattedMessage } from "react-intl";
 import {
@@ -36,6 +36,7 @@ import {
   addOrUpdateBatchWisestore,
   addOrUpdateKitchenWisestore,
   GetAllChefReq,
+  ConvertStorePoQtyToParentUnit,
 } from "@/services/apiServices";
 import { useLocation, useNavigate } from "react-router";
 import Swal from "sweetalert2";
@@ -327,6 +328,7 @@ const AddStorePO = () => {
   const [loadingCR, setLoadingCR] = useState(false);
   const [selectedCrCode, setSelectedCrCode] = useState(null);
   const [loadingCRItems, setLoadingCRItems] = useState(false);
+  const [convertingParentUnitIds, setConvertingParentUnitIds] = useState({});
   const [selectedMainType, setSelectedMainType] = useState(null);
 
   // ── PO Code state ──────────────────────────
@@ -747,6 +749,15 @@ const AddStorePO = () => {
 
       }
       // ── Populate items ──
+      const crStId = cr?.stockTypeId;
+      const crIsKitchen =
+        Boolean(crStId) &&
+        (kitchenTypes.some((t) => getTypeValue(t) === crStId) ||
+          String(cr?.stockTypeName || "").toUpperCase() === "KITCHEN");
+      const effectiveGodownId = crStId
+        ? (crIsKitchen ? undefined : crStId)
+        : selectedGodownType;
+
       let mapped = [];
       if (isBatchNoMode) {
         const batchDetails = Array.isArray(data?.batchWiseDetails) ? data.batchWiseDetails : [];
@@ -764,9 +775,17 @@ const AddStorePO = () => {
             unitId: b.unitId ?? d.unitId ?? 0,
           }));
 
-          // spread the requested (remaining) qty across batches in order
+          const matchingBatches = effectiveGodownId
+            ? batchOptions.filter(
+              (b) =>
+                b.stockTypeId == null ||
+                Number(b.stockTypeId) === Number(effectiveGodownId),
+            )
+            : batchOptions;
+
+          // spread the requested (remaining) qty across matching batches in order
           let remaining = Number(d.remainingQty ?? d.qty ?? 0);
-          const rows = batchOptions.map((b) => {
+          const rows = matchingBatches.map((b) => {
             const avail = Number(b.availableQty) || 0;
             const take = Math.max(0, Math.min(remaining, avail));
             remaining -= take;
@@ -785,6 +804,7 @@ const AddStorePO = () => {
             item_name: d.rawMaterialName || "",
             qty: sumRowsQty(rows, d.unitName || ""),
             requestedQty: d.requestedQty ?? d.chefRequestedQty ?? null,
+            remainingQty: d.remainingQty ?? d.qty ?? null,
             unit: d.unitName || "",
             unitId: d.unitId ?? 0,
             closingStock: d.closingStock ?? null,
@@ -817,6 +837,9 @@ const AddStorePO = () => {
       }
 
       setItems(mapped);
+      if (isBatchNoMode) {
+        convertBatchItemsToParentUnit(mapped, effectiveGodownId);
+      }
     } catch (error) {
       console.log("handleCrCodeSelect error:", error);
       Swal.fire({
@@ -1062,6 +1085,9 @@ const AddStorePO = () => {
       }
 
       setItems(mapped);
+      if (isBatchNoMode) {
+        convertBatchItemsToParentUnit(mapped, po?.stockTypeId ?? selectedGodownType);
+      }
     } catch (error) {
       console.log("handlePoCodeSelect error:", error);
       Swal.fire({
@@ -1075,6 +1101,101 @@ const AddStorePO = () => {
       setLoadingPOItems(false);
     }
   };
+
+  const convertBatchItemsToParentUnit = useCallback(
+    async (itemList = [], godownOverride = selectedGodownType) => {
+      if (!isBatchNoMode || !Array.isArray(itemList) || itemList.length === 0) return;
+
+      const payload = [];
+      const loadingIds = [];
+      const zeroStockIds = new Set();
+
+      itemList.forEach((item) => {
+        if (!item?.rawMaterialId) return;
+        const opts = Array.isArray(item?.batchOptions) ? item.batchOptions : [];
+        const filteredOpts = godownOverride
+          ? opts.filter(
+            (b) =>
+              b.stockTypeId == null ||
+              Number(b.stockTypeId) === Number(godownOverride),
+          )
+          : opts;
+        const unitQtyMap = {};
+
+        filteredOpts.forEach((b) => {
+          const uId = b.unitId ?? item.unitId ?? 0;
+          const avail = parseFloat(b.availableQty ?? b.qty) || 0;
+          if (avail > 0) {
+            unitQtyMap[String(uId)] = (unitQtyMap[String(uId)] || 0) + avail;
+          }
+        });
+
+        if (Object.keys(unitQtyMap).length > 0) {
+          payload.push({
+            rawMaterialId: Number(item.rawMaterialId),
+            unitQtyMap,
+          });
+          loadingIds.push(item.rawMaterialId);
+        } else if (opts.length > 0) {
+          zeroStockIds.add(Number(item.rawMaterialId));
+        }
+      });
+
+      if (zeroStockIds.size > 0) {
+        setItems((prev) =>
+          prev.map((it) =>
+            zeroStockIds.has(Number(it.rawMaterialId))
+              ? { ...it, closingStock: 0 }
+              : it,
+          ),
+        );
+      }
+
+      if (payload.length === 0) return;
+
+      setConvertingParentUnitIds((prev) => {
+        const next = { ...prev };
+        loadingIds.forEach((id) => {
+          next[id] = true;
+        });
+        return next;
+      });
+
+      try {
+        const res = await ConvertStorePoQtyToParentUnit(payload);
+        const convertedList = Array.isArray(res?.data?.data) ? res.data.data : [];
+        if (convertedList.length > 0) {
+          const convertedMap = new Map(
+            convertedList.map((entry) => [Number(entry.rawMaterialId), entry]),
+          );
+          setItems((prev) =>
+            prev.map((it) => {
+              const conv = convertedMap.get(Number(it.rawMaterialId));
+              if (!conv) return it;
+              return {
+                ...it,
+                closingStock:
+                  conv.totalQty != null ? conv.totalQty : it.closingStock,
+                closingStockUnit:
+                  conv.parentUnitName || it.closingStockUnit,
+              };
+            }),
+          );
+        }
+      } catch (error) {
+        console.log("ConvertStorePoQtyToParentUnit error:", error);
+      } finally {
+        setConvertingParentUnitIds((prev) => {
+          const next = { ...prev };
+          loadingIds.forEach((id) => {
+            next[id] = false;
+          });
+          return next;
+        });
+      }
+    },
+    [isBatchNoMode, selectedGodownType],
+  );
 
   const handleSelectItem = useCallback(
     (rawItem) => {
@@ -1113,33 +1234,35 @@ const AddStorePO = () => {
         ? []
         : [{ batchNo: "", date: "", qty: "", unit: fallbackUnit }];
 
-      setItems((prev) => [
-        {
-          rawMaterialId: id,
-          item_name: rawItem.rawMaterialName || rawItem.nameEnglish || "",
-          qty: "",
-          unit: fallbackUnit,
-          unitId: rawItem.unitId ?? rawItem.unit?.id ?? 0,
-          // batch API returns total stock as `availableQty` or `qty`; normal search API returns `closingStock`
-          closingStock: isBatchNoMode
-            ? (rawItem.availableQty ?? rawItem.qty ?? rawItem.closingStock ?? null)
-            : (rawItem.closingStock ?? rawItem.availableQty ?? null),
-          closingStockUnit:
-            rawItem.closingStockUnit?.nameEnglish ||
-            rawItem.closingStockUnit?.symbolEnglish ||
-            fallbackUnit,
-          rate: rawItem.avgRate ?? rawItem.supplierRate ?? rawItem.price ?? rawItem.rate ?? null,
-          isAddInStock: true,
-          batchOptions,
-          detailRows: initialRows,
-          kitchenRows: [],
-        },
-        ...prev,
-      ]);
+      const newItem = {
+        rawMaterialId: id,
+        item_name: rawItem.rawMaterialName || rawItem.nameEnglish || "",
+        qty: "",
+        unit: fallbackUnit,
+        unitId: rawItem.unitId ?? rawItem.unit?.id ?? 0,
+        // batch API returns total stock as `availableQty` or `qty`; normal search API returns `closingStock`
+        closingStock: isBatchNoMode
+          ? (rawItem.availableQty ?? rawItem.qty ?? rawItem.closingStock ?? null)
+          : (rawItem.closingStock ?? rawItem.availableQty ?? null),
+        closingStockUnit:
+          rawItem.closingStockUnit?.nameEnglish ||
+          rawItem.closingStockUnit?.symbolEnglish ||
+          fallbackUnit,
+        rate: rawItem.avgRate ?? rawItem.supplierRate ?? rawItem.price ?? rawItem.rate ?? null,
+        isAddInStock: true,
+        batchOptions,
+        detailRows: initialRows,
+        kitchenRows: [],
+      };
+
+      setItems((prev) => [newItem, ...prev]);
+      if (isBatchNoMode) {
+        convertBatchItemsToParentUnit([newItem]);
+      }
       setFocusQtyIndex(0);
       if (isBatchNoMode || isKitchenWiseMode) setExpandedItemIndex(0);
     },
-    [items, isBatchNoMode, isKitchenWiseMode],
+    [items, isBatchNoMode, isKitchenWiseMode, convertBatchItemsToParentUnit],
   );
   // Auto-select first kitchen for specific users (new entries only)
   useEffect(() => {
@@ -1921,9 +2044,48 @@ const AddStorePO = () => {
                       setSelectedGodownType(value);
                       setBatchAddSelection({});
                       if (isBatchNoMode) {
-                        setItems((prev) =>
-                          prev.map((it) => ({ ...it, detailRows: [], qty: "" })),
-                        );
+                        const nextItems = items.map((it) => {
+                          if (
+                            selectedCrCode &&
+                            Array.isArray(it.batchOptions) &&
+                            it.batchOptions.length > 0
+                          ) {
+                            const matchingBatches = value
+                              ? it.batchOptions.filter(
+                                (b) =>
+                                  b.stockTypeId == null ||
+                                  Number(b.stockTypeId) === Number(value),
+                              )
+                              : [];
+                            let remaining = Number(
+                              it.remainingQty ?? it.requestedQty ?? 0,
+                            );
+                            const nextRows = matchingBatches.map((b) => {
+                              const avail = Number(b.availableQty) || 0;
+                              const take = Math.max(
+                                0,
+                                Math.min(remaining, avail),
+                              );
+                              remaining -= take;
+                              return {
+                                batchNo: b.batchNo,
+                                date: b.expiryDate,
+                                qty: take > 0 ? String(take) : "",
+                                stockTypeId: b.stockTypeId ?? null,
+                                unit: b.unit,
+                                unitId: b.unitId,
+                              };
+                            });
+                            return {
+                              ...it,
+                              detailRows: nextRows,
+                              qty: sumRowsQty(nextRows, it.unit),
+                            };
+                          }
+                          return { ...it, detailRows: [], qty: "" };
+                        });
+                        setItems(nextItems);
+                        convertBatchItemsToParentUnit(nextItems, value);
                       }
                     }}
                     options={godownTypes.map((t) => ({
@@ -2366,7 +2528,9 @@ const AddStorePO = () => {
                             </td>
                           )}
                           <td className="px-4 py-2 w-36 text-center">
-                            {item.closingStock != null ? (
+                            {convertingParentUnitIds[item.rawMaterialId] ? (
+                              <Spin size="small" />
+                            ) : item.closingStock != null ? (
                               <span
                                 className={`text-xs font-semibold px-2 py-1 rounded-lg inline-block whitespace-nowrap
       ${item.closingStock < 0 ? "bg-red-100 text-red-600" : "bg-slate-50 text-slate-600"}`}
@@ -2562,12 +2726,13 @@ const AddStorePO = () => {
                                                 });
                                                 return;
                                               }
+                                              const nextRows = detailRows.map((r, idx) =>
+                                                idx === rowIdx ? { ...r, qty: val } : r,
+                                              );
                                               updateItemMeta(
                                                 i,
                                                 "detailRows",
-                                                detailRows.map((r, idx) =>
-                                                  idx === rowIdx ? { ...r, qty: val } : r,
-                                                ),
+                                                nextRows,
                                               );
                                             }}
                                           />
@@ -2575,13 +2740,14 @@ const AddStorePO = () => {
 
                                         <button
                                           type="button"
-                                          onClick={() =>
+                                          onClick={() => {
+                                            const nextRows = detailRows.filter((_, idx) => idx !== rowIdx);
                                             updateItemMeta(
                                               i,
                                               "detailRows",
-                                              detailRows.filter((_, idx) => idx !== rowIdx),
-                                            )
-                                          }
+                                              nextRows,
+                                            );
+                                          }}
                                           className="w-8 h-8 rounded-lg bg-red-50 hover:bg-red-100 flex items-center justify-center transition-colors"
                                           title="Delete row"
                                         >
