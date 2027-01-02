@@ -7,14 +7,22 @@ import Swal from "sweetalert2";
 import {
   GetAllVendorWiseBilling,
   DeleteVendorWiseBilling,
+  UpdateVendorWiseBillingStatus,
 } from "../../../services/apiServices";
-import { columns } from "./constant";
+import { columns, STATUS_OPTIONS } from "./constant";
 
 const toDisplayDate = (d) => {
   if (!d) return "";
   const s = String(d).split("T")[0];
   return s.includes("-") ? s.split("-").reverse().join("/") : s;
 };
+
+// Bill numbers are user-entered, so escape them before using Swal's `html`
+const escapeHtml = (value) =>
+  String(value)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
 
 const VendorWiseBilling = () => {
   const intl = useIntl();
@@ -24,6 +32,7 @@ const VendorWiseBilling = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [tableKey, setTableKey] = useState(0);
+  const [updatingId, setUpdatingId] = useState(null);
 
   useEffect(() => {
     const t = setTimeout(() => setDebouncedSearch(searchQuery), 400);
@@ -44,7 +53,7 @@ const VendorWiseBilling = () => {
         sr_no: pageIndex * pageSize + index + 1,
         voucher: item.voucher || item.pocode || "",
         date: toDisplayDate(item.billingDate || item.date),
-        billingName: item.billno || item.billingName || "",
+        billno: item.billno || "",
       }));
       return { data: rows, totalCount: payload?.totalElements ?? 0 };
     },
@@ -55,6 +64,59 @@ const VendorWiseBilling = () => {
     navigate("/stock-management/vendor-wise-billing/add", {
       state: { editData: item },
     });
+
+  const handleStatusChange = async (item, status) => {
+    const label =
+      STATUS_OPTIONS.find((o) => o.value === status)?.label ?? status;
+    const ref = item.billno || item.voucher;
+    const refLabel = item.billno ? "Bill No" : "Voucher No";
+
+    const result = await Swal.fire({
+      title: "Change status?",
+      html: `Change the status${ref ? ` of ${refLabel} <b>${escapeHtml(ref)}</b>` : ""} to <b>${label}</b>?`,
+      icon: "question",
+      showCancelButton: true,
+      confirmButtonColor: "#16a34a",
+      cancelButtonColor: "#94a3b8",
+      confirmButtonText: "Yes, change it!",
+    });
+    if (!result.isConfirmed) return;
+
+    try {
+      setUpdatingId(item.id);
+      const res = await UpdateVendorWiseBillingStatus(item.id, status);
+      if (res?.data?.success === false) {
+        Swal.fire({
+          icon: "error",
+          title: "Error",
+          text: res?.data?.msg || "Failed to update status.",
+          confirmButtonColor: "#d33",
+        });
+        return;
+      }
+      // Update the row in place so the table stays on the current page
+      item.status = status;
+      Swal.fire({
+        icon: "success",
+        title: "Updated!",
+        text: res?.data?.msg || `Status changed to ${label}.`,
+        timer: 2000,
+        showConfirmButton: false,
+      });
+    } catch (error) {
+      console.error("Status update failed:", error);
+      Swal.fire({
+        icon: "error",
+        title: "Error",
+        text:
+          error?.response?.data?.msg ||
+          "Failed to update status. Please try again.",
+        confirmButtonColor: "#d33",
+      });
+    } finally {
+      setUpdatingId(null);
+    }
+  };
 
   const handleDelete = (item) => {
     Swal.fire({
@@ -145,7 +207,12 @@ const VendorWiseBilling = () => {
 
         <TableComponent
           key={`${debouncedSearch}-${tableKey}`}
-          columns={columns(handleEdit, handleDelete)}
+          columns={columns(
+            handleEdit,
+            handleDelete,
+            handleStatusChange,
+            updatingId,
+          )}
           serverSide
           onFetchData={handleFetchData}
           paginationSize={10}

@@ -13,7 +13,7 @@ import {
   Trash2,
   ShoppingCart,
   Store,
-  Building2,
+  CircleCheck,
 } from "lucide-react";
 import { Select } from "antd";
 import DatePicker from "react-datepicker";
@@ -26,6 +26,7 @@ import {
   GetAllCustomer,
 } from "../../../services/apiServices";
 import { usePermission } from "../../../hooks/usePermission";
+import { STATUS_OPTIONS, normalizeStatus } from "./constant";
 
 const fieldClass =
   "w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-transparent transition-all";
@@ -71,7 +72,8 @@ const AddVendorWiseBilling = () => {
   const [form, setForm] = useState({
     voucher: "",
     date: new Date(),
-    billingName: "",
+    billno: "",
+    status: "PENDING",
     remark: "",
     event_id: "",
     supplier_id: "",
@@ -119,7 +121,8 @@ const AddVendorWiseBilling = () => {
         setForm({
           voucher: d.voucher || d.pocode || "",
           date: parseApiDate(d.billingDate || d.date),
-          billingName: d.billno || d.billingName || "",
+          billno: d.billno || "",
+          status: normalizeStatus(d.status ?? editData.status),
           remark: d.remark || "",
           event_id: d.eventId || "",
           supplier_id: d.supplierId || "",
@@ -234,10 +237,10 @@ const AddVendorWiseBilling = () => {
       id: isEdit ? editData.id : null,
       userId: parseInt(userId, 10),
       voucher: form.voucher || "",
-      billno: form.billingName.trim(),
+      billno: form.billno.trim(),
       billingDate: formatDateForApi(form.date),
       remark: form.remark,
-      status: isEdit ? editData.status || "" : "",
+      status: form.status,
       eventId: form.event_id || 0,
       supplierId: form.supplier_id || null,
       details: items.map((i) => ({
@@ -353,24 +356,42 @@ const AddVendorWiseBilling = () => {
               />
             </div>
 
-            {/* Billing Name (replaces Type) */}
+            {/* Bill No. */}
             <div>
               <label className={labelClass}>
-                <Building2 size={16} /> Billing Name
+                <FileText size={16} />
+                <FormattedMessage
+                  id="COMMON.BILL_NO"
+                  defaultMessage="Bill No."
+                />
               </label>
               <input
-                name="billingName"
-                value={form.billingName}
+                name="billno"
+                value={form.billno}
                 onChange={(e) =>
-                  setForm((p) => ({ ...p, billingName: e.target.value }))
+                  setForm((p) => ({ ...p, billno: e.target.value }))
                 }
-                placeholder="Enter billing name…"
+                placeholder="Enter bill number…"
                 className={fieldClass}
               />
             </div>
 
+            {/* Status */}
+            <div>
+              <label className={labelClass}>
+                <CircleCheck size={16} />
+                <FormattedMessage id="COMMON.STATUS" defaultMessage="Status" />
+              </label>
+              <Select
+                style={{ width: "100%", height: "38px" }}
+                value={form.status}
+                onChange={(status) => setForm((p) => ({ ...p, status }))}
+                options={STATUS_OPTIONS}
+              />
+            </div>
+
             {/* Remark */}
-            <div className="lg:col-span-3 md:col-span-2">
+            <div className="lg:col-span-2">
               <label className={labelClass}>
                 <AlignLeft size={16} />
                 <FormattedMessage id="COMMON.REMARK" defaultMessage="Remark" />

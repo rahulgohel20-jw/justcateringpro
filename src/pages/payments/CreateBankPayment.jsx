@@ -24,6 +24,9 @@ const emptyEventRow = () => ({
   settlementAmount: "",
 });
 
+const formatAmount = (amount) =>
+  amount == null ? "-" : `₹ ${Number(amount).toLocaleString("en-IN")}`;
+
 const autoAdjustEventRows = (amountStr, events) => {
   let remaining = parseFloat(amountStr) || 0;
   if (remaining <= 0 || !Array.isArray(events) || events.length === 0) {
@@ -43,6 +46,7 @@ const autoAdjustEventRows = (amountStr, events) => {
       id: Date.now() + Math.random(),
       eventname: ev.eventId,
       isPurchase: Boolean(ev.isPurchase),
+      isVendorWiseBilling: Boolean(ev.isVendorWiseBilling),
       payAmount: String(alloc),
       settlementAmount: "",
     });
@@ -60,6 +64,7 @@ const CreateBankPayment = ({ isOpen, onClose, onSaveSuccess, editData }) => {
   const [isSaving, setIsSaving] = useState(false);
   const savingRef = useRef(false);
   const [isVendor, setIsVendor] = useState([]);
+  const [payableSummary, setPayableSummary] = useState(null);
   const [accountTotalAmnt, setAccountTotalAmnt] = useState("");
   const [errors, setErrors] = useState({});
   const [eventRows, setEventRows] = useState([emptyEventRow()]);
@@ -115,11 +120,17 @@ const CreateBankPayment = ({ isOpen, onClose, onSaveSuccess, editData }) => {
       setEventsLoaded(false);
       const userId = localStorage.getItem("userId");
       const res = await Ftecheventdata(partyId, userId);
-      setEventData(res?.data?.data?.partyWiseEvents || []);
-      setAccountTotalAmnt(res?.data?.data?.totalAmnt ?? "");
+      const data = res?.data?.data;
+      setEventData(data?.partyWiseEvents || []);
+      setAccountTotalAmnt(data?.totalAmnt ?? "");
+      setPayableSummary({
+        totalPayable: data?.totalActualAmount,
+        remainingPayable: data?.totalAmnt,
+      });
     } catch (err) {
       console.log(err);
       setEventData([]);
+      setPayableSummary(null);
     } finally {
       setEventsLoaded(true);
     }
@@ -185,6 +196,7 @@ const CreateBankPayment = ({ isOpen, onClose, onSaveSuccess, editData }) => {
               eventname: "",
               payAmount: "",
               isPurchase: false,
+              isVendorWiseBilling: false,
             };
           }
           const selectedEvent = eventData.find((e) => e.eventId === value);
@@ -192,6 +204,7 @@ const CreateBankPayment = ({ isOpen, onClose, onSaveSuccess, editData }) => {
             ...row,
             eventname: value,
             isPurchase: Boolean(selectedEvent?.isPurchase),
+            isVendorWiseBilling: Boolean(selectedEvent?.isVendorWiseBilling),
             payAmount:
               selectedEvent?.remaingAmnt != null
                 ? String(selectedEvent.remaingAmnt)
@@ -265,6 +278,7 @@ const CreateBankPayment = ({ isOpen, onClose, onSaveSuccess, editData }) => {
     }));
 
     setAccountTotalAmnt("");
+    setPayableSummary(null);
     setEventData([]);
     setEventRows([emptyEventRow()]);
     setTotalPayAmount("");
@@ -324,6 +338,7 @@ const CreateBankPayment = ({ isOpen, onClose, onSaveSuccess, editData }) => {
   useEffect(() => {
     if (isOpen) {
       setAccountData([]);
+      setPayableSummary(null);
       fetchbank();
       fetchpartyname();
       fetchCashAccounts();
@@ -517,7 +532,6 @@ const CreateBankPayment = ({ isOpen, onClose, onSaveSuccess, editData }) => {
             formData.paymentMode === "Cash" && formData.cashId
               ? Number(formData.cashId)
               : null,
-          isPurchase: resolvedIsPurchase,
           isOpb: resolvedIsPurchase ? false : isOpb,
           isPayable: true,
           paymentDate: formatDate(formData.paymentDate),
@@ -536,6 +550,8 @@ const CreateBankPayment = ({ isOpen, onClose, onSaveSuccess, editData }) => {
           vendorCat: formData.vendorCat,
           vendorEventsPayment: selectedEventRows.map((row) => ({
             eventId: Number(row.eventname) || null,
+            isPurchase: Boolean(row.isPurchase),
+            isVendorWiseBilling: Boolean(row.isVendorWiseBilling),
             payAmount: Number(row.payAmount) || 0,
             receivedAmount: 0,
             settlementAmount: Number(row.settlementAmount) || 0,
@@ -619,7 +635,7 @@ const CreateBankPayment = ({ isOpen, onClose, onSaveSuccess, editData }) => {
             <motion.div
               role="dialog"
               aria-modal="true"
-              className="pointer-events-auto w-full max-w-[800px] h-[calc(100vh-24px)] sm:h-[calc(100vh-48px)] bg-white rounded-xl sm:rounded-2xl shadow-2xl border border-gray-100 overflow-hidden flex flex-col"
+              className="pointer-events-auto w-full max-w-[1100px] h-[calc(100vh-24px)] sm:h-[calc(100vh-48px)] bg-white rounded-xl sm:rounded-2xl shadow-2xl border border-gray-100 overflow-hidden flex flex-col"
               initial={{ x: "110%" }}
               animate={{ x: 0 }}
               exit={{ x: "110%" }}
@@ -902,6 +918,29 @@ const CreateBankPayment = ({ isOpen, onClose, onSaveSuccess, editData }) => {
                     </div>
                   </div>
 
+                  {/* Payable summary — display only, not sent on save */}
+                  {!editData && formData.partyId && (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
+                      {[
+                        ["Total Payable", payableSummary?.totalPayable],
+                        ["Remaining Payable", payableSummary?.remainingPayable],
+                      ].map(([label, amount]) => (
+                        <div key={label}>
+                          <label className="block text-sm font-medium text-gray-700 mb-2">
+                            {label}
+                          </label>
+                          <input
+                            type="text"
+                            readOnly
+                            disabled
+                            value={formatAmount(amount)}
+                            className="w-full px-4 py-2.5 border border-gray-200 rounded-lg text-sm bg-gray-100 text-gray-600 cursor-not-allowed"
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
                   {/* Is OPB — hidden when account type is Purchase */}
                   {!isPurchase && (
                     <div className="flex items-center gap-3 mb-4 justify-between">
@@ -947,163 +986,190 @@ const CreateBankPayment = ({ isOpen, onClose, onSaveSuccess, editData }) => {
                   {/* Event Rows — hidden when isOpb or noEvents */}
                   {!isOpb && !noEvents && (
                     <div className="mb-4">
-                      <div className="grid grid-cols-[2fr_1fr_1fr] gap-3 mb-2 px-1">
-                        <span className="text-xs font-semibold text-gray-600 uppercase tracking-wide">
-                          Event Name
-                        </span>
-                        <span className="text-xs font-semibold text-gray-600 uppercase tracking-wide">
-                          Pay Amount
-                        </span>
-                        <span className="text-xs font-semibold text-gray-600 uppercase tracking-wide">
-                          Settlement Amount
-                        </span>
-                        <span />
-                      </div>
+                      <div className="overflow-x-auto p-1 -m-1">
+                        <div className="min-w-[640px]">
+                          <div className="grid grid-cols-[2fr_1fr_1fr_1fr_1.3fr] gap-3 items-end mb-2">
+                            <span className="text-xs font-semibold text-gray-600 uppercase tracking-wide">
+                              Event Name
+                            </span>
+                            <span className="text-xs font-semibold text-gray-600 uppercase tracking-wide">
+                              Actual Amount
+                            </span>
+                            <span className="text-xs font-semibold text-gray-600 uppercase tracking-wide">
+                              Pay Amount
+                            </span>
+                            <span className="text-xs font-semibold text-gray-600 uppercase tracking-wide">
+                              Remaining Amount
+                            </span>
+                            <span className="text-xs font-semibold text-gray-600 uppercase tracking-wide">
+                              Settlement Amount
+                            </span>
+                          </div>
 
-                      <div className="space-y-2">
-                        {eventRows.map((row) => (
-                          <div
-                            key={row.id}
-                            className="grid grid-cols-[2fr_1fr_1fr] gap-3 items-start"
-                          >
-                            <div>
-                              <Select
-                                showSearch
-                                allowClear
-                                placeholder={
-                                  formData.partyId
-                                    ? "Select Event"
-                                    : "Select Account First"
-                                }
-                                value={row.eventname || undefined}
-                                disabled={!formData.partyId}
-                                onChange={(value) =>
-                                  handleEventRowChange(
-                                    row.id,
-                                    "eventname",
-                                    value,
-                                  )
-                                }
-                                filterOption={(input, option) =>
-                                  option?.label
-                                    ?.toLowerCase()
-                                    .includes(input.toLowerCase())
-                                }
-                                options={(eventData || []).map((event) => ({
-                                  value: event.eventId,
-                                  label: `${event.eventName} (${event.eventDate})${event.isPurchase && event.billno ? ` - ${event.billno}` : ""}`,
-                                }))}
-                                style={{ width: "100%" }}
-                                status={
-                                  errors[`eventRow_${row.id}_eventname`]
-                                    ? "error"
-                                    : ""
-                                }
-                              />
-                            </div>
-
-                            <div>
-                              <input
-                                type="text"
-                                placeholder="Pay Amount"
-                                value={row.payAmount}
-                                onChange={(e) =>
-                                  handleEventRowChange(
-                                    row.id,
-                                    "payAmount",
-                                    e.target.value,
-                                  )
-                                }
-                                className="w-full px-3 py-2.5 border rounded-lg text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                              />
-                            </div>
-
-                            <div className="flex items-center gap-2">
-                              <input
-                                type="text"
-                                placeholder="Settlement Amount"
-                                value={row.settlementAmount}
-                                onChange={(e) =>
-                                  handleEventRowChange(
-                                    row.id,
-                                    "settlementAmount",
-                                    e.target.value,
-                                  )
-                                }
-                                className="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                              />
-                              {eventRows.length > 1 ? (
-                                <button
-                                  type="button"
-                                  onClick={() => removeEventRow(row.id)}
-                                  className="w-8 h-8 flex items-center justify-center rounded-md text-red-400 hover:text-red-600 hover:bg-red-50 transition-colors"
-                                >
-                                  <Trash2 className="w-4 h-4" />
-                                </button>
-                              ) : (
-                                <div className="w-8 h-8" />
-                              )}
-                            </div>
-
-                            {(() => {
-                              const selectedItem = (eventData || []).find(
+                          <div className="space-y-2">
+                            {eventRows.map((row) => {
+                              const selectedItem = eventData.find(
                                 (e) => Number(e.eventId) === Number(row.eventname),
                               );
-                              if (!selectedItem?.isPurchase) return null;
-                              const formatDmy = (val) => {
-                                if (!val) return "-";
-                                const s = String(val).trim().split(" ")[0].split("T")[0];
-                                if (/^\d{4}-\d{2}-\d{2}$/.test(s)) {
-                                  const [y, m, d] = s.split("-");
-                                  return `${d}/${m}/${y}`;
-                                }
-                                return s;
-                              };
                               return (
-                                <div className="col-span-3 grid grid-cols-3 gap-3 mt-1 mb-1">
+                                <div
+                                  key={row.id}
+                                  className="grid grid-cols-[2fr_1fr_1fr_1fr_1.3fr] gap-3 items-start"
+                                >
                                   <div>
-                                    <label className="block text-[11px] font-semibold text-gray-500 uppercase tracking-wide mb-1">
-                                      Due Date
-                                    </label>
-                                    <input
-                                      type="text"
-                                      readOnly
-                                      disabled
-                                      value={formatDmy(selectedItem.dueDate)}
-                                      className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm bg-gray-100 text-gray-600 cursor-not-allowed"
+                                    <Select
+                                      showSearch
+                                      allowClear
+                                      placeholder={
+                                        formData.partyId
+                                          ? "Select Event"
+                                          : "Select Account First"
+                                      }
+                                      value={row.eventname || undefined}
+                                      disabled={!formData.partyId}
+                                      onChange={(value) =>
+                                        handleEventRowChange(
+                                          row.id,
+                                          "eventname",
+                                          value,
+                                        )
+                                      }
+                                      filterOption={(input, option) =>
+                                        option?.label
+                                          ?.toLowerCase()
+                                          .includes(input.toLowerCase())
+                                      }
+                                      options={(eventData || []).map((event) => ({
+                                        value: event.eventId,
+                                        label: `${event.eventName} (${event.eventDate})${event.isPurchase && event.billno ? ` - ${event.billno}` : ""}`,
+                                      }))}
+                                      style={{ width: "100%" }}
+                                      status={
+                                        errors[`eventRow_${row.id}_eventname`]
+                                          ? "error"
+                                          : ""
+                                      }
                                     />
                                   </div>
+
+                                  <input
+                                    type="text"
+                                    readOnly
+                                    disabled
+                                    aria-label="Actual Amount"
+                                    value={formatAmount(selectedItem?.actualAmount)}
+                                    className="w-full px-3 py-2.5 border border-gray-200 rounded-lg text-sm bg-gray-100 text-gray-600 cursor-not-allowed"
+                                  />
+
                                   <div>
-                                    <label className="block text-[11px] font-semibold text-gray-500 uppercase tracking-wide mb-1">
-                                      Voucher
-                                    </label>
                                     <input
                                       type="text"
-                                      readOnly
-                                      disabled
-                                      value={selectedItem.voucher || "-"}
-                                      className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm bg-gray-100 text-gray-600 cursor-not-allowed"
+                                      placeholder="Pay Amount"
+                                      value={row.payAmount}
+                                      onChange={(e) =>
+                                        handleEventRowChange(
+                                          row.id,
+                                          "payAmount",
+                                          e.target.value,
+                                        )
+                                      }
+                                      className="w-full px-3 py-2.5 border rounded-lg text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                                     />
                                   </div>
-                                  <div>
-                                    <label className="block text-[11px] font-semibold text-gray-500 uppercase tracking-wide mb-1">
-                                      Bill No.
-                                    </label>
+
+                                  <input
+                                    type="text"
+                                    readOnly
+                                    disabled
+                                    aria-label="Remaining Amount"
+                                    value={formatAmount(selectedItem?.remaingAmnt)}
+                                    className="w-full px-3 py-2.5 border border-gray-200 rounded-lg text-sm bg-gray-100 text-gray-600 cursor-not-allowed"
+                                  />
+
+                                  <div className="flex items-center gap-2">
                                     <input
                                       type="text"
-                                      readOnly
-                                      disabled
-                                      value={selectedItem.billno || "-"}
-                                      className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm bg-gray-100 text-gray-600 cursor-not-allowed"
+                                      placeholder="Settlement Amount"
+                                      value={row.settlementAmount}
+                                      onChange={(e) =>
+                                        handleEventRowChange(
+                                          row.id,
+                                          "settlementAmount",
+                                          e.target.value,
+                                        )
+                                      }
+                                      className="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                                     />
+                                    {eventRows.length > 1 ? (
+                                      <button
+                                        type="button"
+                                        onClick={() => removeEventRow(row.id)}
+                                        className="w-8 h-8 flex items-center justify-center rounded-md text-red-400 hover:text-red-600 hover:bg-red-50 transition-colors"
+                                      >
+                                        <Trash2 className="w-4 h-4" />
+                                      </button>
+                                    ) : (
+                                      <div className="w-8 h-8" />
+                                    )}
                                   </div>
+
+                                  {(() => {
+                                    if (!selectedItem?.isPurchase) return null;
+                                    const formatDmy = (val) => {
+                                      if (!val) return "-";
+                                      const s = String(val).trim().split(" ")[0].split("T")[0];
+                                      if (/^\d{4}-\d{2}-\d{2}$/.test(s)) {
+                                        const [y, m, d] = s.split("-");
+                                        return `${d}/${m}/${y}`;
+                                      }
+                                      return s;
+                                    };
+                                    return (
+                                      <div className="col-span-full grid grid-cols-3 gap-3 mt-1 mb-1">
+                                        <div>
+                                          <label className="block text-[11px] font-semibold text-gray-500 uppercase tracking-wide mb-1">
+                                            Due Date
+                                          </label>
+                                          <input
+                                            type="text"
+                                            readOnly
+                                            disabled
+                                            value={formatDmy(selectedItem.dueDate)}
+                                            className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm bg-gray-100 text-gray-600 cursor-not-allowed"
+                                          />
+                                        </div>
+                                        <div>
+                                          <label className="block text-[11px] font-semibold text-gray-500 uppercase tracking-wide mb-1">
+                                            Voucher
+                                          </label>
+                                          <input
+                                            type="text"
+                                            readOnly
+                                            disabled
+                                            value={selectedItem.voucher || "-"}
+                                            className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm bg-gray-100 text-gray-600 cursor-not-allowed"
+                                          />
+                                        </div>
+                                        <div>
+                                          <label className="block text-[11px] font-semibold text-gray-500 uppercase tracking-wide mb-1">
+                                            Bill No.
+                                          </label>
+                                          <input
+                                            type="text"
+                                            readOnly
+                                            disabled
+                                            value={selectedItem.billno || "-"}
+                                            className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm bg-gray-100 text-gray-600 cursor-not-allowed"
+                                          />
+                                        </div>
+                                      </div>
+                                    );
+                                  })()}
                                 </div>
                               );
-                            })()}
-
-                            <div className="flex items-center justify-center pt-0.5"></div>
+                            })}
                           </div>
-                        ))}
+                        </div>
                       </div>
 
                       <button
