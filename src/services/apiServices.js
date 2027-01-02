@@ -4639,6 +4639,12 @@ export const DeleteVendorWiseBilling = (id) => {
   return DELETE(`/vendor-wise-billing/delete?id=${id}`);
 };
 
+export const UpdateVendorWiseBillingStatus = (id, status) => {
+  return PUT(
+    `/vendor-wise-billing/updatestatus?id=${id}&status=${encodeURIComponent(status)}`,
+  );
+};
+
 
 // ======================== Notes Management ========================
 
